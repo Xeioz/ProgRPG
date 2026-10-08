@@ -46,6 +46,44 @@ void main() {
     expect(game.level, 2);
     expect(game.levelProgress, .5);
   });
+  test('short-deadline creation alerts once; title edits do not replay it',
+      () async {
+    final now = DateTime(2026, 10, 8, 12);
+    db.clock = () => now;
+    final immediate = <Task>[];
+    final scheduled = <Task>[];
+    tasks.dispose();
+    tasks = TaskProvider(db, game,
+        scheduleReminder: (t) async {
+          scheduled.add(t);
+        },
+        cancelReminder: (_) async {},
+        notifyTaskCreated: (_) async {},
+        notifyDueSoon: (t) async {
+          immediate.add(t);
+        });
+    expect(
+        await tasks.createTask(
+            goalId: task.goalId,
+            title: 'Soon',
+            dueDate: now.add(const Duration(minutes: 15))),
+        true);
+    expect(immediate.length, 1);
+    expect(scheduled, isEmpty);
+    final soon = (await db.getTasks()).firstWhere((t) => t.title == 'Soon');
+    expect(soon.reminderAt, now);
+    await tasks.updateTask(soon.copyWith(title: 'Renamed'));
+    await tasks.refreshCurrentTasks();
+    expect(immediate.length, 1);
+    expect(
+        await tasks.createTask(
+            goalId: task.goalId,
+            title: 'Later',
+            dueDate: now.add(const Duration(hours: 1))),
+        true);
+    expect(immediate.length, 1);
+    expect(scheduled.last.reminderAt, now.add(const Duration(minutes: 45)));
+  });
   test('completion, reward and undo are consistent', () async {
     expect(await tasks.toggleTaskStatus(task), isTrue);
     expect(game.xp, 75);
@@ -176,8 +214,8 @@ void main() {
       await oldDb.execute('DROP TABLE player_state');
       await oldDb.execute('DROP TABLE app_metadata');
       await oldDb.execute('DROP TABLE timer_daily');
-    await oldDb.execute('DROP TABLE timer_sessions');
-    await oldDb.execute('DROP TABLE quest_completions');
+      await oldDb.execute('DROP TABLE timer_sessions');
+      await oldDb.execute('DROP TABLE quest_completions');
       await oldDb.execute('DROP TABLE daily_entries');
       await oldDb.execute('DROP TABLE reminder_notices');
       await oldDb.execute('ALTER TABLE tasks DROP COLUMN quest_type');

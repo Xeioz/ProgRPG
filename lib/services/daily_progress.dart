@@ -17,7 +17,7 @@ DateTime? _reminderInstant(Task task, DateTime now) {
     return null;
   }
   final early = task.dueDate!.subtract(const Duration(minutes: 15));
-  return early.isAfter(now) ? early : task.dueDate;
+  return early.isAfter(now) ? early : now;
 }
 
 Future<void> _createDailyTables(DatabaseExecutor db, DateTime now) async {
@@ -89,7 +89,7 @@ Future<void> _createDailyTables(DatabaseExecutor db, DateTime now) async {
         continue;
       }
       final early = due.subtract(const Duration(minutes: 15));
-      final at = early.isAfter(now) ? early : due;
+      final at = early.isAfter(now) ? early : now;
       await db.update('tasks', {'reminder_at': at.toIso8601String()},
           where: 'id = ?', whereArgs: [row['id']]);
       await _syncNotice(db, {...row, 'reminder_at': at.toIso8601String()}, now);

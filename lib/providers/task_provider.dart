@@ -16,6 +16,7 @@ class TaskProvider extends ChangeNotifier {
   final Future<void> Function(Task) _scheduleReminder;
   final Future<void> Function(int) _cancelReminder;
   final Future<void> Function(Task) _notifyTaskCreated;
+  final Future<void> Function(Task) _notifyDueSoon;
   final Set<int> _updatingTaskIds = {};
   int? _goalFilter;
   String? _statusFilter;
@@ -26,12 +27,14 @@ class TaskProvider extends ChangeNotifier {
     Future<void> Function(Task)? scheduleReminder,
     Future<void> Function(int)? cancelReminder,
     Future<void> Function(Task)? notifyTaskCreated,
+    Future<void> Function(Task)? notifyDueSoon,
   })  : _scheduleReminder =
             scheduleReminder ?? NotificationService().scheduleTaskReminder,
         _cancelReminder =
             cancelReminder ?? NotificationService().cancelReminder,
         _notifyTaskCreated =
-            notifyTaskCreated ?? NotificationService().showTaskCreated;
+            notifyTaskCreated ?? NotificationService().showTaskCreated,
+        _notifyDueSoon = notifyDueSoon ?? NotificationService().showDueSoon;
 
   List<Task> get tasks => _tasks;
   List<Task> get pendingTasks =>
@@ -90,7 +93,7 @@ class TaskProvider extends ChangeNotifier {
       _tasks.insert(0, created);
 
       // Schedule reminder if due date is set
-      await _updateReminder(created);
+      await _updateReminder(created, allowImmediate: true);
       try {
         await _notifyTaskCreated(created);
       } catch (_) {
@@ -114,13 +117,16 @@ class TaskProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final previous =
+          (await _dbService.getTasks()).firstWhere((t) => t.id == task.id);
       final updated = await _dbService.updateTask(task.id, task);
       final index = _tasks.indexWhere((t) => t.id == task.id);
       if (index != -1) {
         _tasks[index] = updated;
       }
 
-      await _updateReminder(updated);
+      await _updateReminder(updated,
+          allowImmediate: previous.reminderAt != updated.reminderAt);
 
       _isLoading = false;
       notifyListeners();
@@ -147,14 +153,29 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _updateReminder(Task? task, {int? deletedId}) async {
+  Future<void> _updateReminder(Task? task,
+      {int? deletedId, bool allowImmediate = false}) async {
     try {
-      await _cancelReminder(task?.id ?? deletedId!);
+      if (task == null ||
+          task.status == TaskStatus.completed ||
+          task.questType == QuestType.daily ||
+          task.dueDate == null ||
+          !task.dueDate!.isAfter(_dbService.clock())) {
+        await _cancelReminder(task?.id ?? deletedId!);
+      }
       if (task != null &&
           task.questType != QuestType.daily &&
           task.status == TaskStatus.pending &&
           task.dueDate != null) {
-        await _scheduleReminder(task);
+        if (allowImmediate &&
+            task.dueDate!.isAfter(_dbService.clock()) &&
+            task.reminderAt != null &&
+            !task.reminderAt!.isAfter(_dbService.clock())) {
+          await _cancelReminder(task.id);
+          await _notifyDueSoon(task);
+        } else {
+          await _scheduleReminder(task);
+        }
       }
     } catch (_) {
       _errorMessage = 'Task saved. Its reminder could not be updated.';

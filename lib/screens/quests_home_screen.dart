@@ -44,6 +44,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final dashProvider = context.read<DashboardProvider>();
 
     final oldLevel = gamProvider.level;
+    final oldXp = gamProvider.xp;
+    final oldGold = gamProvider.gold;
     final saved = await taskProvider.toggleTaskStatus(task);
     if (!mounted) return;
     if (!saved) {
@@ -54,6 +56,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       return;
     }
 
+    if (!completed) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        backgroundColor: PixelColors.bgCard,
+        content: Text(
+            'Quest completed! +${gamProvider.xp - oldXp} XP • +${gamProvider.gold - oldGold} gold',
+            style: PixelFonts.body(size: 22, color: PixelColors.emerald)),
+      ));
+    }
     if (gamProvider.level > oldLevel) _showLevelUpBanner();
     await dashProvider.fetchDashboard();
     if (mounted) _syncGamification();

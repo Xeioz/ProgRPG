@@ -16,11 +16,11 @@ DateTime? reminderTimeFor(Task task, DateTime now) {
     return null;
   }
   if (task.reminderAt != null) {
-    return task.reminderAt!.isAfter(now) ? task.reminderAt : null;
+    return task.reminderAt!.isBefore(now) ? null : task.reminderAt;
   }
   final advance = task.dueDate!.subtract(const Duration(minutes: 15));
-  // Tasks created inside the 15-minute window are reminded at their deadline.
-  return advance.isAfter(now) ? advance : task.dueDate;
+  // New short-deadline quests need an immediate due-soon notice.
+  return advance.isAfter(now) ? advance : now;
 }
 
 class NotificationService {
@@ -81,6 +81,10 @@ class NotificationService {
     await _plugin.cancel(task.id);
     final instant = reminderTimeFor(task, DateTime.now());
     if (instant == null) return;
+    if (!instant.isAfter(DateTime.now())) {
+      if (requestPermission) await showDueSoon(task);
+      return;
+    }
     if (requestPermission && !await requestPermissions()) {
       throw StateError('Notifications are disabled in device settings.');
     }
@@ -130,6 +134,29 @@ class NotificationService {
     await init();
     await _plugin.cancel(id);
     await _plugin.cancel(-id);
+  }
+
+  Future<void> showDueSoon(Task task) async {
+    if (!_supported ||
+        task.status != TaskStatus.pending ||
+        task.dueDate == null ||
+        !task.dueDate!.isAfter(DateTime.now())) {
+      return;
+    }
+    await init();
+    if (!await requestPermissions()) {
+      throw StateError('Notifications are disabled in device settings.');
+    }
+    final due = task.dueDate!.toLocal();
+    await _plugin.show(
+        task.id,
+        'Quest due soon: ${task.title}',
+        'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+        const NotificationDetails(
+            android: AndroidNotificationDetails(
+                'task_reminders_channel', 'Task reminders',
+                importance: Importance.high, priority: Priority.high),
+            iOS: DarwinNotificationDetails()));
   }
 
   /// The creation confirmation is independent of the later deadline reminder.

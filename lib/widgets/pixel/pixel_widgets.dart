@@ -406,7 +406,12 @@ class PixelQuestTile extends StatelessWidget {
                     color: completed
                         ? PixelColors.textMuted
                         : PixelColors.textBright,
-                  ),
+                  ).copyWith(
+                      decoration: completed
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      decorationColor: PixelColors.emerald,
+                      decorationThickness: 2),
                 ),
                 const SizedBox(height: 3),
                 Text(

@@ -122,12 +122,12 @@ void main() {
   });
 
   test(
-      'short deadlines remind at deadline; repeated reads do not move reminder',
+      'short deadlines remind immediately; repeated reads do not move reminder',
       () async {
     final t = await create(
         type: QuestType.main, due: now.add(const Duration(minutes: 10)));
-    expect(t.reminderAt, t.dueDate);
-    expect(reminderTimeFor(t, now), t.dueDate);
+    expect(t.reminderAt, now);
+    expect(reminderTimeFor(t, now), now);
     final normal = await create(
         type: QuestType.side, due: now.add(const Duration(hours: 1)));
     now = now.add(const Duration(minutes: 50));
