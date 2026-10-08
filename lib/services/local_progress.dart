@@ -1,0 +1,305 @@
+part of 'database_service.dart';
+
+Future<void> _createProgressTables(DatabaseExecutor db) async {
+  await db.execute('''CREATE TABLE player_state (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    xp INTEGER NOT NULL DEFAULT 0, gold INTEGER NOT NULL DEFAULT 0,
+    owned TEXT NOT NULL DEFAULT '[]', avatar TEXT NOT NULL DEFAULT 'default',
+    theme TEXT NOT NULL DEFAULT 'midnight_rpg')''');
+  // Keep earned rewards on deletion. Undo explicitly reverses an existing award.
+  await db.execute('''CREATE TABLE task_rewards (
+    task_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,
+    xp INTEGER NOT NULL, gold INTEGER NOT NULL,
+    active INTEGER NOT NULL, earned_at TEXT)''');
+  await db.execute(
+    'CREATE TABLE app_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  );
+}
+
+extension LocalProgress on DatabaseService {
+  Future<Map<String, dynamic>?> restoreLocalProfile() async {
+    final db = await database;
+    final prefs = await SharedPreferences.getInstance();
+    final savedId =
+        prefs.getInt('local_profile_id') ?? prefs.getInt('auth_user_id');
+    var users = savedId == null
+        ? <Map<String, Object?>>[]
+        : await db.query('users', where: 'id = ?', whereArgs: [savedId]);
+    if (users.isEmpty) {
+      users = await db.query('users', orderBy: 'id ASC', limit: 1);
+    }
+    if (users.isEmpty) return null;
+    setCurrentUserId(users.first['id'] as int);
+    await prefs.setInt('local_profile_id', currentUserId);
+    await ensurePlayerState();
+    return getCurrentUser();
+  }
+
+  Future<Map<String, dynamic>> saveLocalProfile(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 40) {
+      throw DatabaseException('Please enter a name of 1 to 40 characters.');
+    }
+    final db = await database;
+    // Restore before creating so setup never overwrites an existing profile.
+    final existing = await restoreLocalProfile();
+    if (existing == null) {
+      final now = DateTime.now().toIso8601String();
+      final id = await db.insert('users', {
+        'name': trimmed,
+        'email': 'local-$now@device.invalid',
+        'password_hash': '',
+        'created_at': now,
+      });
+      setCurrentUserId(id);
+    } else {
+      await db.update(
+        'users',
+        {'name': trimmed},
+        where: 'id = ?',
+        whereArgs: [currentUserId],
+      );
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('local_profile_id', currentUserId);
+    await ensurePlayerState();
+    return getCurrentUser();
+  }
+
+  Future<void> ensurePlayerState() async {
+    final db = await database;
+    final userId = currentUserId;
+    final prefs = await SharedPreferences.getInstance();
+    await db.transaction((txn) async {
+      if ((await txn.query(
+        'player_state',
+        where: 'user_id = ?',
+        whereArgs: [userId],
+      ))
+          .isNotEmpty) {
+        return;
+      }
+      final migrated = await txn.query(
+        'app_metadata',
+        where: 'key = ?',
+        whereArgs: ['legacy_rewards_owner'],
+      );
+      final importLegacy = migrated.isEmpty;
+      await txn.insert('player_state', {
+        'user_id': userId,
+        'xp': importLegacy ? prefs.getInt('gam_xp') ?? 0 : 0,
+        'gold': importLegacy ? prefs.getInt('gam_gold') ?? 0 : 0,
+        'owned': jsonEncode(
+          importLegacy ? prefs.getStringList('gam_owned') ?? [] : [],
+        ),
+        'avatar': importLegacy
+            ? prefs.getString('gam_avatar') ?? 'default'
+            : 'default',
+        'theme': importLegacy
+            ? prefs.getString('gam_theme') ?? 'midnight_rpg'
+            : 'midnight_rpg',
+      });
+      if (importLegacy) {
+        await txn.insert('app_metadata', {
+          'key': 'legacy_rewards_owner',
+          'value': '$userId',
+        });
+      }
+      // Old totals cannot be reliably attributed to individual tasks. Preserve
+      // them, and start exact reversible accounting with new completions.
+      await txn.rawInsert(
+        '''INSERT OR IGNORE INTO task_rewards
+        (task_id, user_id, xp, gold, active, earned_at)
+        SELECT id, user_id, 0, 0, 1, completed_at FROM tasks
+        WHERE user_id = ? AND status = 'completed' ''',
+        [userId],
+      );
+    });
+  }
+
+  Future<Map<String, Object?>> getPlayerState() async {
+    await ensurePlayerState();
+    return (await (await database).query(
+      'player_state',
+      where: 'user_id = ?',
+      whereArgs: [currentUserId],
+    ))
+        .single;
+  }
+
+  Future<Task> setTaskCompletion(int id, bool completed,
+      {String? expectedDay}) async {
+    await reconcileDailyQuests();
+    await ensurePlayerState();
+    final db = await database;
+    final userId = currentUserId;
+    return db.transaction((txn) async {
+      final rows = await txn.query(
+        'tasks',
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+      if (rows.isEmpty) throw DatabaseException('Task no longer exists.');
+      final row = rows.single;
+      if (row['quest_type'] == 'daily' &&
+          row['occurrence_day'] != localDay(clock())) {
+        throw DatabaseException('A new day has started. Refresh this quest.');
+      }
+      if (expectedDay != null && row['occurrence_day'] != expectedDay) {
+        throw DatabaseException('A new day has started. Refresh this quest.');
+      }
+      if ((row['status'] == 'completed') == completed) return _taskFromRow(row);
+      final rewards = await txn.query(
+        'task_rewards',
+        where: 'task_id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+      final previous = rewards.isEmpty ? null : rewards.single;
+      final now = clock().toIso8601String();
+      var xp = 0;
+      var gold = 0;
+      if (completed) {
+        xp = row['priority'] == 'high'
+            ? 150
+            : row['priority'] == 'low'
+                ? 30
+                : 75;
+        gold = row['priority'] == 'high'
+            ? 300
+            : row['priority'] == 'low'
+                ? 50
+                : 120;
+        await txn.insert(
+            'task_rewards',
+            {
+              'task_id': id,
+              'user_id': userId,
+              'xp': xp,
+              'gold': gold,
+              'active': 1,
+              'earned_at': now,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      } else if (previous != null && previous['active'] == 1) {
+        xp = -(previous['xp'] as int);
+        gold = -(previous['gold'] as int);
+        await txn.update(
+          'task_rewards',
+          {'active': 0},
+          where: 'task_id = ?',
+          whereArgs: [id],
+        );
+      }
+      // A negative gold balance is repaid by future rewards; clamping would let
+      // users keep purchased items and farm gold by undoing and redoing tasks.
+      await txn.rawUpdate(
+        'UPDATE player_state SET xp = MAX(0, xp + ?), gold = gold + ? WHERE user_id = ?',
+        [xp, gold, userId],
+      );
+      await txn.update(
+        'tasks',
+        {
+          'status': completed ? 'completed' : 'pending',
+          'completed_at': completed ? now : null,
+          'updated_at': now,
+        },
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, userId],
+      );
+      final changed = {
+        ...row,
+        'status': completed ? 'completed' : 'pending',
+        'completed_at': completed ? now : null
+      };
+      await _syncDailyEntry(txn, changed);
+      if (row['quest_type'] != 'daily') {
+        await txn.insert(
+            'quest_completions',
+            {
+              'task_id': id,
+              'user_id': userId,
+              'quest_type': row['quest_type'],
+              'completed_at': completed ? now : null,
+              'active': completed ? 1 : 0,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await _syncNotice(txn, changed, clock());
+      await _recalculateAndRecordGoalProgress(txn, row['goal_id'] as int);
+      return _taskFromRow({
+        ...row,
+        'status': completed ? 'completed' : 'pending',
+        'completed_at': completed ? now : null,
+      });
+    });
+  }
+
+  Future<bool> buyItem(String id, int price) async {
+    if (price <= 0) return false;
+    await ensurePlayerState();
+    final db = await database;
+    return db.transaction((txn) async {
+      final state = (await txn.query(
+        'player_state',
+        where: 'user_id = ?',
+        whereArgs: [currentUserId],
+      ))
+          .single;
+      final owned = List<String>.from(jsonDecode(state['owned'] as String));
+      if (owned.contains(id) || (state['gold'] as int) < price) return false;
+      owned.add(id);
+      await txn.update(
+        'player_state',
+        {'gold': (state['gold'] as int) - price, 'owned': jsonEncode(owned)},
+        where: 'user_id = ?',
+        whereArgs: [currentUserId],
+      );
+      return true;
+    });
+  }
+
+  Future<void> equipItem(String id, {bool theme = false}) async {
+    final state = await getPlayerState();
+    final owned = List<String>.from(jsonDecode(state['owned'] as String));
+    if (id != 'default' && id != 'midnight_rpg' && !owned.contains(id)) return;
+    await (await database).update(
+      'player_state',
+      {theme ? 'theme' : 'avatar': id},
+      where: 'user_id = ?',
+      whereArgs: [currentUserId],
+    );
+  }
+
+  Future<int> activityStreak({DateTime? now}) async {
+    final rows = await (await database).query(
+      'task_rewards',
+      columns: ['earned_at'],
+      where: 'user_id = ? AND active = 1 AND earned_at IS NOT NULL',
+      whereArgs: [currentUserId],
+    );
+    final archived = await (await database).query('daily_entries',
+        columns: ['completed_at'],
+        where:
+            "user_id = ? AND status = 'completed' AND completed_at IS NOT NULL",
+        whereArgs: [currentUserId]);
+    final allRows = [
+      ...rows,
+      ...archived.map((r) => {'earned_at': r['completed_at']})
+    ];
+    final days = allRows
+        .map((r) => DateTime.parse(r['earned_at'] as String).toLocal())
+        .map((d) => DateTime.utc(d.year, d.month, d.day))
+        .toSet();
+    final today = now ?? DateTime.now();
+    var cursor = DateTime.utc(today.year, today.month, today.day);
+    if (!days.contains(cursor)) {
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    var count = 0;
+    while (days.contains(cursor)) {
+      count++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return count;
+  }
+}

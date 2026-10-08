@@ -1,0 +1,75 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+
+import '../services/database_service.dart';
+
+class GamificationProvider extends ChangeNotifier {
+  final DatabaseService _db;
+  GamificationProvider(this._db) {
+    ready = reload();
+  }
+  late final Future<void> ready;
+  int _xp = 0, _gold = 0, _streak = 0;
+  List<String> _owned = [];
+  String _avatar = 'default', _theme = 'midnight_rpg';
+  int _tasksToday = 0, _tasksDoneToday = 0;
+  double get dailyProgress =>
+      _tasksToday == 0 ? 0 : (_tasksDoneToday / _tasksToday).clamp(0.0, 1.0);
+  void setDailyTaskCount(int total, int done) {
+    if (_tasksToday == total && _tasksDoneToday == done) return;
+    _tasksToday = total;
+    _tasksDoneToday = done;
+    notifyListeners();
+  }
+
+  int get xp => _xp;
+  int get gold => _gold;
+  int get level => (_xp ~/ 500) + 1;
+  int get streak => _streak;
+  int get xpForCurrentLevel => 500;
+  int get xpInCurrentLevel => _xp % 500;
+  double get levelProgress => xpInCurrentLevel / 500;
+  List<String> get ownedItems => List.unmodifiable(_owned);
+  String get equippedAvatar => _avatar;
+  String get equippedTheme => _theme;
+  bool owns(String id) => _owned.contains(id);
+  String get avatarSymbol =>
+      const {
+        'wizard_duck': '🦆',
+        'cyber_knight': '🤖',
+        'golden_slime': '💛',
+        'dragon_master': '🐉',
+      }[_avatar] ??
+      '⚔';
+
+  Future<void> reload() async {
+    final state = await _db.getPlayerState();
+    _xp = state['xp'] as int;
+    _gold = state['gold'] as int;
+    _owned = List<String>.from(jsonDecode(state['owned'] as String));
+    _avatar = state['avatar'] as String;
+    _theme = state['theme'] as String;
+    _streak = await _db.activityStreak();
+    notifyListeners();
+  }
+
+  Future<bool> purchase(String itemId, int price) async {
+    await ready;
+    final bought = await _db.buyItem(itemId, price);
+    await reload();
+    return bought;
+  }
+
+  Future<void> equipAvatar(String id) async {
+    await ready;
+    await _db.equipItem(id);
+    await reload();
+  }
+
+  Future<void> equipTheme(String id) async {
+    await ready;
+    await _db.equipItem(id, theme: true);
+    await reload();
+  }
+}
