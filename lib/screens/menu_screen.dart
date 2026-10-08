@@ -6,6 +6,7 @@ import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import 'auth/profile_setup_screen.dart';
 import 'stats_screen.dart';
+import 'timer_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // MENU SCREEN — Tab 4: Settings & Profile
@@ -222,6 +223,9 @@ class _MenuScreenState extends State<MenuScreen> {
                         const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
+                        _menuRow('TIMER', PixelColors.gold, () {
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TimerScreen()));
+                        }),
                         _menuRow('PLAYER STATS', PixelColors.xpBlueBright, () {
                           Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => const StatsScreen()));

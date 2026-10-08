@@ -175,7 +175,9 @@ void main() {
       await oldDb.execute('DROP TABLE task_rewards');
       await oldDb.execute('DROP TABLE player_state');
       await oldDb.execute('DROP TABLE app_metadata');
-      await oldDb.execute('DROP TABLE quest_completions');
+      await oldDb.execute('DROP TABLE timer_daily');
+    await oldDb.execute('DROP TABLE timer_sessions');
+    await oldDb.execute('DROP TABLE quest_completions');
       await oldDb.execute('DROP TABLE daily_entries');
       await oldDb.execute('DROP TABLE reminder_notices');
       await oldDb.execute('ALTER TABLE tasks DROP COLUMN quest_type');

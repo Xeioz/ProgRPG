@@ -92,6 +92,8 @@ void main() {
     await db.completeTask(main.id);
     await db.completeTask(main.id);
     final raw = await db.database;
+    await raw.execute('DROP TABLE timer_daily');
+    await raw.execute('DROP TABLE timer_sessions');
     await raw.execute('DROP TABLE quest_completions');
     await raw.setVersion(3);
     await raw.close();

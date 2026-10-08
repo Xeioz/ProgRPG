@@ -10,6 +10,7 @@ import 'services/notification_service.dart';
 import 'providers/auth_provider.dart';
 import 'providers/goal_provider.dart';
 import 'providers/task_provider.dart';
+import 'providers/timer_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/gamification_provider.dart';
 import 'theme/pixel_theme.dart';
@@ -57,6 +58,9 @@ class PixelRPGApp extends StatelessWidget {
           create: (ctx) => GamificationProvider(ctx.read<DatabaseService>()),
           update: (_, db, gam) => gam ?? GamificationProvider(db),
         ),
+        ChangeNotifierProvider<TimerProvider>(
+            create: (ctx) => TimerProvider(
+                ctx.read<DatabaseService>(), ctx.read<GamificationProvider>())),
         ChangeNotifierProvider<TaskProvider>(
           create: (ctx) => TaskProvider(
             ctx.read<DatabaseService>(),

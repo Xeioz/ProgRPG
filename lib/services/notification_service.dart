@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/task.dart';
+import '../models/timer_session.dart';
 
 /// Returns an instant, not a recurring wall-clock schedule.
 DateTime? reminderTimeFor(Task task, DateTime now) {
@@ -23,6 +24,8 @@ DateTime? reminderTimeFor(Task task, DateTime now) {
 }
 
 class NotificationService {
+  static const timerStatusId = 2147483000;
+  static const timerAlertId = 2147483001;
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
@@ -161,10 +164,108 @@ class NotificationService {
     await init();
     final ids = tasks.expand((t) => [t.id, -t.id]).toSet();
     for (final pending in await _plugin.pendingNotificationRequests()) {
+      if (pending.id == timerStatusId || pending.id == timerAlertId) continue;
       if (!ids.contains(pending.id)) await _plugin.cancel(pending.id);
     }
     for (final task in tasks) {
       await scheduleTaskReminder(task, requestPermission: false);
     }
   }
+
+  Future<void> updateTimerNotifications(TimerSession? session) async {
+    if (!_supported) return;
+    await init();
+    // A background Busy alarm may already have replaced the status notice.
+    // Preserve it instead of playing the same completion sound on app resume.
+    if (session?.state == 'completed' && session?.mode == TimerMode.busy) {
+      final delivered = await _plugin.getActiveNotifications();
+      if (delivered.any(
+          (n) => n.id == timerStatusId && n.title == 'Busy timer complete')) {
+        return;
+      }
+    }
+    await _plugin.cancel(timerStatusId);
+    await _plugin.cancel(timerAlertId);
+    if (session == null) return;
+    final s = session;
+    if (!s.isActive) {
+      if (s.state == 'completed') {
+        await _plugin.show(
+            timerAlertId,
+            s.mode == TimerMode.focus
+                ? 'Focus complete'
+                : 'Busy timer complete',
+            s.mode == TimerMode.focus
+                ? 'Earned ${s.xp} XP and ${s.gold} gold.'
+                : 'Your timed session has finished.',
+            _timerAlert(s.sound));
+      }
+      return;
+    }
+    final now = DateTime.now();
+    final counting = s.state == 'running' && s.mode != TimerMode.focus;
+    final countdown = s.mode == TimerMode.busy;
+    await _plugin.show(
+        timerStatusId,
+        '${s.mode.name.toUpperCase()} • ${s.state}',
+        'Open ProgRPG → Menu → Timer to manage this session.',
+        NotificationDetails(
+            android: AndroidNotificationDetails('timer_status', 'Active timer',
+                importance: Importance.low,
+                priority: Priority.low,
+                ongoing: true,
+                onlyAlertOnce: true,
+                playSound: false,
+                enableVibration: false,
+                usesChronometer: counting,
+                chronometerCountDown: countdown,
+                when: counting
+                    ? (countdown
+                        ? now.millisecondsSinceEpoch + s.remainingMs
+                        : now.millisecondsSinceEpoch - s.activeMs)
+                    : null),
+            iOS: const DarwinNotificationDetails(presentSound: false)));
+    DateTime? alarm;
+    String? title;
+    if (s.state == 'break' &&
+        s.breakUntil != null &&
+        s.breakUntil!.isAfter(now)) {
+      alarm = s.breakUntil;
+      title = 'Break is over';
+    } else if (s.isRunning && s.mode == TimerMode.busy) {
+      alarm = now.add(Duration(milliseconds: s.remainingMs));
+      title = 'Busy timer complete';
+    }
+    if (alarm == null) return;
+    final precise = Platform.isAndroid &&
+        (await _plugin
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>()
+                ?.canScheduleExactNotifications() ??
+            false);
+    // Replaces the live status at the deadline, even when Dart is not running.
+    await _plugin.zonedSchedule(
+        timerStatusId,
+        title!,
+        s.state == 'break'
+            ? 'Resume when you are ready. Your session is still on break.'
+            : 'Your timed session has finished.',
+        tz.TZDateTime.from(alarm.toUtc(), tz.UTC),
+        _timerAlert(s.sound),
+        androidScheduleMode: precise
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime);
+  }
+
+  NotificationDetails _timerAlert(bool sound) => NotificationDetails(
+      android: AndroidNotificationDetails(
+          sound ? 'timer_alerts_sound' : 'timer_alerts_silent',
+          sound ? 'Timer alarms' : 'Silent timer alarms',
+          importance: Importance.high,
+          priority: Priority.high,
+          playSound: sound,
+          enableVibration: sound),
+      iOS: DarwinNotificationDetails(presentSound: sound));
 }

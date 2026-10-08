@@ -9,6 +9,7 @@ import '../services/stats_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import 'daily_record_screen.dart';
+import 'timer_stats_view.dart';
 
 class StatsScreen extends StatefulWidget {
   final Future<ProgressStats> Function()? load;
@@ -24,6 +25,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   ProgressStats? _data;
   String? _error;
   bool _loading = false;
+  bool _timeView = false;
   Timer? _timer;
 
   @override
@@ -85,17 +87,36 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
       appBar: AppBar(
           title: Text('PLAYER STATS', style: PixelFonts.title(size: 12)),
           actions: [
-            IconButton(
-                tooltip: 'Refresh stats',
-                onPressed: _load,
-                icon: const Icon(Icons.refresh)),
+            if (!_timeView)
+              IconButton(
+                  tooltip: 'Refresh stats',
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh)),
           ]),
-      body: data == null
-          ? Center(
-              child: _error == null
-                  ? const CircularProgressIndicator()
-                  : TextButton(onPressed: _load, child: Text(_error!)))
-          : _body(data),
+      body: Column(children: [
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Wrap(spacing: 8, children: [
+              ChoiceChip(
+                  label: const Text('Quest Progress'),
+                  selected: !_timeView,
+                  onSelected: (_) => setState(() => _timeView = false)),
+              ChoiceChip(
+                  label: const Text('Time & Focus'),
+                  selected: _timeView,
+                  onSelected: (_) => setState(() => _timeView = true)),
+            ])),
+        Expanded(
+            child: _timeView
+                ? const TimerStatsView()
+                : data == null
+                    ? Center(
+                        child: _error == null
+                            ? const CircularProgressIndicator()
+                            : TextButton(
+                                onPressed: _load, child: Text(_error!)))
+                    : _body(data)),
+      ]),
     );
   }
 

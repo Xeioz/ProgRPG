@@ -194,6 +194,8 @@ void main() {
         title: 'Legacy habit',
         description: 'Daily Habit / Routine'));
     final raw = await old.database;
+    await raw.execute('DROP TABLE timer_daily');
+    await raw.execute('DROP TABLE timer_sessions');
     await raw.execute('DROP TABLE quest_completions');
     await raw.execute('DROP TABLE daily_entries');
     await raw.execute('DROP TABLE reminder_notices');

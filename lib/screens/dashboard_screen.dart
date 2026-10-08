@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../providers/task_provider.dart';
+import '../providers/timer_provider.dart';
 import '../providers/gamification_provider.dart';
 import 'package:provider/provider.dart';
 import '../providers/dashboard_provider.dart';
@@ -40,6 +41,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _scheduleMidnight();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<TimerProvider>(); // Restore timers after the local profile is ready.
       _refresh();
       _scheduleMidnight();
       _reconcile();

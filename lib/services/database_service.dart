@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/goal.dart';
 import '../models/task.dart';
+import '../models/timer_session.dart';
 import '../models/progress_history.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 part 'local_progress.dart';
 part 'daily_progress.dart';
 part 'quest_statistics.dart';
+part 'timer_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -62,11 +64,12 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
         if (oldVersion < 4) await _createQuestStatistics(db);
+        if (oldVersion < 5) await _createTimerTables(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -150,6 +153,7 @@ class DatabaseService {
     await _createProgressTables(db);
     await _createDailyTables(db, clock());
     await _createQuestStatistics(db);
+    await _createTimerTables(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
