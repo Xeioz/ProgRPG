@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/task_provider.dart';
 import '../providers/goal_provider.dart';
 import '../models/task.dart';
+import 'tasks/task_form_screen.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 
@@ -11,7 +12,12 @@ import '../widgets/pixel/pixel_widgets.dart';
 // Where users post new quests into their log
 // ──────────────────────────────────────────────────────────────────────────────
 class QuestBoardScreen extends StatefulWidget {
-  const QuestBoardScreen({super.key});
+  final QuestType initialType;
+  final bool manageInitially;
+  const QuestBoardScreen(
+      {super.key,
+      this.initialType = QuestType.daily,
+      this.manageInitially = false});
 
   @override
   State<QuestBoardScreen> createState() => _QuestBoardScreenState();
@@ -19,6 +25,16 @@ class QuestBoardScreen extends StatefulWidget {
 
 class _QuestBoardScreenState extends State<QuestBoardScreen>
     with SingleTickerProviderStateMixin {
+  bool _manage = false;
+  @override
+  void initState() {
+    super.initState();
+    _manage = widget.manageInitially;
+    _questType = widget.initialType.name;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => context.read<TaskProvider>().fetchTasks());
+  }
+
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
   final _detailsCtrl = TextEditingController();
@@ -132,6 +148,78 @@ class _QuestBoardScreenState extends State<QuestBoardScreen>
     }
   }
 
+  Widget _management() {
+    final provider = context.watch<TaskProvider>();
+    final tasks =
+        provider.tasks.where((t) => t.questType.name == _questType).toList();
+    return Scaffold(
+        appBar: AppBar(
+            title: Text('QUEST BOARD', style: PixelFonts.title(size: 12))),
+        body: Column(children: [
+          Wrap(spacing: 8, children: [
+            for (final type in QuestType.values)
+              ChoiceChip(
+                  label: Text(type.name.toUpperCase()),
+                  selected: _questType == type.name,
+                  onSelected: (_) => setState(() => _questType = type.name))
+          ]),
+          TextButton.icon(
+              onPressed: () => setState(() => _manage = false),
+              icon: const Icon(Icons.add),
+              label: const Text('Create a quest')),
+          Expanded(
+              child: provider.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: provider.fetchTasks,
+                      child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            if (provider.errorMessage != null)
+                              Text(provider.errorMessage!,
+                                  style: PixelFonts.body(
+                                      size: 20, color: PixelColors.fire)),
+                            if (tasks.isEmpty)
+                              Text('No $_questType quests yet.',
+                                  style: PixelFonts.body(size: 24)),
+                            for (final t in tasks)
+                              Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: PixelCard(
+                                      child: Material(
+                                          color: Colors.transparent,
+                                          child: ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              title: Text(t.title,
+                                                  style: PixelFonts.body(
+                                                      size: 24)),
+                                              subtitle: Text(
+                                                  t.status ==
+                                                          TaskStatus.completed
+                                                      ? 'Completed'
+                                                      : 'Pending',
+                                                  style: PixelFonts.body(
+                                                      size: 18)),
+                                              trailing: const Icon(
+                                                  Icons.edit_outlined,
+                                                  color: PixelColors.gold),
+                                              onTap: () async {
+                                                await Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            TaskFormScreen(
+                                                                existingTask:
+                                                                    t)));
+                                                if (mounted) {
+                                                  await provider.fetchTasks();
+                                                }
+                                              })))),
+                          ]))),
+        ]));
+  }
+
   String _questTypeLabel(String type) {
     if (type == 'daily') return 'Daily Habit / Routine';
     if (type == 'main') return 'Major Project';
@@ -140,7 +228,12 @@ class _QuestBoardScreenState extends State<QuestBoardScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_manage) return _management();
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => setState(() => _manage = true),
+          icon: const Icon(Icons.edit_note),
+          label: const Text('Manage quests')),
       backgroundColor: PixelColors.bgCanvas,
       body: SafeArea(
         child: CustomScrollView(

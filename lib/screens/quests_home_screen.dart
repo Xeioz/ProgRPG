@@ -9,7 +9,8 @@ import '../widgets/pixel/pixel_widgets.dart';
 import 'auth/profile_setup_screen.dart';
 import 'reminder_inbox_screen.dart';
 import '../models/task.dart';
-import 'goals/goal_detail_screen.dart';
+import 'quest_board_screen.dart';
+import '../widgets/dashboard_quest_card.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // QUESTS HOME SCREEN — Tab 1
@@ -23,6 +24,10 @@ class QuestsHomeScreen extends StatefulWidget {
 }
 
 class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
+  int? _expandedMain, _expandedDaily;
+  int _lastCelebratedLevel = 0;
+  final Set<int> _saving = {};
+  Future<void> _celebrations = Future.value();
   @override
   void initState() {
     super.initState();
@@ -38,54 +43,74 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     gam.setDailyTaskCount(total, dash.completedTasksCount);
   }
 
-  Future<void> _toggleTask(dynamic task, bool completed) async {
-    final taskProvider = context.read<TaskProvider>();
-    final gamProvider = context.read<GamificationProvider>();
-    final dashProvider = context.read<DashboardProvider>();
-
-    final oldLevel = gamProvider.level;
-    final oldXp = gamProvider.xp;
-    final oldGold = gamProvider.gold;
-    final saved = await taskProvider.toggleTaskStatus(task);
+  Future<void> _toggleTask(Task task, bool completed) async {
+    if (!_saving.add(task.id)) return;
+    setState(() {});
+    final tasks = context.read<TaskProvider>();
+    final game = context.read<GamificationProvider>();
+    final dash = context.read<DashboardProvider>();
+    final oldLevel = game.level;
+    final saved = await tasks.toggleTaskStatus(task);
+    final newLevel = game.level;
     if (!mounted) return;
     if (!saved) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(taskProvider.errorMessage ??
-              'Refresh this quest and try again.')));
-      await dashProvider.fetchDashboard(quietly: true);
-      return;
+          content: Text(tasks.errorMessage ?? 'Could not save this quest.',
+              style: PixelFonts.body(size: 20))));
     }
-
-    if (!completed) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: PixelColors.bgCard,
-        content: Text(
-            'Quest completed! +${gamProvider.xp - oldXp} XP • +${gamProvider.gold - oldGold} gold',
-            style: PixelFonts.body(size: 22, color: PixelColors.emerald)),
-      ));
+    await dash.fetchDashboard(quietly: true);
+    if (!mounted) return;
+    setState(() => _saving.remove(task.id));
+    _syncGamification();
+    if (saved &&
+        !completed &&
+        newLevel > oldLevel &&
+        newLevel > _lastCelebratedLevel) {
+      _lastCelebratedLevel = newLevel;
+      _celebrations = _celebrations.then((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 1100));
+        if (!mounted) return;
+        await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+                    backgroundColor: PixelColors.bgCard,
+                    shape:
+                        RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: const BorderSide(
+                                color: PixelColors.gold, width: 2)),
+                    title:
+                        Text('LEVEL UP!',
+                            style: PixelFonts.title(
+                                size: 14, color: PixelColors.gold)),
+                    content: Column(mainAxisSize: MainAxisSize.min, children: [
+                      TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.85, end: 1),
+                          duration: const Duration(milliseconds: 400),
+                          builder: (_, v, __) => Transform.scale(
+                              scale: v,
+                              child: const Icon(Icons.stars,
+                                  size: 64, color: PixelColors.gold))),
+                      const SizedBox(height: 16),
+                      Text('Level $oldLevel → Level $newLevel',
+                          style: PixelFonts.body(size: 28)),
+                    ]),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Continue'))
+                    ]));
+      });
     }
-    if (gamProvider.level > oldLevel) _showLevelUpBanner();
-    await dashProvider.fetchDashboard();
-    if (mounted) _syncGamification();
   }
 
-  void _showLevelUpBanner() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: PixelColors.gold,
-        duration: const Duration(seconds: 3),
-        content: Row(
-          children: [
-            const Text('🏆', style: TextStyle(fontSize: 20)),
-            const SizedBox(width: 10),
-            Text(
-              'LEVEL UP! ★ NEW POWER UNLOCKED!',
-              style: PixelFonts.label(size: 8, color: PixelColors.bgCanvas),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _openBoard(QuestType type) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            QuestBoardScreen(initialType: type, manageInitially: true)));
+    if (!mounted) return;
+    await context.read<DashboardProvider>().fetchDashboard(quietly: true);
+    if (mounted) _syncGamification();
   }
 
   @override
@@ -297,7 +322,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          PixelProgressBar(
+          AnimatedDashboardBar(
             value: dash.overallProgressPercentage / 100,
             fillColor: PixelColors.crimson,
             segments: 18,
@@ -321,7 +346,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          PixelProgressBar(
+          AnimatedDashboardBar(
             value: gam.levelProgress,
             fillColor: PixelColors.xpBlueBright,
             emptyColor: const Color(0xFF1a2a4a),
@@ -381,207 +406,157 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       );
 
   // ── Daily Quests Section ───────────────────────────────────────────────────
+  Widget _sectionTitle(String title, QuestType type) => Row(children: [
+        Expanded(child: PixelSectionHeader(title: title)),
+        IconButton(
+            tooltip: 'Edit ${type.name} quests in Board',
+            onPressed: () => _openBoard(type),
+            icon: const Icon(Icons.edit_outlined,
+                color: PixelColors.gold, size: 22)),
+      ]);
+
+  Widget _details(Task t) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: PixelCard(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(t.title,
+            style: PixelFonts.body(size: 26, color: PixelColors.gold)),
+        const SizedBox(height: 8),
+        Text(
+            (t.description ?? '').isEmpty
+                ? 'No description added.'
+                : t.description!,
+            style: PixelFonts.body(size: 21)),
+        const SizedBox(height: 8),
+        Text(questDeadline(t), style: PixelFonts.body(size: 20)),
+        Text('${questXp(t)} XP • ${questGold(t)} gold',
+            style: PixelFonts.body(size: 20, color: PixelColors.emerald)),
+        TextButton.icon(
+            onPressed: () => _openBoard(t.questType),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('Edit in Quest Board')),
+      ])));
+
+  Widget _card(Task t,
+          {bool compact = false,
+          bool expanded = false,
+          required VoidCallback details}) =>
+      DashboardQuestCard(
+          key: ValueKey('quest-${t.id}'),
+          task: t,
+          compact: compact,
+          expanded: expanded,
+          busy: _saving.contains(t.id),
+          onDetails: details,
+          onToggle: () => _toggleTask(t, t.status == TaskStatus.completed));
+
   Widget _buildDailyQuestsSection(DashboardProvider dash) {
     final tasks = dash.upcomingTasks
         .where((t) => t.questType == QuestType.daily)
         .toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PixelSectionHeader(title: '☀  DAILY QUESTS'),
-        const SizedBox(height: 10),
-        if (tasks.isEmpty)
-          _emptyState('No daily quests yet.\nAdd a daily habit on the Board.')
-        else
-          ...tasks.map((task) {
-            final done = task.status.name == 'completed';
-            return PixelQuestTile(
-              title: task.title,
-              subtitle: task.description ?? _categoryLabel(task.priority.name),
-              iconData: _iconForPriority(task.priority.name),
-              iconColor: _colorForPriority(task.priority.name),
-              completed: done,
-              onToggle: () => _toggleTask(task, done),
-              rewardPills: [
-                PixelRewardPill(
-                  text: '+${_xpForPriority(task.priority.name)} XP',
-                  color: PixelColors.xpBlueBright,
-                ),
-                PixelRewardPill(
-                  text: '+${_goldForPriority(task.priority.name)} G',
-                  color: PixelColors.gold,
-                ),
-              ],
-            );
-          }),
-        const SizedBox(height: 14),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _sectionTitle('DAILY QUESTS', QuestType.daily),
+      const SizedBox(height: 10),
+      if (tasks.isEmpty)
+        _emptyState('No daily quests yet. Add one on the Board.'),
+      for (final t in tasks)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _card(t,
+                      expanded: _expandedDaily == t.id,
+                      details: () => setState(() => _expandedDaily =
+                          _expandedDaily == t.id ? null : t.id)),
+                  if (_expandedDaily == t.id) _details(t),
+                ])),
+      const SizedBox(height: 14),
+    ]);
   }
 
-  // ── Main Quests Section ────────────────────────────────────────────────────
   Widget _buildMainQuestsSection(BuildContext context, DashboardProvider dash) {
-    final goals = dash.goals;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PixelSectionHeader(title: '🗡  MAIN QUESTS'),
-        const SizedBox(height: 10),
-        if (goals.isEmpty)
-          _emptyState('No active main quests.\nCreate one in the Quest Board!')
-        else
-          SizedBox(
-            height: 120,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: goals.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final g = goals[i];
-                final progress = (g['progress_percentage'] != null)
-                    ? double.tryParse(g['progress_percentage'].toString()) ??
-                        0.0
-                    : 0.0;
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => GoalDetailScreen(
-                        goalId: g['id'],
-                        goalTitle: g['title'] ?? '',
-                      ),
-                    ));
-                  },
-                  child: Container(
-                    width: 170,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: PixelColors.bgCard,
-                      borderRadius: BorderRadius.circular(8),
-                      border:
-                          Border.all(color: PixelColors.bevelGold, width: 1.5),
-                      boxShadow: const [
-                        BoxShadow(
-                            color: PixelColors.bevelDark,
-                            offset: Offset(2, 2),
-                            blurRadius: 0),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Text('📁', style: TextStyle(fontSize: 18)),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                (g['title'] ?? 'Quest')
-                                    .toString()
-                                    .toUpperCase(),
-                                style: PixelFonts.label(
-                                    size: 7, color: PixelColors.gold),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Level 1 Project',
-                          style: PixelFonts.body(
-                              size: 12, color: PixelColors.textMuted),
-                        ),
-                        const Spacer(),
-                        PixelProgressBar(
-                          value: (progress / 100).clamp(0, 1),
-                          fillColor: PixelColors.emerald,
-                          segments: 10,
-                          height: 10,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${g['completed_tasks'] ?? 0}/${g['total_tasks'] ?? 0} tasks',
-                          style: PixelFonts.label(
-                              size: 6, color: PixelColors.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        const SizedBox(height: 14),
-      ],
-    );
+    final tasks =
+        dash.upcomingTasks.where((t) => t.questType == QuestType.main).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _sectionTitle('MAIN QUESTS', QuestType.main),
+      const SizedBox(height: 10),
+      if (tasks.isEmpty)
+        _emptyState('No main quests yet. Add one on the Board.'),
+      LayoutBuilder(builder: (context, c) {
+        final columns =
+            c.maxWidth < 340 || MediaQuery.textScalerOf(context).scale(1) > 1.2
+                ? 1
+                : 2;
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tasks.length; i += columns) ...[
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (var j = 0; j < columns; j++) ...[
+                    if (j > 0) const SizedBox(width: 10),
+                    Expanded(
+                        child: i + j < tasks.length
+                            ? _card(tasks[i + j],
+                                compact: true,
+                                expanded: _expandedMain == tasks[i + j].id,
+                                details: () => setState(() => _expandedMain =
+                                    _expandedMain == tasks[i + j].id
+                                        ? null
+                                        : tasks[i + j].id))
+                            : const SizedBox()),
+                  ]
+                ]),
+                for (var j = 0; j < columns && i + j < tasks.length; j++)
+                  if (_expandedMain == tasks[i + j].id) _details(tasks[i + j]),
+                const SizedBox(height: 10),
+              ]
+            ]);
+      }),
+      const SizedBox(height: 14),
+    ]);
   }
 
-  // ── Side Quests Section ────────────────────────────────────────────────────
   Widget _buildSideQuestsSection(DashboardProvider dash) {
-    // Repurpose completed tasks or goals as side quests for now
-    final all =
+    final tasks =
         dash.upcomingTasks.where((t) => t.questType == QuestType.side).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const PixelSectionHeader(title: '📜  SIDE QUESTS'),
-        const SizedBox(height: 10),
-        if (all.isEmpty)
-          _emptyState('No side quests found.\nPost one from the Quest Board!')
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: all.map((g) {
-              return InkWell(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => GoalDetailScreen(
-                          goalId: g.goalId,
-                          goalTitle: g.goalTitle ?? 'Quest Log'))),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: PixelColors.bgCard,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                          color:
-                              PixelColors.xpBlueBright.withValues(alpha: 0.5)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('💻', style: TextStyle(fontSize: 14)),
-                        const SizedBox(width: 6),
-                        Flexible(
-                            child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              g.title.toUpperCase(),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: PixelFonts.label(
-                                  size: 7, color: PixelColors.textBright),
-                            ),
-                            Text(
-                                g.status == TaskStatus.completed
-                                    ? 'Completed'
-                                    : 'Pending',
-                                style: PixelFonts.body(
-                                    size: 12, color: PixelColors.xpBlueBright)),
-                          ],
-                        )),
-                      ],
-                    ),
-                  ));
-            }).toList(),
-          ),
-      ],
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _sectionTitle('SIDE QUESTS', QuestType.side),
+      const SizedBox(height: 10),
+      if (tasks.isEmpty)
+        _emptyState('No side quests yet. Add one on the Board.')
+      else
+        SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final t in tasks)
+                Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: SizedBox(
+                        width:
+                            MediaQuery.sizeOf(context).width < 350 ? 240 : 220,
+                        child: _card(t,
+                            compact: true,
+                            details: () => showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: PixelColors.bgCanvas,
+                                builder: (ctx) => SafeArea(
+                                    child: SingleChildScrollView(
+                                        padding: const EdgeInsets.all(16),
+                                        child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              _details(t),
+                                              TextButton(
+                                                  onPressed: () =>
+                                                      Navigator.pop(ctx),
+                                                  child: const Text('Close'))
+                                            ]))))))),
+            ])),
+      const SizedBox(height: 14),
+    ]);
   }
 
   Widget _emptyState(String msg) => Container(
@@ -617,33 +592,4 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       );
 
   // ── Priority helpers ───────────────────────────────────────────────────────
-  String _categoryLabel(String p) {
-    if (p == 'high') return 'Epic Challenge';
-    if (p == 'low') return 'Quick Win';
-    return 'Daily Habit';
-  }
-
-  IconData _iconForPriority(String p) {
-    if (p == 'high') return Icons.local_fire_department;
-    if (p == 'low') return Icons.check_circle_outline;
-    return Icons.star_outline;
-  }
-
-  Color _colorForPriority(String p) {
-    if (p == 'high') return PixelColors.crimsonBright;
-    if (p == 'low') return PixelColors.emerald;
-    return PixelColors.xpBlueBright;
-  }
-
-  int _xpForPriority(String p) {
-    if (p == 'high') return 150;
-    if (p == 'low') return 30;
-    return 75;
-  }
-
-  int _goldForPriority(String p) {
-    if (p == 'high') return 300;
-    if (p == 'low') return 50;
-    return 120;
-  }
 }

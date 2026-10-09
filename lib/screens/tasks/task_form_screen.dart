@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/task.dart';
+import '../../theme/pixel_theme.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
 
@@ -144,14 +145,15 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     final isEditing = widget.isEditing;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: PixelColors.bgCanvas,
       appBar: AppBar(
         title: Text(
-          isEditing ? 'Edit Task' : 'New Task',
-          style: const TextStyle(fontWeight: FontWeight.bold),
+          isEditing ? 'EDIT QUEST' : 'NEW QUEST',
+          style:
+              const TextStyle(fontFamily: 'VT323', fontWeight: FontWeight.bold),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: PixelColors.bgCard,
+        foregroundColor: PixelColors.textBright,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -162,12 +164,16 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<QuestType>(
-                style: const TextStyle(color: Color(0xFF0F172A), fontSize: 16),
-                dropdownColor: Colors.white,
+                style: const TextStyle(
+                    fontFamily: 'VT323',
+                    color: PixelColors.textBright,
+                    fontSize: 16),
+                dropdownColor: PixelColors.bgCard,
                 initialValue: _questType,
                 decoration: const InputDecoration(
                     labelText: 'Quest type',
-                    labelStyle: TextStyle(color: Color(0xFF0F172A))),
+                    labelStyle: TextStyle(
+                        fontFamily: 'VT323', color: PixelColors.textBright)),
                 items: QuestType.values
                     .map((t) => DropdownMenuItem(
                         value: t, child: Text(t.name.toUpperCase())))
@@ -178,14 +184,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text('Repeats daily. Resets at local midnight.',
-                        style: TextStyle(color: Color(0xFF0F172A)))),
+                        style: TextStyle(
+                            fontFamily: 'VT323',
+                            color: PixelColors.textBright))),
               // Goal Selection Dropdown
               const Text(
                 'Assign to Goal *',
                 style: TextStyle(
+                    fontFamily: 'VT323',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A)),
+                    color: PixelColors.textBright),
               ),
               const SizedBox(height: 8),
               if (goalProvider.goals.isEmpty)
@@ -198,7 +207,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   ),
                   child: const Text(
                     'No goals available. Please create a goal first before creating tasks.',
-                    style: TextStyle(color: Color(0xFFDC2626)),
+                    style: TextStyle(
+                        fontFamily: 'VT323', color: Color(0xFFDC2626)),
                   ),
                 )
               else
@@ -209,7 +219,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: PixelColors.bgCard,
                   ),
                   items: goalProvider.goals.map((g) {
                     return DropdownMenuItem<int>(
@@ -227,9 +237,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               const Text(
                 'Task Title *',
                 style: TextStyle(
+                    fontFamily: 'VT323',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A)),
+                    color: PixelColors.textBright),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -239,7 +250,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: PixelColors.bgCard,
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty)
                     ? 'Please enter a task title'
@@ -251,9 +262,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               const Text(
                 'Description (Optional)',
                 style: TextStyle(
+                    fontFamily: 'VT323',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A)),
+                    color: PixelColors.textBright),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -264,7 +276,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: PixelColors.bgCard,
                 ),
               ),
               const SizedBox(height: 20),
@@ -273,9 +285,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               const Text(
                 'Priority Level',
                 style: TextStyle(
+                    fontFamily: 'VT323',
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A)),
+                    color: PixelColors.textBright),
               ),
               const SizedBox(height: 8),
               Row(
@@ -297,9 +310,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 const Text(
                   'Deadline & Reminder',
                   style: TextStyle(
+                      fontFamily: 'VT323',
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A)),
+                      color: PixelColors.textBright),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -316,7 +330,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: Colors.white,
+                          backgroundColor: PixelColors.bgCard,
                         ),
                         onPressed: () async {
                           final picked = await showDatePicker(
@@ -346,7 +360,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12)),
-                          backgroundColor: Colors.white,
+                          backgroundColor: PixelColors.bgCard,
                         ),
                         onPressed: () async {
                           final picked = await showTimePicker(
@@ -385,8 +399,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                 child: ElevatedButton(
                   onPressed: taskProvider.isLoading ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
+                    backgroundColor: PixelColors.xpBlue,
+                    foregroundColor: PixelColors.textBright,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -395,12 +409,14 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2.5, color: Colors.white),
+                              strokeWidth: 2.5, color: PixelColors.textBright),
                         )
                       : Text(
                           isEditing ? 'Update Task' : 'Create Task',
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                              fontFamily: 'VT323',
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold),
                         ),
                 ),
               ),
@@ -419,8 +435,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           child: Text(
             label,
             style: TextStyle(
+              fontFamily: 'VT323',
               fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.white : color,
+              color: isSelected ? PixelColors.textBright : color,
             ),
           ),
         ),
