@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../services/database_service.dart';
+import '../models/avatar_reward.dart';
 
 class GamificationProvider extends ChangeNotifier {
   final DatabaseService _db;
@@ -34,6 +35,15 @@ class GamificationProvider extends ChangeNotifier {
   String get equippedAvatar => _avatar;
   String get equippedTheme => _theme;
   bool owns(String id) => _owned.contains(id);
+  List<AvatarReward> get unlockedAvatars =>
+      avatarRewards.where((reward) => owns(reward.id)).toList();
+  AvatarReward? get nextAvatar {
+    for (final reward in avatarRewards) {
+      if (!owns(reward.id)) return reward;
+    }
+    return null;
+  }
+
   String get avatarSymbol =>
       const {
         'wizard_duck': '🦆',

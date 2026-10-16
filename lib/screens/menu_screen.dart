@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/auth_provider.dart';
 import '../providers/gamification_provider.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import 'auth/profile_setup_screen.dart';
-import 'stats_screen.dart';
-import 'timer_screen.dart';
+import 'rewards_screen.dart';
+import '../widgets/player_avatar.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // MENU SCREEN — Tab 4: Settings & Profile
@@ -40,11 +41,13 @@ class _MenuScreenState extends State<MenuScreen> {
                 decoration: const BoxDecoration(
                   color: PixelColors.bgCardDark,
                   border: Border(
-                      bottom:
-                          BorderSide(color: PixelColors.bevelGold, width: 2)),
+                    bottom: BorderSide(color: PixelColors.bevelGold, width: 2),
+                  ),
                 ),
-                child: Text('⚙ MENU',
-                    style: PixelFonts.title(size: 13, color: PixelColors.gold)),
+                child: Text(
+                  '⚙ MENU',
+                  style: PixelFonts.title(size: 13, color: PixelColors.gold),
+                ),
               ),
             ),
 
@@ -58,42 +61,47 @@ class _MenuScreenState extends State<MenuScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Row(
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: PixelColors.bgCanvas,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: PixelColors.bevelGold, width: 2),
-                          ),
-                          child: const Center(
-                              child: Text('🧑‍🦱',
-                                  style: TextStyle(fontSize: 34))),
-                        ),
+                        PlayerAvatar(id: gam.equippedAvatar, size: 64),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(name,
-                                  style: PixelFonts.label(
-                                      size: 8, color: PixelColors.gold)),
+                              Text(
+                                name,
+                                style: PixelFonts.label(
+                                  size: 8,
+                                  color: PixelColors.gold,
+                                ),
+                              ),
                               const SizedBox(height: 4),
-                              Text('HABIT KNIGHT',
-                                  style: PixelFonts.body(
-                                      size: 14, color: PixelColors.bevelLight)),
+                              Text(
+                                'HABIT KNIGHT',
+                                style: PixelFonts.body(
+                                  size: 14,
+                                  color: PixelColors.bevelLight,
+                                ),
+                              ),
                               const SizedBox(height: 6),
                               Row(
                                 children: [
                                   _miniStat(
-                                      'LVL', '${gam.level}', PixelColors.gold),
+                                    'LVL',
+                                    '${gam.level}',
+                                    PixelColors.gold,
+                                  ),
                                   const SizedBox(width: 10),
                                   _miniStat(
-                                      '🔥', '${gam.streak}', PixelColors.fire),
+                                    '🔥',
+                                    '${gam.streak}',
+                                    PixelColors.fire,
+                                  ),
                                   const SizedBox(width: 10),
                                   _miniStat(
-                                      '🪙', '${gam.gold}', PixelColors.gold),
+                                    '🎁',
+                                    '${gam.unlockedAvatars.length}/5',
+                                    PixelColors.gold,
+                                  ),
                                 ],
                               ),
                             ],
@@ -122,24 +130,31 @@ class _MenuScreenState extends State<MenuScreen> {
                         PixelStatBox(
                           label: 'LEVEL',
                           value: '${gam.level}',
-                          icon:
-                              const Text('🏆', style: TextStyle(fontSize: 14)),
+                          icon: const Text(
+                            '🏆',
+                            style: TextStyle(fontSize: 14),
+                          ),
                           valueColor: PixelColors.gold,
                         ),
                         const SizedBox(width: 8),
                         PixelStatBox(
                           label: 'STREAK',
                           value: '${gam.streak}',
-                          icon:
-                              const Text('🔥', style: TextStyle(fontSize: 14)),
+                          icon: const Text(
+                            '🔥',
+                            style: TextStyle(fontSize: 14),
+                          ),
                           valueColor: PixelColors.fire,
                         ),
                         const SizedBox(width: 8),
                         PixelStatBox(
-                          label: 'GOLD',
-                          value: '${gam.gold}',
-                          icon:
-                              const Text('🪙', style: TextStyle(fontSize: 14)),
+                          label: 'AVATARS',
+                          value: '${gam.unlockedAvatars.length}/5',
+                          icon: const Icon(
+                            Icons.card_giftcard,
+                            size: 16,
+                            color: PixelColors.gold,
+                          ),
                           valueColor: PixelColors.gold,
                         ),
                       ],
@@ -152,8 +167,10 @@ class _MenuScreenState extends State<MenuScreen> {
                   _sectionLabel('🔊 AUDIO & FEEDBACK'),
                   const SizedBox(height: 8),
                   PixelCard(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     child: Column(
                       children: [
                         _toggleRow(
@@ -188,26 +205,40 @@ class _MenuScreenState extends State<MenuScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('MIDNIGHT RPG',
-                                  style: PixelFonts.label(
-                                      size: 8, color: PixelColors.gold)),
-                              Text('Default dark RPG theme',
-                                  style: PixelFonts.body(
-                                      size: 13, color: PixelColors.textMuted)),
+                              Text(
+                                'MIDNIGHT RPG',
+                                style: PixelFonts.label(
+                                  size: 8,
+                                  color: PixelColors.gold,
+                                ),
+                              ),
+                              Text(
+                                'Default dark RPG theme',
+                                style: PixelFonts.body(
+                                  size: 13,
+                                  color: PixelColors.textMuted,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: PixelColors.emerald.withValues(alpha: 0.2),
                             border: Border.all(color: PixelColors.emerald),
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text('ACTIVE',
-                              style: PixelFonts.label(
-                                  size: 6, color: PixelColors.emerald)),
+                          child: Text(
+                            'ACTIVE',
+                            style: PixelFonts.label(
+                              size: 6,
+                              color: PixelColors.emerald,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -219,26 +250,37 @@ class _MenuScreenState extends State<MenuScreen> {
                   _sectionLabel('💾 DATA & PROFILE'),
                   const SizedBox(height: 8),
                   PixelCard(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
                     child: Column(
                       children: [
-                        _menuRow('TIMER', PixelColors.gold, () {
-                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TimerScreen()));
+                        _menuRow('AVATAR REWARDS', PixelColors.gold, () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RewardsScreen(),
+                            ),
+                          );
                         }),
-                        _menuRow('PLAYER STATS', PixelColors.xpBlueBright, () {
-                          Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => const StatsScreen()));
-                        }),
-                        _menuRow('📤 Export Progress History',
-                            PixelColors.xpBlueBright, () {}),
+                        _menuRow(
+                          '📤 Export Progress History',
+                          PixelColors.xpBlueBright,
+                          () {},
+                        ),
                         const Divider(color: PixelColors.bevelDark, height: 1),
-                        _menuRow('🔴 EDIT NAME', PixelColors.crimsonBright,
-                            () async {
-                          Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) =>
-                                  const ProfileSetupScreen(editing: true)));
-                        }),
+                        _menuRow(
+                          '🔴 EDIT NAME',
+                          PixelColors.crimsonBright,
+                          () async {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const ProfileSetupScreen(editing: true),
+                              ),
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -247,9 +289,11 @@ class _MenuScreenState extends State<MenuScreen> {
 
                   Center(
                     child: Text(
-                      '⚔ PIXEL RPG v1.0.2 ⚔',
+                      '⚔ PIXEL RPG v1.1.0 ⚔',
                       style: PixelFonts.label(
-                          size: 7, color: PixelColors.textMuted),
+                        size: 7,
+                        color: PixelColors.textMuted,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -262,21 +306,29 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  Widget _sectionLabel(String text) => Text(text,
-      style: PixelFonts.label(size: 8, color: PixelColors.bevelLight));
+  Widget _sectionLabel(String text) => Text(
+        text,
+        style: PixelFonts.label(size: 8, color: PixelColors.bevelLight),
+      );
 
   Widget _miniStat(String label, String val, Color color) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label,
-              style: PixelFonts.label(size: 7, color: PixelColors.textMuted)),
+          Text(
+            label,
+            style: PixelFonts.label(size: 7, color: PixelColors.textMuted),
+          ),
           const SizedBox(width: 3),
           Text(val, style: PixelFonts.label(size: 7, color: color)),
         ],
       );
 
   Widget _toggleRow(
-      String title, String subtitle, bool value, ValueChanged<bool> onChange) {
+    String title,
+    String subtitle,
+    bool value,
+    ValueChanged<bool> onChange,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -285,13 +337,21 @@ class _MenuScreenState extends State<MenuScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: PixelFonts.label(
-                        size: 7, color: PixelColors.textBright)),
+                Text(
+                  title,
+                  style: PixelFonts.label(
+                    size: 7,
+                    color: PixelColors.textBright,
+                  ),
+                ),
                 const SizedBox(height: 3),
-                Text(subtitle,
-                    style: PixelFonts.body(
-                        size: 13, color: PixelColors.textMuted)),
+                Text(
+                  subtitle,
+                  style: PixelFonts.body(
+                    size: 13,
+                    color: PixelColors.textMuted,
+                  ),
+                ),
               ],
             ),
           ),

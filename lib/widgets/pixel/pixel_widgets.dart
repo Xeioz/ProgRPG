@@ -259,9 +259,10 @@ class PixelSectionHeader extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: PixelDecor.ribbon(),
-        child: Text(
-          title,
-          style: PixelFonts.label(size: 9, color: PixelColors.bgCanvas),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(title,
+              style: PixelFonts.label(size: 9, color: PixelColors.bgCanvas)),
         ),
       ),
     );

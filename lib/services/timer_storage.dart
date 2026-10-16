@@ -170,6 +170,7 @@ extension TimerStorage on DatabaseService {
         await txn.rawUpdate(
             'UPDATE player_state SET xp = xp + ?, gold = gold + ? WHERE user_id = ?',
             [reward.xp, reward.gold, currentUserId]);
+        await _unlockLevelRewards(txn, currentUserId);
       }
       await txn.update('timer_sessions', row, where: 'id = ?', whereArgs: [id]);
       return TimerSession.fromRow(row);

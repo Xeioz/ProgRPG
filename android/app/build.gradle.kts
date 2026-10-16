@@ -55,3 +55,22 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+
+// An interrupted `flutter pub get` can leave this file missing while Gradle
+// still builds an APK. Such an APK cannot open SQLite or shared preferences.
+val verifyPluginRegistration by tasks.registering {
+    val registrant = layout.projectDirectory.file(
+        "src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java"
+    )
+    doLast {
+        val source = registrant.asFile.takeIf { it.exists() }?.readText().orEmpty()
+        check(source.contains("com.tekartik.sqflite.SqflitePlugin") &&
+            source.contains("io.flutter.plugins.sharedpreferences.SharedPreferencesPlugin")) {
+            "Android storage plugin registration is missing. Run flutter pub get successfully before building. " +
+                "For Android-only builds on Windows, set FLUTTER_WINDOWS=false for that command."
+        }
+    }
+}
+tasks.named("preBuild") {
+    dependsOn(verifyPluginRegistration)
+}

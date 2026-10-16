@@ -1,5 +1,36 @@
 part of 'database_service.dart';
 
+// Called inside the same transaction as XP awards. Ownership is permanent:
+// undoing a quest cannot remove an avatar or award it a second time.
+Future<Map<String, Object?>> _unlockLevelRewards(
+  DatabaseExecutor db,
+  int userId,
+) async {
+  final state = (await db.query(
+    'player_state',
+    where: 'user_id = ?',
+    whereArgs: [userId],
+  ))
+      .single;
+  final owned = List<String>.from(jsonDecode(state['owned'] as String));
+  final previousCount = owned.length;
+  for (final reward in avatarRewards) {
+    if ((state['xp'] as int) >= reward.requiredXp &&
+        !owned.contains(reward.id)) {
+      owned.add(reward.id);
+    }
+  }
+  if (owned.length == previousCount) return state;
+  final encoded = jsonEncode(owned);
+  await db.update(
+    'player_state',
+    {'owned': encoded},
+    where: 'user_id = ?',
+    whereArgs: [userId],
+  );
+  return {...state, 'owned': encoded};
+}
+
 Future<void> _createProgressTables(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE player_state (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -119,16 +150,17 @@ extension LocalProgress on DatabaseService {
 
   Future<Map<String, Object?>> getPlayerState() async {
     await ensurePlayerState();
-    return (await (await database).query(
-      'player_state',
-      where: 'user_id = ?',
-      whereArgs: [currentUserId],
-    ))
-        .single;
+    final userId = currentUserId;
+    return (await database).transaction(
+      (txn) => _unlockLevelRewards(txn, userId),
+    );
   }
 
-  Future<Task> setTaskCompletion(int id, bool completed,
-      {String? expectedDay}) async {
+  Future<Task> setTaskCompletion(
+    int id,
+    bool completed, {
+    String? expectedDay,
+  }) async {
     await reconcileDailyQuests();
     await ensurePlayerState();
     final db = await database;
@@ -196,6 +228,7 @@ extension LocalProgress on DatabaseService {
         'UPDATE player_state SET xp = MAX(0, xp + ?), gold = gold + ? WHERE user_id = ?',
         [xp, gold, userId],
       );
+      await _unlockLevelRewards(txn, userId);
       await txn.update(
         'tasks',
         {
@@ -209,7 +242,7 @@ extension LocalProgress on DatabaseService {
       final changed = {
         ...row,
         'status': completed ? 'completed' : 'pending',
-        'completed_at': completed ? now : null
+        'completed_at': completed ? now : null,
       };
       await _syncDailyEntry(txn, changed);
       if (row['quest_type'] != 'daily') {
@@ -277,14 +310,16 @@ extension LocalProgress on DatabaseService {
       where: 'user_id = ? AND active = 1 AND earned_at IS NOT NULL',
       whereArgs: [currentUserId],
     );
-    final archived = await (await database).query('daily_entries',
-        columns: ['completed_at'],
-        where:
-            "user_id = ? AND status = 'completed' AND completed_at IS NOT NULL",
-        whereArgs: [currentUserId]);
+    final archived = await (await database).query(
+      'daily_entries',
+      columns: ['completed_at'],
+      where:
+          "user_id = ? AND status = 'completed' AND completed_at IS NOT NULL",
+      whereArgs: [currentUserId],
+    );
     final allRows = [
       ...rows,
-      ...archived.map((r) => {'earned_at': r['completed_at']})
+      ...archived.map((r) => {'earned_at': r['completed_at']}),
     ];
     final days = allRows
         .map((r) => DateTime.parse(r['earned_at'] as String).toLocal())

@@ -119,7 +119,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                       style: PixelFonts.body(
                                           size: 17,
                                           color: PixelColors.textMuted)),
-                                Text('+${questXp(t)} XP • +${questGold(t)} G',
+                                Text('+${questXp(t)} XP',
                                     style: PixelFonts.body(
                                         size: 18, color: accent)),
                               ])),
@@ -146,7 +146,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                               Row(children: [
                                 Expanded(
                                     child: Text(
-                                        '+${questXp(t)} XP • +${questGold(t)} G',
+                                        '+${questXp(t)} XP',
                                         style: PixelFonts.body(
                                             size: 18, color: accent))),
                                 Icon(
@@ -175,7 +175,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                   padding: const EdgeInsets.all(6),
                                   color: PixelColors.bgCanvas,
                                   child: Text(
-                                      '+${questXp(t)} XP • +${questGold(t)} gold',
+                                      '+${questXp(t)} XP',
                                       textAlign: TextAlign.center,
                                       style: PixelFonts.body(
                                           size: 21,

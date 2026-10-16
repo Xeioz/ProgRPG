@@ -141,7 +141,7 @@ void main() {
                 task: task, onDetails: () {}, onToggle: () {}))));
     await tester.pumpAndSettle();
     final animated = find.ancestor(
-        of: find.text('+75 XP • +120 gold'), matching: find.byType(Opacity));
+        of: find.text('+75 XP'), matching: find.byType(Opacity));
     expect(tester.widget<Opacity>(animated).opacity, 0);
     expect(tester.widget<Text>(find.text('Already done')).style!.decoration,
         TextDecoration.lineThrough);

@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:progress_tracker/models/goal.dart';
+import 'package:progress_tracker/models/task.dart';
+import 'package:progress_tracker/models/timer_session.dart';
+import 'package:progress_tracker/models/avatar_reward.dart';
+import 'package:progress_tracker/providers/auth_provider.dart';
+import 'package:progress_tracker/providers/dashboard_provider.dart';
+import 'package:progress_tracker/providers/gamification_provider.dart';
+import 'package:progress_tracker/providers/goal_provider.dart';
+import 'package:progress_tracker/providers/task_provider.dart';
+import 'package:progress_tracker/providers/timer_provider.dart';
+import 'package:progress_tracker/screens/dashboard_screen.dart';
+import 'package:progress_tracker/screens/rewards_screen.dart';
+import 'package:progress_tracker/services/database_service.dart';
+import 'package:progress_tracker/theme/pixel_theme.dart';
+import 'package:progress_tracker/widgets/player_avatar.dart';
+import 'timer_layout_test.dart' show fonts, capture;
+
+void main() {
+  for (final width in [320.0, 390.0]) {
+    testWidgets(
+        'navigation, timer continuity, centered headings and avatar equip at $width',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await fonts(tester);
+      final key = GlobalKey();
+      late DatabaseService db;
+      late GamificationProvider game;
+      late TimerProvider timer;
+      late DashboardProvider dash;
+      late TaskProvider tasks;
+      late AuthProvider auth;
+      late GoalProvider goals;
+      await tester.runAsync(() async {
+        SharedPreferences.setMockInitialValues({});
+        db = DatabaseService(databasePath: inMemoryDatabasePath);
+        await db.saveLocalProfile('Darren');
+        final goal = await db.createGoal(Goal(
+            id: 0,
+            userId: db.currentUserId,
+            title: 'Quest Log',
+            status: 'active'));
+        for (final type in QuestType.values) {
+          await db.createTask(Task(
+              id: 0,
+              goalId: goal.id,
+              userId: db.currentUserId,
+              title: '${type.name} practice',
+              questType: type));
+        }
+        await (await db.database)
+            .rawUpdate('UPDATE player_state SET xp = 4500');
+        game = GamificationProvider(db);
+        await game.ready;
+        timer = TimerProvider(db, game, ticking: false, notices: (_) async {});
+        await timer.ready;
+        dash = DashboardProvider(db);
+        await dash.fetchDashboard();
+        tasks = TaskProvider(db, game,
+            scheduleReminder: (_) async {}, cancelReminder: (_) async {});
+        auth = AuthProvider(db);
+        goals = GoalProvider(db);
+        await goals.fetchGoals();
+      });
+      Future<void> drain() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await tester.pumpWidget(MultiProvider(
+          providers: [
+            Provider<DatabaseService>.value(value: db),
+            ChangeNotifierProvider.value(value: game),
+            ChangeNotifierProvider.value(value: timer),
+            ChangeNotifierProvider.value(value: dash),
+            ChangeNotifierProvider.value(value: tasks),
+            ChangeNotifierProvider.value(value: auth),
+            ChangeNotifierProvider.value(value: goals),
+          ],
+          child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: PixelTheme.theme,
+              builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(width == 320 ? 1.3 : 1),
+                      padding: const EdgeInsets.only(bottom: 24)),
+                  child: RepaintBoundary(key: key, child: child!)),
+              home: const DashboardScreen())));
+      await drain();
+      expect(find.text('SHOP'), findsNothing);
+      expect(tester.getCenter(find.text('DAILY QUESTS')).dx,
+          closeTo(width / 2, 1));
+      expect(tester.getCenter(find.byKey(const ValueKey('nav-create'))).dx,
+          closeTo(width / 2, 1));
+      await capture(tester, key, 'progression-home', width);
+
+      await tester.tap(find.byTooltip('Edit daily quests in Board'));
+      await drain();
+      expect(find.text('CREATE A QUEST'), findsOneWidget);
+      await capture(tester, key, 'progression-manage', width);
+      await tester.pageBack();
+      await drain();
+      await tester.tap(find.byKey(const ValueKey('nav-timer')));
+      await drain();
+      await tester.runAsync(() =>
+          timer.start(TimerMode.focus, target: const Duration(minutes: 30)));
+      await drain();
+      final focusId = timer.session!.id;
+      await tester.tap(find.byKey(const ValueKey('nav-stats')));
+      await drain();
+      expect(timer.session!.state, 'paused');
+      expect(timer.session!.id, focusId);
+      expect(find.text('PLAYER STATS'), findsOneWidget);
+      await capture(tester, key, 'progression-stats', width);
+      await tester.tap(find.byKey(const ValueKey('nav-create')));
+      await drain();
+      // Progress changes while Stats is covered by another route.
+      await tester.runAsync(() async {
+        final mainQuest = (await db.getTasks()).firstWhere((task) => task.questType == QuestType.main);
+        await db.setTaskCompletion(mainQuest.id, true);
+        await game.reload();
+      });
+      await tester.pageBack();
+      await drain();
+      expect(find.text('4575 TOTAL XP'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('nav-timer')));
+      await drain();
+      expect(find.text('RESUME'), findsOneWidget);
+      expect(timer.session!.state, 'paused');
+      await capture(tester, key, 'progression-timer', width);
+      await tester.runAsync(() async {
+        await timer.command('end');
+        await timer.start(TimerMode.busy, target: const Duration(minutes: 30));
+      });
+      await drain();
+      final busyId = timer.session!.id;
+      await tester.tap(find.byKey(const ValueKey('nav-create')));
+      await drain();
+      expect(find.text('CREATE QUEST'), findsOneWidget);
+      expect(timer.session!.state, 'running');
+      expect(timer.session!.id, busyId);
+      await tester.pageBack();
+      await drain();
+      await tester.tap(find.byKey(const ValueKey('nav-menu')));
+      await drain();
+      await tester.ensureVisible(find.text('AVATAR REWARDS'));
+      await tester.tap(find.text('AVATAR REWARDS'));
+      await drain();
+      expect(find.byType(RewardsScreen), findsOneWidget);
+      await capture(tester, key, 'progression-rewards', width);
+      await tester.ensureVisible(find.text('EQUIP AVATAR').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('EQUIP AVATAR').first);
+      await drain();
+      expect(game.equippedAvatar, avatarRewards.first.id);
+      await tester.pageBack();
+      await drain();
+      expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
+          avatarRewards.first.id);
+      await tester.tap(find.byKey(const ValueKey('nav-quests')));
+      await drain();
+      expect(find.byKey(const ValueKey('nav-create')).hitTestable(),
+          findsOneWidget);
+      expect(tester.getRect(find.byType(PixelNavBar)).bottom,
+          lessThanOrEqualTo(820));
+      expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
+          avatarRewards.first.id);
+      await capture(tester, key, 'progression-equipped', width);
+      await tester.pumpWidget(const SizedBox.shrink());
+      timer.dispose();
+      game.dispose();
+      dash.dispose();
+      tasks.dispose();
+      auth.dispose();
+      goals.dispose();
+      await tester.runAsync(() async => (await db.database).close());
+    });
+  }
+}

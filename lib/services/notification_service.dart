@@ -223,7 +223,7 @@ class NotificationService {
                 ? 'Focus complete'
                 : 'Busy timer complete',
             s.mode == TimerMode.focus
-                ? 'Earned ${s.xp} XP and ${s.gold} gold.'
+                ? 'Earned ${s.xp} XP.'
                 : 'Your timed session has finished.',
             _timerAlert(s.sound));
       }

@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/goal.dart';
+import '../models/avatar_reward.dart';
 import '../models/task.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';

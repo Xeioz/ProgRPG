@@ -12,7 +12,8 @@ String timerDuration(int milliseconds) {
 }
 
 class TimerScreen extends StatefulWidget {
-  const TimerScreen({super.key});
+  final bool embedded;
+  const TimerScreen({super.key, this.embedded = false});
   @override
   State<TimerScreen> createState() => _TimerScreenState();
 }
@@ -138,11 +139,11 @@ class _TimerScreenState extends State<TimerScreen> {
     final timer = context.watch<TimerProvider>();
     final s = timer.session;
     final active = s?.isActive == true;
-    final protect = active && s!.mode == TimerMode.focus;
+    final protect = !widget.embedded && active && s!.mode == TimerMode.focus;
     return PopScope(
         canPop: _allowPop || !protect,
         onPopInvokedWithResult: (didPop, result) {
-          if (!didPop) _end(timer, exit: true);
+          if (!didPop && !widget.embedded) _end(timer, exit: true);
         },
         child: Scaffold(
             appBar:
@@ -179,7 +180,7 @@ class _TimerScreenState extends State<TimerScreen> {
                                       Text(
                                           '${timerDuration(s.activeMs)} active • ${timerDuration(s.breakMs)} break',
                                           style: PixelFonts.body(size: 22)),
-                                      Text('Earned ${s.xp} XP • ${s.gold} gold',
+                                      Text('Earned ${s.xp} XP',
                                           style: PixelFonts.body(
                                               size: 23,
                                               color: PixelColors.emerald)),
@@ -201,7 +202,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       const SizedBox(height: 16),
                       Text(
                           _mode == TimerMode.focus
-                              ? 'Stay in ProgRPG to count Focus time. Switching apps or locking the phone pauses it.'
+                              ? 'Stay on this page to count Focus time. Changing tabs, switching apps or locking the phone pauses it. Resume when you return.'
                               : _mode == TimerMode.busy
                                   ? 'A countdown for work outside ProgRPG. Continues while you use other apps.'
                                   : 'An open-ended stopwatch. Continues until you pause or end it.',
@@ -239,12 +240,12 @@ class _TimerScreenState extends State<TimerScreen> {
                           label: const Text('Enable precise alarms')),
                       if (_mode == TimerMode.focus)
                         Text(
-                            'Rewards reset each session. 15m: 3 XP / 1 gold • 30m: 10 XP / 3 gold • 60m: 37 XP / 6 gold. Rewards are paid when you finish or end early.',
+                            'Rewards reset each session. 15m: 3 XP • 30m: 10 XP • 60m: 37 XP. XP is awarded when you finish or end early and counts toward avatar unlocks.',
                             style: PixelFonts.body(
                                 size: 18, color: PixelColors.textMuted))
                       else
                         Text(
-                            'Time is recorded in Time & Focus. Busy and Open do not award XP or gold.',
+                            'Time is recorded in Time & Focus. Busy and Open do not award XP.',
                             style: PixelFonts.body(
                                 size: 18, color: PixelColors.textMuted)),
                       const SizedBox(height: 22),
@@ -296,7 +297,7 @@ class _TimerScreenState extends State<TimerScreen> {
                             if (s.mode == TimerMode.focus) ...[
                               const SizedBox(height: 12),
                               Text(
-                                  'Pending: ${s.pendingReward.xp} XP • ${s.pendingReward.gold} gold',
+                                  'Pending: ${s.pendingReward.xp} XP',
                                   style: PixelFonts.body(
                                       size: 23, color: PixelColors.gold)),
                               Text('Not paid until you end this session.',

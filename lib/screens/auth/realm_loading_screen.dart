@@ -31,7 +31,7 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen>
   static const _statusMessages = [
     'LOADING YOUR PROFILE...',
     'LOADING QUEST LOG...',
-    'POLISHING GOLD COINS...',
+    'PREPARING AVATAR REWARDS...',
     'SYNCHRONIZING HABIT DUNGEON...',
     'SHARPENING YOUR SWORD...',
     'ENTERING THE REALM...',
@@ -39,9 +39,9 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen>
 
   static const _tips = [
     'Completing daily quests\nprotects your streak!',
-    'Visit The Bazaar to spend\nyour hard-earned gold!',
+    'Unlock a new avatar every\n10 levels, up to level 50!',
     'Main quests yield massive\nXP to level up faster.',
-    'A HARD quest earns\n+150 XP and +300 Gold!',
+    'A HARD quest earns\n+150 XP toward your next avatar!',
     'Complete quests daily to\nbuild an unstoppable streak.',
     'Use Streak Freeze Potions\nto protect your progress.',
   ];

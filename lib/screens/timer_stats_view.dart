@@ -18,7 +18,8 @@ String timeLabel(int milliseconds) {
 
 class TimerStatsView extends StatefulWidget {
   final Future<TimerStats> Function()? load;
-  const TimerStatsView({super.key, this.load});
+  final bool active;
+  const TimerStatsView({super.key, this.load, this.active = true});
   @override
   State<TimerStatsView> createState() => _TimerStatsViewState();
 }
@@ -73,6 +74,12 @@ class _TimerStatsViewState extends State<TimerStatsView>
     } finally {
       _loading = false;
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant TimerStatsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _load();
   }
 
   @override
@@ -295,7 +302,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                             style: PixelFonts.body(size: 22)),
                         const SizedBox(height: 12),
                         Text(
-                            '${data.paid('xp', range)} XP • ${data.paid('gold', range)} gold earned',
+                            '${data.paid('xp', range)} XP earned',
                             style: PixelFonts.body(
                                 size: 24, color: PixelColors.emerald)),
                         Text(

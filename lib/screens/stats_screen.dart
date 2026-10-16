@@ -13,7 +13,8 @@ import 'timer_stats_view.dart';
 
 class StatsScreen extends StatefulWidget {
   final Future<ProgressStats> Function()? load;
-  const StatsScreen({super.key, this.load});
+  final bool active;
+  const StatsScreen({super.key, this.load, this.active = true});
   @override
   State<StatsScreen> createState() => _StatsScreenState();
 }
@@ -57,6 +58,12 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
     } finally {
       _loading = false;
     }
+  }
+
+  @override
+  void didUpdateWidget(covariant StatsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _load();
   }
 
   @override
@@ -108,7 +115,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             ])),
         Expanded(
             child: _timeView
-                ? const TimerStatsView()
+                ? TimerStatsView(active: widget.active)
                 : data == null
                     ? Center(
                         child: _error == null

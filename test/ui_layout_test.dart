@@ -20,7 +20,7 @@ import 'package:progress_tracker/screens/goals/goals_screen.dart';
 import 'package:progress_tracker/screens/tasks/task_form_screen.dart';
 import 'package:progress_tracker/screens/auth/profile_setup_screen.dart';
 import 'package:progress_tracker/screens/menu_screen.dart';
-import 'package:progress_tracker/screens/shop_screen.dart';
+import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
 
 class PreviewDatabase extends DatabaseService {
@@ -137,7 +137,7 @@ void main() {
         'board': const QuestBoardScreen(),
         'today': const QuestsHomeScreen(),
         'goals': const GoalsScreen(),
-        'rewards': const ShopScreen(),
+        'rewards': const RewardsScreen(),
         'settings': const MenuScreen(),
         'setup': const ProfileSetupScreen(),
         'task': const TaskFormScreen(initialGoalId: 1),

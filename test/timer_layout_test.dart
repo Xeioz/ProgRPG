@@ -114,7 +114,7 @@ void main() {
       }
       expect(refreshed, true);
       await tester.pumpAndSettle();
-      expect(find.text('Pending: 5 XP • 2 gold'), findsOneWidget);
+      expect(find.text('Pending: 5 XP'), findsOneWidget);
       await capture(tester, key, 'focus', width);
       await tester.ensureVisible(find.text('TAKE A BREAK'));
       await tester.tap(find.text('TAKE A BREAK'));
@@ -208,7 +208,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -550));
       await tester.pumpAndSettle();
       await capture(tester, key, 'time-results', width);
-      expect(find.text('37 XP • 6 gold earned'), findsOneWidget);
+      expect(find.text('37 XP earned'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

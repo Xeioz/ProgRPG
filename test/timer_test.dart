@@ -204,4 +204,26 @@ void main() {
     timer.dispose();
     game.dispose();
   });
+  test(
+      'a delayed Focus start on a hidden tab stays paused until explicitly resumed',
+      () async {
+    final game = GamificationProvider(db);
+    await game.ready;
+    final timer =
+        TimerProvider(db, game, ticking: false, notices: (_) async {});
+    await timer.ready;
+    await timer.setFocusPageVisible(false);
+    await timer.start(TimerMode.focus, target: const Duration(minutes: 30));
+    expect(timer.session!.state, 'paused');
+    expect(await timer.command('resume'), false);
+    await timer.setFocusPageVisible(true);
+    expect(timer.session!.state, 'paused');
+    expect(await timer.command('resume'), true);
+    expect(timer.session!.state, 'running');
+    await timer.setFocusPageVisible(false);
+    expect(timer.session!.state, 'paused');
+    expect(game.xp, 0);
+    timer.dispose();
+    game.dispose();
+  });
 }
