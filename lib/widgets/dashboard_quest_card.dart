@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/task.dart';
+import '../models/progression_policy.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_widgets.dart';
 
-int questXp(Task t) => t.priority == TaskPriority.high
-    ? 150
-    : t.priority == TaskPriority.low
-        ? 30
-        : 75;
-int questGold(Task t) => t.priority == TaskPriority.high
-    ? 300
-    : t.priority == TaskPriority.low
-        ? 50
-        : 120;
+int questXp(Task t) => ProgressionPolicy.questXp(t.priority.name);
+int questGold(Task t) => ProgressionPolicy.legacyGold(t.priority.name);
 String questDeadline(Task t) => t.questType == QuestType.daily
     ? 'Resets daily'
     : t.dueDate == null
@@ -69,8 +62,8 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     final title = Text(t.title,
         maxLines: widget.compact ? 2 : 3,
         overflow: TextOverflow.ellipsis,
-        style: PixelFonts.label(
-                size: 8,
+        style: PixelFonts.body(
+                size: 18,
                 color: done ? PixelColors.textMuted : PixelColors.textBright)
             .copyWith(
                 decoration:
@@ -117,11 +110,11 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: PixelFonts.body(
-                                          size: 17,
+                                          size: 16,
                                           color: PixelColors.textMuted)),
                                 Text('+${questXp(t)} XP',
                                     style: PixelFonts.body(
-                                        size: 18, color: accent)),
+                                        size: 16, color: accent)),
                               ])),
                           check,
                         ])
@@ -136,19 +129,18 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: PixelFonts.body(
-                                        size: 18,
+                                        size: 16,
                                         color: PixelColors.textMuted)),
                               Text(questDeadline(t),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: PixelFonts.body(
-                                      size: 17, color: PixelColors.textMuted)),
+                                      size: 16, color: PixelColors.textMuted)),
                               Row(children: [
                                 Expanded(
-                                    child: Text(
-                                        '+${questXp(t)} XP',
+                                    child: Text('+${questXp(t)} XP',
                                         style: PixelFonts.body(
-                                            size: 18, color: accent))),
+                                            size: 16, color: accent))),
                                 Icon(
                                     widget.expanded
                                         ? Icons.expand_less
@@ -174,11 +166,10 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                               child: Container(
                                   padding: const EdgeInsets.all(6),
                                   color: PixelColors.bgCanvas,
-                                  child: Text(
-                                      '+${questXp(t)} XP',
+                                  child: Text('+${questXp(t)} XP',
                                       textAlign: TextAlign.center,
                                       style: PixelFonts.body(
-                                          size: 21,
+                                          size: 17,
                                           color: PixelColors.emerald)))))))),
         ]));
   }

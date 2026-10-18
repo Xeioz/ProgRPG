@@ -57,11 +57,13 @@ void main() {
           ChangeNotifierProvider<TaskProvider>.value(value: tasks),
         ],
         child: MaterialApp(
-            theme: PixelTheme.theme, home: const QuestBoardScreen())));
-    await tester.enterText(find.byType(TextFormField).first, 'My first quest');
-    await tester.ensureVisible(find.text('ACCEPT & POST QUEST'));
+            theme: PixelTheme.theme, home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuestBoardScreen())), child: const Text('Open creator')))))));
+    await tester.tap(find.text('Open creator'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ACCEPT & POST QUEST'));
+    await tester.enterText(find.byType(TextFormField).first, 'My first quest');
+    await tester.ensureVisible(find.text('Create quest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Create quest'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     expect(db.saved?.goalId, 42);
@@ -69,7 +71,7 @@ void main() {
     expect(notices, [73]);
     expect(reminders,
         isEmpty); // Daily quests reset; timed reminders are main/side.
-    expect(find.text('QUEST POSTED! Head to the quest log!'), findsOneWidget);
+    expect(find.text('Quest created.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     tasks.dispose();

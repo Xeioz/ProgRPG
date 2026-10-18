@@ -19,7 +19,7 @@ import 'timer_layout_test.dart' show fonts, capture;
 
 void main() {
   testWidgets(
-      'main quests expand inline, complete, celebrate level once and edit via Board',
+      'main quests expand inline, complete, celebrate level once edit directly and manage via Board',
       (tester) async {
     tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
@@ -109,12 +109,23 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit quest'));
+    await tester.tap(find.text('Edit quest'));
+    await tester.pumpAndSettle();
+    expect(find.text('EDIT QUEST'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'Edited project task');
+    await tester.scrollUntilVisible(find.text('Save changes'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Save changes'));
+    await drain(() => !tasks.isMutating);
+    await tester.pumpAndSettle();
+    await drain(() => dash.upcomingTasks.any((t) => t.title == 'Edited project task'));
+    expect(game.xp, 565);
     await tester.ensureVisible(find.byTooltip('Edit main quests in Board'));
     await tester.tap(find.byTooltip('Edit main quests in Board'));
     await drain(() => !tasks.isLoading && tasks.tasks.isNotEmpty);
     await tester.pumpAndSettle();
     expect(find.text('QUEST BOARD'), findsOneWidget);
-    expect(find.text('main quest'), findsOneWidget);
+    expect(find.text('Edited project task'), findsOneWidget);
     expect(find.text('side quest'), findsNothing);
     await capture(tester, previewKey, 'dashboard-board', 390);
     expect(tester.takeException(), isNull);

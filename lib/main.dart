@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'services/app_session.dart';
+import 'services/diagnostics.dart';
+import 'services/device_files.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -43,40 +46,44 @@ class PixelRPGApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        Provider<DatabaseService>(create: (_) => DatabaseService.instance),
-        ChangeNotifierProxyProvider<DatabaseService, AuthProvider>(
-          create: (ctx) => AuthProvider(ctx.read<DatabaseService>()),
-          update: (_, db, auth) => auth ?? AuthProvider(db),
-        ),
-        ChangeNotifierProxyProvider<DatabaseService, GoalProvider>(
-          create: (ctx) => GoalProvider(ctx.read<DatabaseService>()),
-          update: (_, db, goals) => goals ?? GoalProvider(db),
-        ),
-        ChangeNotifierProxyProvider<DatabaseService, GamificationProvider>(
-          create: (ctx) => GamificationProvider(ctx.read<DatabaseService>()),
-          update: (_, db, gam) => gam ?? GamificationProvider(db),
-        ),
-        ChangeNotifierProvider<TimerProvider>(
-            create: (ctx) => TimerProvider(
-                ctx.read<DatabaseService>(), ctx.read<GamificationProvider>())),
-        ChangeNotifierProvider<TaskProvider>(
-          create: (ctx) => TaskProvider(
-            ctx.read<DatabaseService>(),
-            ctx.read<GamificationProvider>(),
+    return ValueListenableBuilder<int>(
+      valueListenable: appSession,
+      builder: (_, revision, __) => MultiProvider(
+        key: ValueKey(revision),
+        providers: [
+          Provider<DatabaseService>(create: (_) => DatabaseService.instance),
+          ChangeNotifierProxyProvider<DatabaseService, AuthProvider>(
+            create: (ctx) => AuthProvider(ctx.read<DatabaseService>()),
+            update: (_, db, auth) => auth ?? AuthProvider(db),
           ),
+          ChangeNotifierProxyProvider<DatabaseService, GoalProvider>(
+            create: (ctx) => GoalProvider(ctx.read<DatabaseService>()),
+            update: (_, db, goals) => goals ?? GoalProvider(db),
+          ),
+          ChangeNotifierProxyProvider<DatabaseService, GamificationProvider>(
+            create: (ctx) => GamificationProvider(ctx.read<DatabaseService>()),
+            update: (_, db, gam) => gam ?? GamificationProvider(db),
+          ),
+          ChangeNotifierProvider<TimerProvider>(
+              create: (ctx) => TimerProvider(ctx.read<DatabaseService>(),
+                  ctx.read<GamificationProvider>())),
+          ChangeNotifierProvider<TaskProvider>(
+            create: (ctx) => TaskProvider(
+              ctx.read<DatabaseService>(),
+              ctx.read<GamificationProvider>(),
+            ),
+          ),
+          ChangeNotifierProxyProvider<DatabaseService, DashboardProvider>(
+            create: (ctx) => DashboardProvider(ctx.read<DatabaseService>()),
+            update: (_, db, dash) => dash ?? DashboardProvider(db),
+          ),
+        ],
+        child: MaterialApp(
+          title: 'Pixel RPG — Habit Tracker',
+          debugShowCheckedModeBanner: false,
+          theme: PixelTheme.theme,
+          home: const _AppRoot(),
         ),
-        ChangeNotifierProxyProvider<DatabaseService, DashboardProvider>(
-          create: (ctx) => DashboardProvider(ctx.read<DatabaseService>()),
-          update: (_, db, dash) => dash ?? DashboardProvider(db),
-        ),
-      ],
-      child: MaterialApp(
-        title: 'Pixel RPG — Habit Tracker',
-        debugShowCheckedModeBanner: false,
-        theme: PixelTheme.theme,
-        home: const _AppRoot(),
       ),
     );
   }
@@ -115,18 +122,35 @@ class _AppRootState extends State<_AppRoot> {
 
     if (auth.errorMessage != null) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(auth.errorMessage!),
-              TextButton(
-                onPressed: auth.tryAutoLogin,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
+        body: SafeArea(
+            child: Center(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(auth.errorMessage!),
+                  const SizedBox(height: 16),
+                  const Text(
+                      'Your saved data has not been reset. If retry does not help, copy diagnostics and share them with support.'),
+                  TextButton(
+                    onPressed: auth.tryAutoLogin,
+                    child: const Text('Retry'),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await Diagnostics.copy(await DeviceFiles.version());
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text('Diagnostics copied.')));
+                      }
+                    },
+                    child: const Text('Copy diagnostics'),
+                  ),
+                ],
+              )),
+        )),
       );
     }
     return const ProfileSetupScreen();
@@ -152,7 +176,7 @@ class _PixelSplash extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'HABIT REALM',
-              style: PixelFonts.label(size: 9, color: PixelColors.bevelLight),
+              style: PixelFonts.label(size: 14, color: PixelColors.bevelLight),
             ),
             const SizedBox(height: 40),
             const SizedBox(

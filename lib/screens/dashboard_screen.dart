@@ -216,96 +216,78 @@ class PixelNavBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: PixelColors.navBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PixelColors.bevelGold, width: 2),
-        boxShadow: const [
-          BoxShadow(color: Color(0x66000000), offset: Offset(0, 4)),
-        ],
-      ),
-      child: Row(
-        children: List.generate(_items.length, (i) {
-          final active = i == currentIndex;
-          return Expanded(
-            child: Semantics(
-              button: true,
-              selected: active,
-              label: i == 2 ? 'Create quest' : _items[i].label,
-              child: Tooltip(
-                message: i == 2 ? 'Create quest' : _items[i].label,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    key: ValueKey('nav-${_items[i].label.toLowerCase()}'),
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => onTap(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: active
-                            ? PixelColors.bevelGold.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(i == 2 ? 5 : 2),
-                            decoration: i == 2
-                                ? BoxDecoration(
-                                    color: PixelColors.gold,
-                                    borderRadius: BorderRadius.circular(10),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: PixelColors.bevelDark,
-                                        offset: Offset(0, 3),
-                                      ),
-                                    ],
-                                  )
-                                : null,
-                            child: Icon(
-                              _items[i].icon,
-                              size: i == 2 ? 25 : 23,
-                              color: i == 2
-                                  ? PixelColors.bgCanvas
-                                  : active
-                                      ? PixelColors.gold
-                                      : PixelColors.navInactive,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _items[i].label,
-                                style: PixelFonts.label(
-                                  size: 6,
-                                  color: active
-                                      ? PixelColors.navActive
-                                      : PixelColors.navInactive,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+            color: PixelColors.navBg,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: PixelColors.bevelGold, width: 2),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), offset: Offset(0, 4))
+            ]),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final labelSize = MediaQuery.textScalerOf(context).scale(14);
+          final large =
+              labelSize > 21 || constraints.maxWidth / 5 < labelSize * 3.5;
+          final columns = large ? 3 : 5;
+          return Wrap(
+              alignment: WrapAlignment.center,
+              children: List.generate(_items.length, (position) {
+                final i = large ? const [0, 2, 1, 3, 4][position] : position;
+                final active = i == currentIndex;
+                return SizedBox(
+                  width: constraints.maxWidth / columns,
+                  height: large ? 100 : 76,
+                  child: Semantics(
+                      button: true,
+                      selected: active,
+                      label: i == 2 ? 'Create quest' : _items[i].label,
+                      child: Tooltip(
+                        message: i == 2 ? 'Create quest' : _items[i].label,
+                        child: Material(
+                            color: active
+                                ? PixelColors.gold.withValues(alpha: 0.15)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              key: ValueKey(
+                                  'nav-${_items[i].label.toLowerCase()}'),
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => onTap(i),
+                              child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 2, vertical: 4),
+                                  child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(_items[i].icon,
+                                            size: i == 2 ? 30 : 24,
+                                            color: active || i == 2
+                                                ? PixelColors.gold
+                                                : PixelColors.navInactive),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                            _items[i].label[0] +
+                                                _items[i]
+                                                    .label
+                                                    .substring(1)
+                                                    .toLowerCase(),
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(
+                                                fontFamily: 'AppSans',
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: active
+                                                    ? PixelColors.gold
+                                                    : PixelColors.navInactive)),
+                                      ])),
+                            )),
+                      )),
+                );
+              }));
         }),
-      ),
-    );
-  }
+      );
 }
 
 class _NavItem {

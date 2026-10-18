@@ -23,7 +23,7 @@ class PixelColors {
 
   // Accent — Progress / HP
   static const Color crimson = Color(0xFFb71e3b); // Progress / HP bar
-  static const Color crimsonBright = Color(0xFFe03355);
+  static const Color crimsonBright = Color(0xFFff7285);
 
   // Accent — XP / Mana
   static const Color xpBlue = Color(0xFF2a5ca8); // XP bar base
@@ -43,12 +43,12 @@ class PixelColors {
 
   // Text
   static const Color textBright = Color(0xFFf4f4e8);
-  static const Color textMuted = Color(0xFF9a8fa5);
+  static const Color textMuted = Color(0xFFb4adbf);
   static const Color textGold = Color(0xFFf4b41b);
   static const Color textShadow = Color(0xFF000000);
 
   // Rare / Legendary
-  static const Color rarityCommon = Color(0xFF9a8fa5);
+  static const Color rarityCommon = Color(0xFFb4adbf);
   static const Color rarityRare = Color(0xFF38b7e8);
   static const Color rarityLegend = Color(0xFFf4b41b);
 
@@ -56,11 +56,11 @@ class PixelColors {
   static const Color navBg = Color(0xFF12111f);
   static const Color navBorder = Color(0xFF4f2b1d);
   static const Color navActive = Color(0xFFf4b41b);
-  static const Color navInactive = Color(0xFF6b6480);
+  static const Color navInactive = Color(0xFFb4adbf);
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// TYPOGRAPHY — Pixel Fonts via google_fonts
+// TYPOGRAPHY — bundled fonts; pixel headings, readable controls
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelFonts {
   PixelFonts._();
@@ -74,19 +74,24 @@ class PixelFonts {
           color: color,
           height: 1.4);
 
-  /// Secondary pixel font — slightly lighter, used for subtitles
+  /// Control labels retain a 14 logical-pixel floor and system text scaling.
   static TextStyle label(
-          {double size = 10, Color color = PixelColors.textBright}) =>
+          {double size = 14, Color color = PixelColors.textBright}) =>
       TextStyle(
-          fontFamily: 'PressStart2P',
-          fontSize: size,
+          fontFamily: 'AppSans',
+          fontSize: size < 14 ? 14 : size,
+          fontWeight: FontWeight.w600,
           color: color,
-          height: 1.5);
+          height: 1.4);
 
-  /// Body text — readable, pixel-adjacent
+  /// Reading text uses the bundled sans font; pixel art stays in headings.
   static TextStyle body(
-          {double size = 13, Color color = PixelColors.textBright}) =>
-      TextStyle(fontFamily: 'VT323', fontSize: size, color: color, height: 1.3);
+          {double size = 16, Color color = PixelColors.textBright}) =>
+      TextStyle(
+          fontFamily: 'AppSans',
+          fontSize: size < 16 ? 16 : size,
+          color: color,
+          height: 1.4);
 
   /// Large stat numbers — bold and crisp
   static TextStyle stat(
@@ -105,7 +110,7 @@ class PixelDecor {
   PixelDecor._();
 
   /// Classic RPG double-bevel card frame
-  static BoxDecoration card({Color? bg, double radius = 8}) => BoxDecoration(
+  static BoxDecoration card({Color? bg, double radius = 12}) => BoxDecoration(
         color: bg ?? PixelColors.bgCard,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: PixelColors.frameOuter, width: 2),
@@ -189,7 +194,7 @@ class PixelTheme {
           error: PixelColors.crimsonBright,
         ),
         textTheme: ThemeData.dark().textTheme.apply(
-              fontFamily: 'VT323',
+              fontFamily: 'AppSans',
               bodyColor: PixelColors.textBright,
               displayColor: PixelColors.textBright,
             ),
@@ -210,14 +215,14 @@ class PixelTheme {
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return const TextStyle(
-                  fontFamily: 'PressStart2P',
+                  fontFamily: 'AppSans',
                   color: PixelColors.navActive,
-                  fontSize: 7);
+                  fontSize: 14);
             }
             return const TextStyle(
-                fontFamily: 'PressStart2P',
+                fontFamily: 'AppSans',
                 color: PixelColors.navInactive,
-                fontSize: 7);
+                fontSize: 14);
           }),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
@@ -232,11 +237,13 @@ class PixelTheme {
           filled: true,
           fillColor: PixelColors.bgCanvas,
           labelStyle: const TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: 'AppSans',
               color: PixelColors.textMuted,
-              fontSize: 9),
+              fontSize: 16),
           hintStyle: const TextStyle(
-              fontFamily: 'VT323', color: PixelColors.textMuted, fontSize: 16),
+              fontFamily: 'AppSans',
+              color: PixelColors.textMuted,
+              fontSize: 16),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
             borderSide:
@@ -253,12 +260,59 @@ class PixelTheme {
                 const BorderSide(color: PixelColors.bevelGold, width: 2),
           ),
         ),
+        cardTheme: CardThemeData(
+          color: PixelColors.bgCard,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side:
+                  const BorderSide(color: PixelColors.bevelLight, width: 1.5)),
+        ),
+        dialogTheme: DialogThemeData(
+          backgroundColor: PixelColors.bgCardDark,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        chipTheme: ChipThemeData(
+          backgroundColor: PixelColors.bgCardDark,
+          selectedColor: PixelColors.gold,
+          disabledColor: PixelColors.bgCanvas,
+          labelStyle: PixelFonts.label(),
+          secondaryLabelStyle: PixelFonts.label(color: PixelColors.bgCanvas),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: PixelColors.bevelLight)),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: PixelColors.bgCanvas,
+          textStyle: PixelFonts.label(size: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        )),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          textStyle: PixelFonts.label(size: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        )),
+        textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          textStyle: PixelFonts.label(size: 16),
+        )),
         snackBarTheme: const SnackBarThemeData(
           backgroundColor: PixelColors.bgCard,
           contentTextStyle: TextStyle(
-              fontFamily: 'PressStart2P',
+              fontFamily: 'AppSans',
               color: PixelColors.textBright,
-              fontSize: 9),
+              fontSize: 16),
         ),
       );
 }

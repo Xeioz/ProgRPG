@@ -56,16 +56,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Small tasks. Meaningful progress.',
-                      style: TextStyle(
+                    Text(
+                      widget.editing
+                          ? 'Choose your display name.'
+                          : 'Small tasks. Meaningful progress.',
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Your goals and progress are saved on this device. No account or password needed.',
+                    Text(
+                      widget.editing
+                          ? 'Your quests, XP and avatars stay with this profile.'
+                          : 'Turn habits into daily quests. Complete them to earn XP and unlock avatars. Your progress stays on this device; export a backup to keep a copy.',
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
@@ -78,8 +82,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Please enter your name.'
-                          : null,
+                              ? 'Please enter your name.'
+                              : null,
                       onFieldSubmitted: (_) {
                         if (!profile.isLoading) _save();
                       },
@@ -103,8 +107,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           profile.isLoading
                               ? 'Saving…'
                               : widget.editing
-                              ? 'Save name'
-                              : 'Get started',
+                                  ? 'Save name'
+                                  : 'Get started',
                         ),
                       ),
                     ),

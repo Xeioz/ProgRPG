@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/goal.dart';
 import '../models/avatar_reward.dart';
+import '../models/progression_policy.dart';
 import '../models/task.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';
@@ -19,6 +20,7 @@ part 'local_progress.dart';
 part 'daily_progress.dart';
 part 'quest_statistics.dart';
 part 'timer_storage.dart';
+part 'backup_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -65,12 +67,13 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
         if (oldVersion < 4) await _createQuestStatistics(db);
         if (oldVersion < 5) await _createTimerTables(db);
+        if (oldVersion < 6) await _upgradePhaseTwo(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -155,6 +158,7 @@ class DatabaseService {
     await _createDailyTables(db, clock());
     await _createQuestStatistics(db);
     await _createTimerTables(db);
+    await _upgradePhaseTwo(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
@@ -399,6 +403,31 @@ class DatabaseService {
   }
 
   // ---------------- TASKS ----------------
+
+  Future<TimerSession> timerCommand(int id, String action,
+          {int focusDeltaMs = 0, Duration? breakTarget}) =>
+      _timerCommand(id, action,
+          focusDeltaMs: focusDeltaMs, breakTarget: breakTarget);
+
+  Future<List<Task>> completedTasksPage(
+      {int offset = 0, int limit = 50}) async {
+    final rows = await (await database).rawQuery(
+        '''SELECT tasks.*, goals.title AS goal_title FROM tasks
+      LEFT JOIN goals ON tasks.goal_id = goals.id
+      WHERE tasks.user_id = ? AND tasks.status = 'completed'
+      ORDER BY tasks.completed_at DESC, tasks.id DESC LIMIT ? OFFSET ?''',
+        [currentUserId, limit.clamp(1, 100), offset.clamp(0, 1 << 31)]);
+    return rows.map(_taskFromRow).toList();
+  }
+
+  Future<Task?> getTask(int id) async {
+    await reconcileDailyQuests();
+    final rows = await (await database)
+        .rawQuery('''SELECT tasks.*, goals.title AS goal_title
+      FROM tasks LEFT JOIN goals ON tasks.goal_id = goals.id
+      WHERE tasks.id = ? AND tasks.user_id = ? LIMIT 1''', [id, currentUserId]);
+    return rows.isEmpty ? null : _taskFromRow(rows.single);
+  }
 
   Future<List<Task>> getTasks({
     int? goalId,
@@ -669,14 +698,17 @@ class DatabaseService {
       SELECT tasks.*, goals.title AS goal_title
       FROM tasks
       LEFT JOIN goals ON tasks.goal_id = goals.id
-      WHERE tasks.user_id = ?
+      WHERE tasks.user_id = ? AND (tasks.status = 'pending' OR tasks.quest_type = 'daily' OR tasks.completed_at >= ?)
       ORDER BY 
         CASE WHEN tasks.due_date IS NULL THEN 1 ELSE 0 END,
         tasks.due_date ASC,
         tasks.id DESC
 
     ''',
-      [currentUserId],
+      [
+        currentUserId,
+        DateTime(clock().year, clock().month, clock().day).toIso8601String()
+      ],
     );
 
     final upcomingTasks = upcomingRows.map((r) {

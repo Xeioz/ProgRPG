@@ -17,7 +17,7 @@ import 'package:progress_tracker/theme/pixel_theme.dart';
 
 Future<void> fonts(WidgetTester tester) async {
   await tester.runAsync(() async {
-    for (final font in ['PressStart2P', 'VT323']) {
+    for (final font in ['PressStart2P', 'VT323', 'AppSans']) {
       await (FontLoader(font)
             ..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf')))
           .load();
@@ -91,7 +91,7 @@ void main() {
       await tester.tap(find.text('Launch timer'));
       await tester.pumpAndSettle();
       await capture(tester, key, 'setup', width);
-      await tester.ensureVisible(find.text('START FOCUS'));
+      await tester.scrollUntilVisible(find.text('START FOCUS'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('START FOCUS'));
       for (var i = 0; i < 50 && timer.session == null; i++) {
         await tester.runAsync(
@@ -114,7 +114,7 @@ void main() {
       }
       expect(refreshed, true);
       await tester.pumpAndSettle();
-      expect(find.text('Pending: 5 XP'), findsOneWidget);
+      expect(find.text('Pending: 57 XP'), findsOneWidget);
       await capture(tester, key, 'focus', width);
       await tester.ensureVisible(find.text('TAKE A BREAK'));
       await tester.tap(find.text('TAKE A BREAK'));
@@ -147,8 +147,8 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(timer.session?.isActive, false);
-      expect(game.xp, 5);
-      expect(game.gold, 2);
+      expect(game.xp, 57);
+      expect(game.gold, 0);
       expect(find.text('Launch timer'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());

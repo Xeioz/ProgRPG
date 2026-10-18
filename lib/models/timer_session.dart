@@ -1,9 +1,14 @@
+import 'progression_policy.dart';
+
 enum TimerMode { focus, busy, open }
 
 class FocusReward {
   final int xp, gold;
   const FocusReward(this.xp, this.gold);
-  factory FocusReward.forMilliseconds(int milliseconds) {
+  factory FocusReward.forMilliseconds(int milliseconds, {int version = 1}) {
+    if (version >= 2) {
+      return FocusReward(ProgressionPolicy.focusXp(milliseconds), 0);
+    }
     final checkpoints =
         milliseconds ~/ const Duration(minutes: 5).inMilliseconds;
     // 5/10/15m add 1 each, 20/25m add 2 each, 30/35m add 3 each...
@@ -21,7 +26,8 @@ class TimerSession {
   final int? targetMs;
   final TimerMode mode;
   final String state, label;
-  final bool sound;
+  final bool sound, strict;
+  final int rewardVersion;
   final DateTime anchor;
   final DateTime? breakUntil;
   const TimerSession(
@@ -36,7 +42,9 @@ class TimerSession {
       this.breakUntil,
       this.xp = 0,
       this.gold = 0,
-      this.sound = true});
+      this.sound = true,
+      this.strict = true,
+      this.rewardVersion = 1});
   bool get isActive =>
       state == 'running' || state == 'paused' || state == 'break';
   bool get isRunning => state == 'running';
@@ -46,7 +54,7 @@ class TimerSession {
       ? 0
       : breakUntil!.difference(anchor).inMilliseconds.clamp(0, 1 << 53);
   FocusReward get pendingReward => mode == TimerMode.focus
-      ? FocusReward.forMilliseconds(activeMs)
+      ? FocusReward.forMilliseconds(activeMs, version: rewardVersion)
       : const FocusReward(0, 0);
   factory TimerSession.fromRow(Map<String, Object?> r) => TimerSession(
       id: r['id'] as int,
@@ -62,5 +70,32 @@ class TimerSession {
           : DateTime.fromMillisecondsSinceEpoch(r['break_until_ms'] as int),
       xp: r['xp'] as int,
       gold: r['gold'] as int,
-      sound: r['sound'] == 1);
+      sound: r['sound'] == 1,
+      strict: r['strict'] != 0,
+      rewardVersion: r['reward_version'] as int? ?? 1);
+
+  TimerSession project(DateTime now, {int strictElapsedMs = 0}) {
+    if (!isActive || state == 'paused') return this;
+    final elapsed = mode == TimerMode.focus && strict
+        ? strictElapsedMs
+        : now.difference(anchor).inMilliseconds.clamp(0, 1 << 53);
+    final active = state == 'running' ? activeMs + elapsed : activeMs;
+    return TimerSession(
+        id: id,
+        mode: mode,
+        state: state,
+        label: label,
+        activeMs: targetMs == null ? active : active.clamp(0, targetMs!),
+        breakMs: state == 'break'
+            ? breakMs + now.difference(anchor).inMilliseconds.clamp(0, 1 << 53)
+            : breakMs,
+        anchor: now,
+        targetMs: targetMs,
+        breakUntil: breakUntil,
+        xp: xp,
+        gold: gold,
+        sound: sound,
+        strict: strict,
+        rewardVersion: rewardVersion);
+  }
 }

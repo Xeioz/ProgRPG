@@ -22,9 +22,10 @@ class _TimerScreenState extends State<TimerScreen> {
   TimerMode _mode = TimerMode.focus;
   final _minutes = TextEditingController(text: '30');
   final _label = TextEditingController();
+  bool _strict = false;
   bool _sound = true, _working = false, _allowPop = false, _confirming = false;
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text, style: PixelFonts.body(size: 20))));
+      SnackBar(content: Text(text, style: PixelFonts.body(size: 16))));
   @override
   void dispose() {
     _minutes.dispose();
@@ -51,7 +52,8 @@ class _TimerScreenState extends State<TimerScreen> {
       final started = await timer.start(_mode,
           target: _mode == TimerMode.open ? null : Duration(minutes: minutes!),
           label: _label.text,
-          sound: _sound);
+          sound: _sound,
+          strict: _strict);
       if (mounted && started && !notificationsAllowed) {
         _message(
             'Timer started. Allow notifications in phone settings to hear timer alerts.');
@@ -97,7 +99,7 @@ class _TimerScreenState extends State<TimerScreen> {
                         minutes == 0
                             ? 'Open-ended break'
                             : '$minutes-minute break',
-                        style: PixelFonts.body(size: 24)),
+                        style: PixelFonts.body(size: 19)),
                     onTap: () => Navigator.pop(context, minutes)),
             ])));
     if (!mounted || duration == null) return;
@@ -114,7 +116,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 title: Text('END SESSION?', style: PixelFonts.title(size: 11)),
                 content: Text(
                     'Save the active time and collect earned rewards? This ends the session; a new Focus session starts from zero.',
-                    style: PixelFonts.body(size: 21)),
+                    style: PixelFonts.body(size: 17)),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(context, false),
@@ -154,11 +156,11 @@ class _TimerScreenState extends State<TimerScreen> {
                     if (timer.error != null)
                       Text(timer.error!,
                           style: PixelFonts.body(
-                              size: 20, color: PixelColors.fire)),
+                              size: 16, color: PixelColors.fire)),
                     if (timer.notificationWarning != null)
                       Text(timer.notificationWarning!,
                           style: PixelFonts.body(
-                              size: 18, color: PixelColors.gold)),
+                              size: 16, color: PixelColors.gold)),
                     if (!active) ...[
                       if (s != null)
                         Padding(
@@ -174,15 +176,15 @@ class _TimerScreenState extends State<TimerScreen> {
                                               ? 'TARGET COMPLETE'
                                               : 'SESSION SAVED',
                                           style: PixelFonts.label(
-                                              size: 9,
+                                              size: 14,
                                               color: PixelColors.gold)),
                                       const SizedBox(height: 12),
                                       Text(
                                           '${timerDuration(s.activeMs)} active • ${timerDuration(s.breakMs)} break',
-                                          style: PixelFonts.body(size: 22)),
+                                          style: PixelFonts.body(size: 18)),
                                       Text('Earned ${s.xp} XP',
                                           style: PixelFonts.body(
-                                              size: 23,
+                                              size: 18,
                                               color: PixelColors.emerald)),
                                     ]))),
                       Wrap(
@@ -191,7 +193,7 @@ class _TimerScreenState extends State<TimerScreen> {
                               .map((m) => ChoiceChip(
                                   label: Text(m.name.toUpperCase(),
                                       style: PixelFonts.label(
-                                          size: 8,
+                                          size: 14,
                                           color: _mode == m
                                               ? PixelColors.bgCanvas
                                               : PixelColors.textBright)),
@@ -202,11 +204,13 @@ class _TimerScreenState extends State<TimerScreen> {
                       const SizedBox(height: 16),
                       Text(
                           _mode == TimerMode.focus
-                              ? 'Stay on this page to count Focus time. Changing tabs, switching apps or locking the phone pauses it. Resume when you return.'
+                              ? (_strict
+                                  ? 'Strict Focus pauses when you leave Timer or lock the phone. Resume when you return.'
+                                  : 'Focus continues across tabs, other apps and screen lock. Pause it whenever you need.')
                               : _mode == TimerMode.busy
                                   ? 'A countdown for work outside ProgRPG. Continues while you use other apps.'
                                   : 'An open-ended stopwatch. Continues until you pause or end it.',
-                          style: PixelFonts.body(size: 21)),
+                          style: PixelFonts.body(size: 17)),
                       const SizedBox(height: 18),
                       TextField(
                           controller: _label,
@@ -228,10 +232,23 @@ class _TimerScreenState extends State<TimerScreen> {
                             decoration: const InputDecoration(
                                 labelText: 'Duration in minutes (1–180)')),
                       ],
+                      if (_mode == TimerMode.focus)
+                        SwitchListTile(
+                            title: Text('Strict Focus',
+                                style: PixelFonts.body(size: 18)),
+                            subtitle: Text(
+                                'Optional: pause when you leave this page or lock your phone.',
+                                style: PixelFonts.body(size: 16)),
+                            value: _strict,
+                            onChanged: (v) => setState(() => _strict = v)),
+                      if (_mode == TimerMode.focus)
+                        Text(
+                            'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes. Breaks earn no XP.',
+                            style: PixelFonts.body(size: 16)),
                       SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text('Timer sound',
-                              style: PixelFonts.body(size: 22)),
+                              style: PixelFonts.body(size: 18)),
                           value: _sound,
                           onChanged: (v) => setState(() => _sound = v)),
                       TextButton.icon(
@@ -240,14 +257,14 @@ class _TimerScreenState extends State<TimerScreen> {
                           label: const Text('Enable precise alarms')),
                       if (_mode == TimerMode.focus)
                         Text(
-                            'Rewards reset each session. 15m: 3 XP • 30m: 10 XP • 60m: 37 XP. XP is awarded when you finish or end early and counts toward avatar unlocks.',
+                            'XP is paid when you finish or end the session. Existing sessions keep the reward rules they started with.',
                             style: PixelFonts.body(
-                                size: 18, color: PixelColors.textMuted))
+                                size: 16, color: PixelColors.textMuted))
                       else
                         Text(
                             'Time is recorded in Time & Focus. Busy and Open do not award XP.',
                             style: PixelFonts.body(
-                                size: 18, color: PixelColors.textMuted)),
+                                size: 16, color: PixelColors.textMuted)),
                       const SizedBox(height: 22),
                       PixelButton(
                           label: 'START ${_mode.name.toUpperCase()}',
@@ -258,14 +275,14 @@ class _TimerScreenState extends State<TimerScreen> {
                           goldBorder: true,
                           child: Column(children: [
                             Text(
-                                '${s!.mode.name.toUpperCase()} • ${s.state.toUpperCase()}',
+                                '${s!.mode == TimerMode.focus && s.strict ? 'STRICT FOCUS' : s.mode.name.toUpperCase()} • ${s.state.toUpperCase()}',
                                 style: PixelFonts.label(
-                                    size: 9, color: PixelColors.gold)),
+                                    size: 14, color: PixelColors.gold)),
                             if (s.label.isNotEmpty)
                               Padding(
                                   padding: const EdgeInsets.only(top: 12),
                                   child: Text(s.label,
-                                      style: PixelFonts.body(size: 23),
+                                      style: PixelFonts.body(size: 18),
                                       textAlign: TextAlign.center)),
                             const SizedBox(height: 28),
                             FittedBox(
@@ -289,28 +306,27 @@ class _TimerScreenState extends State<TimerScreen> {
                                     : s.targetMs == null
                                         ? 'ELAPSED'
                                         : 'REMAINING',
-                                style: PixelFonts.label(size: 7)),
+                                style: PixelFonts.label(size: 14)),
                             const SizedBox(height: 20),
                             Text(
                                 'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
-                                style: PixelFonts.body(size: 21)),
+                                style: PixelFonts.body(size: 17)),
                             if (s.mode == TimerMode.focus) ...[
                               const SizedBox(height: 12),
-                              Text(
-                                  'Pending: ${s.pendingReward.xp} XP',
+                              Text('Pending: ${s.pendingReward.xp} XP',
                                   style: PixelFonts.body(
-                                      size: 23, color: PixelColors.gold)),
+                                      size: 18, color: PixelColors.gold)),
                               Text('Not paid until you end this session.',
                                   style: PixelFonts.body(
-                                      size: 18, color: PixelColors.textMuted))
+                                      size: 16, color: PixelColors.textMuted))
                             ],
                             if (s.state == 'paused')
                               Text('Paused time earns no rewards.',
-                                  style: PixelFonts.body(size: 18)),
+                                  style: PixelFonts.body(size: 16)),
                             if (s.state == 'break')
                               Text(
                                   'Resume when ready. Your session progress is preserved.',
-                                  style: PixelFonts.body(size: 18)),
+                                  style: PixelFonts.body(size: 16)),
                           ])),
                       const SizedBox(height: 26),
                       PixelButton(
@@ -335,7 +351,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       Text(
                           'Only one session can run at a time. Break time stays separate from active time.',
                           style: PixelFonts.body(
-                              size: 18, color: PixelColors.textMuted)),
+                              size: 16, color: PixelColors.textMuted)),
                     ],
                   ])));
   }

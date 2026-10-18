@@ -6,6 +6,18 @@ import '../models/progress_history.dart';
 import '../services/database_service.dart';
 
 class GoalProvider extends ChangeNotifier {
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   final DatabaseService _dbService;
 
   List<Goal> _goals = [];

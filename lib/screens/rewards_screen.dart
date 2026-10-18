@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/avatar_reward.dart';
+import '../models/progression_policy.dart';
 import '../providers/gamification_provider.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
@@ -48,18 +49,23 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 Text(
                   'YOUR ADVENTURE, YOUR HERO',
                   textAlign: TextAlign.center,
-                  style: PixelFonts.label(size: 9, color: PixelColors.gold),
+                  style: PixelFonts.label(size: 14, color: PixelColors.gold),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Unlock an avatar every 10 levels, from level 10 to 50. Earn XP through quests and Focus sessions.',
+                  'Earn titles at levels 2 and 5, then avatars every 10 levels through level 50. A 30-minute Focus session earns 75 XP.',
                   textAlign: TextAlign.center,
-                  style: PixelFonts.body(size: 21),
+                  style: PixelFonts.body(size: 17),
                 ),
                 const SizedBox(height: 12),
+                Text(ProgressionPolicy.title(game.level),
+                    style: PixelFonts.body(size: 21, color: PixelColors.gold)),
+                if (game.level < 10)
+                  Text(ProgressionPolicy.nextTitle(game.level),
+                      style: PixelFonts.body(size: 16)),
                 Text(
                   '${game.unlockedAvatars.length} / ${avatarRewards.length} COLLECTED',
-                  style: PixelFonts.label(size: 8, color: PixelColors.emerald),
+                  style: PixelFonts.label(size: 14, color: PixelColors.emerald),
                 ),
                 const SizedBox(height: 12),
                 if (next != null) ...[
@@ -71,18 +77,18 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   Text(
                     '${next.requiredXp - game.xp} XP to your level ${next.level} reward',
                     textAlign: TextAlign.center,
-                    style: PixelFonts.body(size: 20),
+                    style: PixelFonts.body(size: 16),
                   ),
                 ] else
                   Text(
                     'Collection complete. Keep building your streak!',
-                    style: PixelFonts.body(size: 21),
+                    style: PixelFonts.body(size: 17),
                     textAlign: TextAlign.center,
                   ),
                 Text(
                   'Unlocked avatars are yours to keep.',
                   style: PixelFonts.body(
-                    size: 18,
+                    size: 16,
                     color: PixelColors.textMuted,
                   ),
                 ),
@@ -153,16 +159,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
                         Text(
                           'LEVEL $level',
                           style: PixelFonts.label(
-                            size: 8,
+                            size: 14,
                             color: PixelColors.gold,
                           ),
                         ),
                       const SizedBox(height: 8),
-                      Text(name, style: PixelFonts.body(size: 26)),
+                      Text(name, style: PixelFonts.body(size: 21)),
                       Text(
                         description,
                         style: PixelFonts.body(
-                          size: 18,
+                          size: 16,
                           color: PixelColors.textMuted,
                         ),
                       ),
@@ -195,7 +201,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                     child: Text(
                       'Reach level $level to unlock',
                       style: PixelFonts.body(
-                        size: 20,
+                        size: 16,
                         color: PixelColors.textMuted,
                       ),
                     ),

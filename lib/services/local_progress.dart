@@ -51,8 +51,13 @@ extension LocalProgress on DatabaseService {
   Future<Map<String, dynamic>?> restoreLocalProfile() async {
     final db = await database;
     final prefs = await SharedPreferences.getInstance();
-    final savedId =
-        prefs.getInt('local_profile_id') ?? prefs.getInt('auth_user_id');
+    final restored = await db.query('app_metadata',
+        where: 'key = ?', whereArgs: ['restored_profile_id']);
+    final savedId = (restored.isEmpty
+            ? null
+            : int.tryParse(restored.first['value'] as String)) ??
+        prefs.getInt('local_profile_id') ??
+        prefs.getInt('auth_user_id');
     var users = savedId == null
         ? <Map<String, Object?>>[]
         : await db.query('users', where: 'id = ?', whereArgs: [savedId]);
@@ -191,16 +196,8 @@ extension LocalProgress on DatabaseService {
       var xp = 0;
       var gold = 0;
       if (completed) {
-        xp = row['priority'] == 'high'
-            ? 150
-            : row['priority'] == 'low'
-                ? 30
-                : 75;
-        gold = row['priority'] == 'high'
-            ? 300
-            : row['priority'] == 'low'
-                ? 50
-                : 120;
+        xp = ProgressionPolicy.questXp(row['priority'] as String);
+        gold = ProgressionPolicy.legacyGold(row['priority'] as String);
         await txn.insert(
             'task_rewards',
             {

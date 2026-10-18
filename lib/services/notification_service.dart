@@ -186,6 +186,13 @@ class NotificationService {
     );
   }
 
+  Future<void> resetAfterRestore(List<Task> tasks) async {
+    if (!_supported) return;
+    await init();
+    await _plugin.cancelAll();
+    await reconcile(tasks);
+  }
+
   Future<void> reconcile(List<Task> tasks) async {
     if (!_supported) return;
     await init();
@@ -204,10 +211,13 @@ class NotificationService {
     await init();
     // A background Busy alarm may already have replaced the status notice.
     // Preserve it instead of playing the same completion sound on app resume.
-    if (session?.state == 'completed' && session?.mode == TimerMode.busy) {
+    if (session?.state == 'completed' &&
+        (session?.mode == TimerMode.busy ||
+            (session?.mode == TimerMode.focus && session?.strict == false))) {
       final delivered = await _plugin.getActiveNotifications();
-      if (delivered.any(
-          (n) => n.id == timerStatusId && n.title == 'Busy timer complete')) {
+      if (delivered.any((n) =>
+          n.id == timerStatusId &&
+          ['Busy timer complete', 'Focus timer complete'].contains(n.title))) {
         return;
       }
     }
@@ -230,12 +240,13 @@ class NotificationService {
       return;
     }
     final now = DateTime.now();
-    final counting = s.state == 'running' && s.mode != TimerMode.focus;
-    final countdown = s.mode == TimerMode.busy;
+    final counting =
+        s.state == 'running' && (s.mode != TimerMode.focus || !s.strict);
+    final countdown = s.targetMs != null;
     await _plugin.show(
         timerStatusId,
         '${s.mode.name.toUpperCase()} • ${s.state}',
-        'Open ProgRPG → Menu → Timer to manage this session.',
+        'Open ProgRPG → Timer to manage this session.',
         NotificationDetails(
             android: AndroidNotificationDetails('timer_status', 'Active timer',
                 importance: Importance.low,
@@ -259,9 +270,13 @@ class NotificationService {
         s.breakUntil!.isAfter(now)) {
       alarm = s.breakUntil;
       title = 'Break is over';
-    } else if (s.isRunning && s.mode == TimerMode.busy) {
+    } else if (s.isRunning &&
+        (s.mode == TimerMode.busy ||
+            (s.mode == TimerMode.focus && !s.strict))) {
       alarm = now.add(Duration(milliseconds: s.remainingMs));
-      title = 'Busy timer complete';
+      title = s.mode == TimerMode.focus
+          ? 'Focus timer complete'
+          : 'Busy timer complete';
     }
     if (alarm == null) return;
     final precise = Platform.isAndroid &&

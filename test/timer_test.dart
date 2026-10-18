@@ -30,7 +30,7 @@ void main() {
   int ms(int minutes) => Duration(minutes: minutes).inMilliseconds;
   Future<TimerSession> start(
           [TimerMode mode = TimerMode.focus, int minutes = 60]) =>
-      db.startTimer(mode, target: Duration(minutes: minutes));
+      db.startTimer(mode, target: Duration(minutes: minutes), rewardVersion: 1, strict: true);
 
   test('Focus checkpoints follow the agreed additive schedule', () {
     final expected = [0, 1, 2, 3, 5, 7, 10, 13, 17, 21, 26, 31, 37];
@@ -189,7 +189,7 @@ void main() {
       notices.add(s?.state ?? 'none');
     });
     await timer.ready;
-    await timer.start(TimerMode.focus, target: const Duration(minutes: 30));
+    await timer.start(TimerMode.focus, target: const Duration(minutes: 30), strict: true);
     timer.didChangeAppLifecycleState(AppLifecycleState.inactive);
     await timer.command('tick');
     expect(timer.session!.state, 'paused');
@@ -213,7 +213,7 @@ void main() {
         TimerProvider(db, game, ticking: false, notices: (_) async {});
     await timer.ready;
     await timer.setFocusPageVisible(false);
-    await timer.start(TimerMode.focus, target: const Duration(minutes: 30));
+    await timer.start(TimerMode.focus, target: const Duration(minutes: 30), strict: true);
     expect(timer.session!.state, 'paused');
     expect(await timer.command('resume'), false);
     await timer.setFocusPageVisible(true);

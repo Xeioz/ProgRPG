@@ -27,8 +27,12 @@ class ProgressSnapshot {
 
     return ProgressSnapshot(
       id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
-      userId: json['user_id'] is int ? json['user_id'] : int.parse(json['user_id'].toString()),
-      goalId: json['goal_id'] is int ? json['goal_id'] : int.parse(json['goal_id'].toString()),
+      userId: json['user_id'] is int
+          ? json['user_id']
+          : int.parse(json['user_id'].toString()),
+      goalId: json['goal_id'] is int
+          ? json['goal_id']
+          : int.parse(json['goal_id'].toString()),
       completedTasks: json['completed_tasks'] ?? 0,
       totalTasks: json['total_tasks'] ?? 0,
       progressPercentage: json['progress_percentage'] != null

@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val signingPropertiesPath = System.getenv("PROGRPG_SIGNING_PROPERTIES")
+val releaseKeys = Properties()
+if (signingPropertiesPath != null) {
+    file(signingPropertiesPath).inputStream().use { releaseKeys.load(it) }
 }
 
 android {
@@ -29,11 +37,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signingPropertiesPath != null) {
+            create("stableRelease") {
+                storeFile = file(releaseKeys.getProperty("storeFile"))
+                storePassword = releaseKeys.getProperty("storePassword")
+                keyAlias = releaseKeys.getProperty("keyAlias")
+                keyPassword = releaseKeys.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Keep the installed application's signing identity across machines.
+            signingConfig = if (signingPropertiesPath != null)
+                signingConfigs.getByName("stableRelease") else null
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -73,4 +91,15 @@ val verifyPluginRegistration by tasks.registering {
 }
 tasks.named("preBuild") {
     dependsOn(verifyPluginRegistration)
+}
+
+tasks.register("verifyReleaseSigning") {
+    doLast {
+        check(signingPropertiesPath != null) {
+            "Set PROGRPG_SIGNING_PROPERTIES to your private signing configuration. Never generate a replacement key for an existing installation."
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn("verifyReleaseSigning")
 }

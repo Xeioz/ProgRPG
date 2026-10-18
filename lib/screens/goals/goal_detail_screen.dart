@@ -33,7 +33,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
   Future<void> _refresh() async {
     await Future.wait([
       context.read<GoalProvider>().fetchGoals(),
-      context.read<TaskProvider>().fetchTasks(goalId: widget.goalId),
+      context.read<TaskProvider>().fetchTasks(),
     ]);
   }
 

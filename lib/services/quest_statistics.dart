@@ -14,8 +14,14 @@ Future<void> _createQuestStatistics(DatabaseExecutor db) async {
 }
 
 extension QuestStatistics on DatabaseService {
-  Future<List<Map<String, Object?>>> questCompletions() async =>
+  Future<List<Map<String, Object?>>> questCompletions(
+          {DateTime? start, DateTime? end}) async =>
       (await database).query('quest_completions',
-          where: 'user_id = ? AND active = 1 AND completed_at IS NOT NULL',
-          whereArgs: [currentUserId]);
+          where:
+              "user_id = ? AND active = 1 AND completed_at IS NOT NULL ${start == null ? '' : 'AND completed_at >= ?'} ${end == null ? '' : 'AND completed_at < ?'}",
+          whereArgs: [
+            currentUserId,
+            if (start != null) start.toIso8601String(),
+            if (end != null) end.toIso8601String()
+          ]);
 }

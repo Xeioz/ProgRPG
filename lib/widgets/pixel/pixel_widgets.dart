@@ -16,7 +16,7 @@ class PixelCard extends StatelessWidget {
     required this.child,
     this.background,
     this.padding = const EdgeInsets.all(12),
-    this.radius = 8,
+    this.radius = 12,
     this.goldBorder = false,
   });
 
@@ -58,40 +58,46 @@ class PixelProgressBar extends StatelessWidget {
     final clamped = value.clamp(0.0, 1.0);
     final filled = (clamped * segments).round();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (label != null) ...[
-          Text(label!,
-              style: PixelFonts.label(size: 8, color: PixelColors.textMuted)),
-          const SizedBox(height: 3),
-        ],
-        Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: PixelColors.bgCanvas,
-            borderRadius: BorderRadius.circular(3),
-            border: Border.all(color: PixelColors.frameOuter, width: 1.5),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: Row(
-              children: List.generate(segments, (i) {
-                final isFilled = i < filled;
-                return Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.all(1.5),
-                    decoration: BoxDecoration(
-                      color: isFilled ? fillColor : emptyColor,
-                      borderRadius: BorderRadius.circular(1),
+    return Semantics(
+      label: label ?? 'Progress',
+      value: '${(clamped * 100).round()} percent',
+      child: ExcludeSemantics(
+          child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label != null) ...[
+            Text(label!,
+                style:
+                    PixelFonts.label(size: 14, color: PixelColors.textMuted)),
+            const SizedBox(height: 3),
+          ],
+          Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: PixelColors.bgCanvas,
+              borderRadius: BorderRadius.circular(3),
+              border: Border.all(color: PixelColors.frameOuter, width: 1.5),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Row(
+                children: List.generate(segments, (i) {
+                  final isFilled = i < filled;
+                  return Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.all(1.5),
+                      decoration: BoxDecoration(
+                        color: isFilled ? fillColor : emptyColor,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      )),
     );
   }
 }
@@ -99,101 +105,59 @@ class PixelProgressBar extends StatelessWidget {
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL BUTTON — tactile 3D retro button with pressed animation
 // ──────────────────────────────────────────────────────────────────────────────
-class PixelButton extends StatefulWidget {
+class PixelButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final Color color;
-  final Color textColor;
+  final Color? textColor;
   final double fontSize;
   final Widget? icon;
   final bool isLoading;
-
-  const PixelButton({
-    super.key,
-    required this.label,
-    this.onPressed,
-    this.color = PixelColors.emerald,
-    this.textColor = Colors.white,
-    this.fontSize = 10,
-    this.icon,
-    this.isLoading = false,
-  });
-
-  @override
-  State<PixelButton> createState() => _PixelButtonState();
-}
-
-class _PixelButtonState extends State<PixelButton> {
-  bool _pressed = false;
-
+  const PixelButton(
+      {super.key,
+      required this.label,
+      required this.onPressed,
+      this.color = PixelColors.emerald,
+      this.textColor,
+      this.fontSize = 10,
+      this.icon,
+      this.isLoading = false});
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) {
-        setState(() => _pressed = false);
-        widget.onPressed?.call();
-      },
-      onTapCancel: () => setState(() => _pressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 80),
-        transform: Matrix4.translationValues(0, _pressed ? 3 : 0, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: _pressed ? widget.color.withValues(alpha: 0.8) : widget.color,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: PixelColors.frameOuter, width: 2),
-          boxShadow: _pressed
-              ? []
-              : [
-                  BoxShadow(
-                    color: _darken(widget.color, 0.35),
-                    offset: const Offset(0, 4),
-                    blurRadius: 0,
-                  ),
-                  const BoxShadow(
-                    color: Color(0x55000000),
-                    offset: Offset(2, 5),
-                    blurRadius: 4,
-                  ),
-                ],
-        ),
-        child: widget.isLoading
-            ? SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: widget.textColor,
-                ),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.icon != null) ...[
-                    widget.icon!,
-                    const SizedBox(width: 8),
-                  ],
+    final foreground = textColor ??
+        (color.computeLuminance() > 0.18 ? PixelColors.bgCanvas : Colors.white);
+    return ElevatedButton(
+      onPressed: isLoading ? null : onPressed,
+      style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: foreground,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+      child: isLoading
+          ? Semantics(
+              label: 'Saving',
+              liveRegion: true,
+              child: const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2)))
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                  if (icon != null) ...[icon!, const SizedBox(width: 8)],
                   Flexible(
-                    child: Text(
-                      widget.label,
-                      style: PixelFonts.label(
-                          size: widget.fontSize, color: widget.textColor),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+                      child: Text(label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontFamily: 'AppSans',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: foreground))),
+                ]),
     );
-  }
-
-  Color _darken(Color color, double amount) {
-    final hsl = HSLColor.fromColor(color);
-    return hsl
-        .withLightness((hsl.lightness - amount).clamp(0.0, 1.0))
-        .toColor();
   }
 }
 
@@ -214,32 +178,21 @@ class PixelCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => onChanged?.call(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: value ? PixelColors.emerald : PixelColors.bgCanvas,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: value ? PixelColors.emerald : PixelColors.bevelLight,
-            width: 2.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: value
-                  ? PixelColors.emerald.withValues(alpha: 0.4)
-                  : Colors.transparent,
-              blurRadius: 6,
-              spreadRadius: 1,
-            ),
-          ],
+    return Semantics(
+      checked: value,
+      enabled: onChanged != null,
+      label: 'Quest completed',
+      child: SizedBox(
+        width: size < 48 ? 48 : size,
+        height: size < 48 ? 48 : size,
+        child: Checkbox(
+          value: value,
+          onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
+          activeColor: PixelColors.emerald,
+          checkColor: PixelColors.bgCanvas,
+          side: const BorderSide(color: PixelColors.bevelLight, width: 2),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
-        child: value
-            ? Icon(Icons.check, size: size * 0.6, color: Colors.white)
-            : null,
       ),
     );
   }
@@ -259,11 +212,9 @@ class PixelSectionHeader extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         decoration: PixelDecor.ribbon(),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(title,
-              style: PixelFonts.label(size: 9, color: PixelColors.bgCanvas)),
-        ),
+        child: Text(title,
+            textAlign: TextAlign.center,
+            style: PixelFonts.label(size: 14, color: PixelColors.bgCanvas)),
       ),
     );
   }
@@ -301,10 +252,10 @@ class PixelStatBox extends StatelessWidget {
           children: [
             if (icon != null) icon!,
             const SizedBox(height: 4),
-            Text(value, style: PixelFonts.label(size: 9, color: valueColor)),
+            Text(value, style: PixelFonts.label(size: 14, color: valueColor)),
             const SizedBox(height: 2),
             Text(label,
-                style: PixelFonts.label(size: 7, color: PixelColors.textMuted),
+                style: PixelFonts.label(size: 14, color: PixelColors.textMuted),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -332,7 +283,7 @@ class PixelRewardPill extends StatelessWidget {
         border: Border.all(color: color, width: 1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(text, style: PixelFonts.label(size: 7, color: color)),
+      child: Text(text, style: PixelFonts.label(size: 14, color: color)),
     );
   }
 }
@@ -403,7 +354,7 @@ class PixelQuestTile extends StatelessWidget {
                 Text(
                   title,
                   style: PixelFonts.label(
-                    size: 8,
+                    size: 14,
                     color: completed
                         ? PixelColors.textMuted
                         : PixelColors.textBright,
@@ -418,7 +369,7 @@ class PixelQuestTile extends StatelessWidget {
                 Text(
                   subtitle,
                   style:
-                      PixelFonts.body(size: 13, color: PixelColors.textMuted),
+                      PixelFonts.body(size: 16, color: PixelColors.textMuted),
                 ),
                 if (rewardPills != null && rewardPills!.isNotEmpty) ...[
                   const SizedBox(height: 4),

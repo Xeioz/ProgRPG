@@ -1,5 +1,27 @@
 part of 'database_service.dart';
 
+Future<void> _upgradePhaseTwo(DatabaseExecutor db) async {
+  final columns = (await db.rawQuery('PRAGMA table_info(timer_sessions)'))
+      .map((r) => r['name'])
+      .toSet();
+  if (!columns.contains('strict')) {
+    await db.execute(
+        'ALTER TABLE timer_sessions ADD COLUMN strict INTEGER NOT NULL DEFAULT 1');
+  }
+  if (!columns.contains('reward_version')) {
+    await db.execute(
+        'ALTER TABLE timer_sessions ADD COLUMN reward_version INTEGER NOT NULL DEFAULT 1');
+  }
+  await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_tasks_user_status ON tasks(user_id, status)');
+  await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_timer_day_user ON timer_daily(user_id, day)');
+  await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_timer_ended_user ON timer_sessions(user_id, ended_at)');
+  await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_completion_user_date ON quest_completions(user_id, completed_at)');
+}
+
 Future<void> _createTimerTables(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE timer_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
@@ -51,7 +73,11 @@ extension TimerStorage on DatabaseService {
   }
 
   Future<TimerSession> startTimer(TimerMode mode,
-      {Duration? target, String label = '', bool sound = true}) async {
+      {Duration? target,
+      String label = '',
+      bool sound = true,
+      bool strict = false,
+      int rewardVersion = 2}) async {
     if (mode != TimerMode.open &&
         (target == null || target.inSeconds < 60 || target.inMinutes > 180)) {
       throw DatabaseException('Choose a duration between 1 and 180 minutes.');
@@ -79,7 +105,9 @@ extension TimerStorage on DatabaseService {
         'started_at': now.toIso8601String(),
         'xp': 0,
         'gold': 0,
-        'sound': sound ? 1 : 0
+        'sound': sound ? 1 : 0,
+        'strict': strict ? 1 : 0,
+        'reward_version': rewardVersion
       };
       final id = await txn.insert('timer_sessions', row);
       return TimerSession.fromRow({...row, 'id': id});
@@ -88,7 +116,7 @@ extension TimerStorage on DatabaseService {
 
   /// Every transition and reward payout is atomic and idempotent. Focus elapsed
   /// time is supplied by a foreground monotonic clock, never recovered wall time.
-  Future<TimerSession> timerCommand(int id, String action,
+  Future<TimerSession> _timerCommand(int id, String action,
       {int focusDeltaMs = 0, Duration? breakTarget}) async {
     return (await database).transaction((txn) async {
       final records = await txn.query('timer_sessions',
@@ -103,7 +131,8 @@ extension TimerStorage on DatabaseService {
       var breakMs = row['break_ms'] as int;
       var endingAt = now;
       if (row['state'] == 'running') {
-        var delta = row['mode'] == 'focus'
+        final foregroundFocus = row['mode'] == 'focus' && row['strict'] == 1;
+        var delta = foregroundFocus
             ? focusDeltaMs
             : now.difference(previousAnchor).inMilliseconds;
         delta = delta < 0 ? 0 : delta;
@@ -112,7 +141,7 @@ extension TimerStorage on DatabaseService {
         if (target != null && delta > target - activeMs) {
           delta = target - activeMs;
         }
-        final start = row['mode'] == 'focus'
+        final start = foregroundFocus
             ? now.subtract(Duration(milliseconds: measuredDelta))
             : previousAnchor;
         await _recordTimerTime(txn, row, row['mode'] as String, start, delta);
@@ -146,7 +175,9 @@ extension TimerStorage on DatabaseService {
           case 'end':
             row['state'] = 'ended';
           case 'recover':
-            if (row['mode'] == 'focus' && row['state'] == 'running') {
+            if (row['mode'] == 'focus' &&
+                row['strict'] == 1 &&
+                row['state'] == 'running') {
               row['state'] = 'paused';
             }
           case 'tick':
@@ -157,10 +188,15 @@ extension TimerStorage on DatabaseService {
       }
       row['active_ms'] = activeMs;
       row['break_ms'] = breakMs;
-      row['anchor_ms'] = now.millisecondsSinceEpoch;
+      // A backward wall-clock change must not make the same interval count twice.
+      row['anchor_ms'] = now.isBefore(previousAnchor) &&
+              (action == 'tick' || action == 'recover')
+          ? previousAnchor.millisecondsSinceEpoch
+          : now.millisecondsSinceEpoch;
       if (row['state'] == 'ended' || row['state'] == 'completed') {
         final reward = row['mode'] == 'focus'
-            ? FocusReward.forMilliseconds(activeMs)
+            ? FocusReward.forMilliseconds(activeMs,
+                version: row['reward_version'] as int)
             : const FocusReward(0, 0);
         row['xp'] = reward.xp;
         row['gold'] = reward.gold;
@@ -177,12 +213,22 @@ extension TimerStorage on DatabaseService {
     });
   }
 
-  Future<List<Map<String, Object?>>> timerTimeRecords() async =>
-      (await database).query('timer_daily',
-          where: 'user_id = ?',
-          whereArgs: [currentUserId],
-          orderBy: 'day DESC');
-  Future<List<Map<String, Object?>>> timerSessionRecords() async =>
+  Future<List<Map<String, Object?>>> timerTimeRecords(
+          {String? start, String? end}) async =>
+      (await database).rawQuery(
+          '''SELECT day, mode, SUM(milliseconds) AS milliseconds FROM timer_daily
+        WHERE user_id = ? ${start == null ? '' : 'AND day >= ?'} ${end == null ? '' : 'AND day < ?'}
+        GROUP BY day, mode ORDER BY day DESC''',
+          [currentUserId, if (start != null) start, if (end != null) end]);
+  Future<List<Map<String, Object?>>> timerSessionRecords(
+          {DateTime? start, DateTime? end}) async =>
       (await database).query('timer_sessions',
-          where: 'user_id = ?', whereArgs: [currentUserId], orderBy: 'id DESC');
+          where:
+              "user_id = ? ${start == null ? '' : 'AND ended_at >= ?'} ${end == null ? '' : 'AND ended_at < ?'}",
+          whereArgs: [
+            currentUserId,
+            if (start != null) start.toIso8601String(),
+            if (end != null) end.toIso8601String()
+          ],
+          orderBy: 'id DESC');
 }

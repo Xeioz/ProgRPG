@@ -1,0 +1,263 @@
+part of 'database_service.dart';
+
+const _backupTables = [
+  'users',
+  'goals',
+  'tasks',
+  'progress_history',
+  'player_state',
+  'task_rewards',
+  'app_metadata',
+  'daily_entries',
+  'reminder_notices',
+  'quest_completions',
+  'timer_sessions',
+  'timer_daily',
+];
+const maxBackupBytes = 20 * 1024 * 1024;
+
+class BackupInfo {
+  final Map<String, dynamic> payload;
+  BackupInfo(this.payload);
+  int get profileId => payload['profileId'] as int;
+  int get questCount => (payload['tables']['tasks'] as List).length;
+  String get createdAt => payload['createdAt'] as String;
+}
+
+extension BackupStorage on DatabaseService {
+  Future<void> _requireStoppedTimer(DatabaseExecutor db) async {
+    if ((await db.query('timer_sessions', where: 'active = 1', limit: 1))
+        .isNotEmpty) {
+      throw DatabaseException(
+          'End your active timer before backing up or restoring.');
+    }
+  }
+
+  Future<String> _snapshot(DatabaseExecutor db) async {
+    final tables = <String, Object?>{};
+    for (final table in _backupTables) {
+      tables[table] = await db.query(table);
+    }
+    final payload = jsonEncode({
+      'schema': 6,
+      'profileId': currentUserId,
+      'createdAt': clock().toUtc().toIso8601String(),
+      'tables': tables,
+    });
+    final encoded = jsonEncode({
+      'format': 'progrpg-backup',
+      'version': 1,
+      'payload': payload,
+      'sha256': sha256.convert(utf8.encode(payload)).toString(),
+    });
+    if (utf8.encode(encoded).length > maxBackupBytes) {
+      throw DatabaseException(
+          'Backup exceeds the supported 20 MB limit. No data was changed.');
+    }
+    return encoded;
+  }
+
+  Future<String> exportBackup() async {
+    await ensurePlayerState();
+    return (await database).transaction((txn) async {
+      await _requireStoppedTimer(txn);
+      return _snapshot(txn);
+    });
+  }
+
+  Future<BackupInfo> inspectBackup(String text) async {
+    try {
+      if (utf8.encode(text).length > maxBackupBytes) {
+        throw const FormatException();
+      }
+      final envelope = jsonDecode(text) as Map<String, dynamic>;
+      if (envelope['format'] != 'progrpg-backup' || envelope['version'] != 1) {
+        throw const FormatException();
+      }
+      final payload = envelope['payload'] as String;
+      if (sha256.convert(utf8.encode(payload)).toString() !=
+          envelope['sha256']) {
+        throw const FormatException();
+      }
+      final data = jsonDecode(payload) as Map<String, dynamic>;
+      if (![5, 6].contains(data['schema']) ||
+          data['profileId'] is! int ||
+          DateTime.tryParse(data['createdAt'] as String) == null) {
+        throw const FormatException();
+      }
+      final tables = data['tables'] as Map<String, dynamic>;
+      // Upgrade previous backups in memory; keep all previously earned rewards.
+      if (data['schema'] == 5) {
+        for (final row in tables['timer_sessions'] as List) {
+          row['strict'] = 1;
+          row['reward_version'] = 1;
+        }
+      }
+      if (tables.length != _backupTables.length ||
+          !_backupTables.every(tables.containsKey)) {
+        throw const FormatException();
+      }
+      final db = await database;
+      final userIds = <int>{};
+      for (final table in _backupTables) {
+        final columns = await db.rawQuery('PRAGMA table_info($table)');
+        final rows = tables[table] as List;
+        if (rows.length > 200000) throw const FormatException();
+        for (final raw in rows) {
+          final row = raw as Map<String, dynamic>;
+          if (row.length != columns.length) throw const FormatException();
+          for (final column in columns) {
+            final name = column['name'] as String;
+            if (!row.containsKey(name)) throw const FormatException();
+            final value = row[name];
+            if (value == null) {
+              if (column['notnull'] == 1 || column['pk'] == 1) {
+                throw const FormatException();
+              }
+              continue;
+            }
+            switch (column['type']) {
+              case 'INTEGER':
+                if (value is! int ||
+                    value < -9007199254740991 ||
+                    value > 9007199254740991) {
+                  throw const FormatException();
+                }
+              case 'REAL':
+                if (value is! num || !value.isFinite) {
+                  throw const FormatException();
+                }
+              case 'TEXT':
+                if (value is! String || value.length > 100000) {
+                  throw const FormatException();
+                }
+            }
+            if ((name.endsWith('_at') ||
+                    name == 'target_date' ||
+                    name == 'due_date' ||
+                    name == 'snapshot_date' ||
+                    name == 'day' ||
+                    name == 'occurrence_day') &&
+                value is String &&
+                DateTime.tryParse(value) == null) {
+              throw const FormatException();
+            }
+            if (['xp', 'gold', 'active_ms', 'break_ms', 'milliseconds']
+                    .contains(name) &&
+                value is num &&
+                value < 0) {
+              throw const FormatException();
+            }
+          }
+          if (table == 'users') userIds.add(row['id'] as int);
+          if (row.containsKey('user_id') && !userIds.contains(row['user_id'])) {
+            throw const FormatException();
+          }
+          if (table == 'tasks' &&
+              (!['daily', 'main', 'side'].contains(row['quest_type']) ||
+                  !['pending', 'completed'].contains(row['status']) ||
+                  !['low', 'medium', 'high'].contains(row['priority']) ||
+                  (row['quest_type'] == 'daily' &&
+                      row['occurrence_day'] == null))) {
+            throw const FormatException();
+          }
+          if (table == 'player_state') {
+            final owned = jsonDecode(row['owned'] as String);
+            if (owned is! List || owned.any((v) => v is! String)) {
+              throw const FormatException();
+            }
+          }
+          if (table == 'daily_entries' &&
+              !['pending', 'completed', 'missed', 'cancelled']
+                  .contains(row['status'])) {
+            throw const FormatException();
+          }
+          for (final flag in ['active', 'sound', 'reminder_sent', 'strict']) {
+            if (row.containsKey(flag) && ![0, 1].contains(row[flag])) {
+              throw const FormatException();
+            }
+          }
+          if (table == 'timer_sessions' &&
+              (row['active'] != 0 ||
+                  ![1, 2].contains(row['reward_version']) ||
+                  !['ended', 'completed'].contains(row['state']) ||
+                  !['focus', 'busy', 'open'].contains(row['mode']))) {
+            throw const FormatException();
+          }
+        }
+      }
+      if (!userIds.contains(data['profileId']) ||
+          !(tables['player_state'] as List)
+              .any((r) => r['user_id'] == data['profileId'])) {
+        throw const FormatException();
+      }
+      return BackupInfo(data);
+    } catch (_) {
+      throw DatabaseException(
+          'This backup is damaged, incompatible, or contains unsupported data. Your progress was not changed.');
+    }
+  }
+
+  Future<String> restoreBackup(String text) async {
+    final info = await inspectBackup(text);
+    final db = await database;
+    final recovery = File(
+        join(dirname(db.path), '${basename(db.path)}.before-restore.json'));
+    await db.transaction((txn) async {
+      await _requireStoppedTimer(txn);
+      // A durable recovery copy must succeed before any existing row is removed.
+      final snapshot = await _snapshot(txn);
+      final temporary = File('${recovery.path}.tmp');
+      await temporary.writeAsString(snapshot, flush: true);
+      // Write destination before deleting the temporary copy; failure rolls back.
+      await recovery.writeAsString(await temporary.readAsString(), flush: true);
+      await temporary.delete();
+      for (final table in _backupTables.reversed) {
+        await txn.delete(table);
+      }
+      final tables = info.payload['tables'] as Map<String, dynamic>;
+      final batch = txn.batch();
+      for (final table in _backupTables) {
+        for (final row in tables[table] as List) {
+          batch.insert(table, Map<String, Object?>.from(row as Map));
+        }
+      }
+      await batch.commit(noResult: true);
+      if ((await txn.rawQuery('PRAGMA foreign_key_check')).isNotEmpty) {
+        throw DatabaseException(
+            'Backup relationships are invalid. Your progress was not changed.');
+      }
+      // Deleted quests deliberately retain rewards and completion history.
+      // AUTOINCREMENT sees only inserted tasks, so reserve archived IDs too.
+      final historicalId =
+          (await txn.rawQuery('''SELECT MAX(task_id) AS highest FROM (
+        SELECT id AS task_id FROM tasks UNION ALL SELECT task_id FROM task_rewards
+        UNION ALL SELECT task_id FROM daily_entries UNION ALL SELECT task_id FROM quest_completions
+        UNION ALL SELECT task_id FROM reminder_notices)''')).single['highest']
+                  as int? ??
+              0;
+      await txn.rawInsert('''INSERT INTO sqlite_sequence(name, seq)
+        SELECT 'tasks', ? WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'tasks')''',
+          [historicalId]);
+      await txn.rawUpdate(
+          "UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'tasks'",
+          [historicalId]);
+      await txn.insert(
+          'app_metadata',
+          {
+            'key': 'restored_profile_id',
+            'value': '${info.profileId}',
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+    setCurrentUserId(info.profileId);
+    return recovery.path;
+  }
+
+  Future<String?> recoveryBackup() async {
+    final path = (await database).path;
+    final file =
+        File(join(dirname(path), '${basename(path)}.before-restore.json'));
+    return await file.exists() ? file.readAsString() : null;
+  }
+}

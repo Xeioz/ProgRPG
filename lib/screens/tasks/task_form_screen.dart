@@ -1,486 +1,286 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../../models/task.dart';
-import '../../theme/pixel_theme.dart';
+import '../../models/progression_policy.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
+import '../../theme/pixel_theme.dart';
 import '../../widgets/quest_type_selector.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 
-/// Used for both creating a new task and editing an existing one.
-/// Pass [existingTask] to pre-fill the form for editing.
+/// Shared create/edit flow. Returns true after the saved quest is persisted.
 class TaskFormScreen extends StatefulWidget {
   final int? initialGoalId;
   final Task? existingTask;
-
-  const TaskFormScreen({super.key, this.initialGoalId, this.existingTask});
-
+  final QuestType initialType;
+  final VoidCallback? onManage;
+  const TaskFormScreen(
+      {super.key,
+      this.initialGoalId,
+      this.existingTask,
+      this.initialType = QuestType.main,
+      this.onManage});
   bool get isEditing => existingTask != null;
-
   @override
   State<TaskFormScreen> createState() => _TaskFormScreenState();
 }
 
 class _TaskFormScreenState extends State<TaskFormScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descController = TextEditingController();
-
-  int? _selectedGoalId;
-  QuestType _questType = QuestType.main;
-  TaskPriority _priority = TaskPriority.medium;
-  DateTime? _selectedDueDate;
-  TimeOfDay? _selectedDueTime;
-
+  final _form = GlobalKey<FormState>();
+  final _title = TextEditingController(),
+      _description = TextEditingController();
+  late QuestType _type;
+  late TaskPriority _priority;
+  DateTime? _due;
+  int? _goal;
+  bool _saving = false;
+  String? _error;
   @override
   void initState() {
     super.initState();
-    if (widget.isEditing) {
-      final t = widget.existingTask!;
-      _titleController.text = t.title;
-      _descController.text = t.description ?? '';
-      _questType = t.questType;
-      _priority = t.priority;
-      _selectedGoalId = t.goalId;
-      if (t.dueDate != null) {
-        _selectedDueDate = DateTime(
-          t.dueDate!.year,
-          t.dueDate!.month,
-          t.dueDate!.day,
-        );
-        _selectedDueTime = TimeOfDay(
-          hour: t.dueDate!.hour,
-          minute: t.dueDate!.minute,
-        );
-      }
-    } else {
-      _selectedGoalId = widget.initialGoalId;
-    }
-
+    final task = widget.existingTask;
+    _type = task?.questType ?? widget.initialType;
+    _priority = task?.priority ?? TaskPriority.medium;
+    _goal = task?.goalId ?? widget.initialGoalId;
+    _due = task?.dueDate;
+    _title.text = task?.title ?? '';
+    _description.text = task?.description ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final goalProvider = context.read<GoalProvider>();
-      if (goalProvider.goals.isEmpty) {
-        goalProvider.fetchGoals().then((_) {
-          if (mounted &&
-              !widget.isEditing &&
-              _selectedGoalId == null &&
-              goalProvider.goals.isNotEmpty) {
-            setState(() => _selectedGoalId = goalProvider.goals.first.id);
-          }
-        });
-      } else if (mounted &&
-          !widget.isEditing &&
-          _selectedGoalId == null &&
-          goalProvider.goals.isNotEmpty) {
-        setState(() => _selectedGoalId = goalProvider.goals.first.id);
-      }
+      if (mounted) context.read<GoalProvider>().fetchGoals();
     });
   }
 
   @override
   void dispose() {
-    _titleController.dispose();
-    _descController.dispose();
+    _title.dispose();
+    _description.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedGoalId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select or create a goal first!')),
-      );
-      return;
+  Future<void> _date() async {
+    final now = DateTime.now();
+    final chosen = await showDatePicker(
+        context: context,
+        initialDate: _due != null && _due!.isAfter(now) ? _due! : now,
+        firstDate: DateTime(now.year, now.month, now.day),
+        lastDate: DateTime(now.year + 10));
+    if (chosen == null || !mounted) return;
+    final time = await showTimePicker(
+        context: context, initialTime: TimeOfDay.fromDateTime(_due ?? now));
+    if (time != null && mounted) {
+      setState(() => _due = DateTime(
+          chosen.year, chosen.month, chosen.day, time.hour, time.minute));
     }
+  }
 
-    DateTime? combinedDueDateTime;
-    if (_selectedDueDate != null) {
-      final time = _selectedDueTime ?? const TimeOfDay(hour: 17, minute: 0);
-      combinedDueDateTime = DateTime(
-        _selectedDueDate!.year,
-        _selectedDueDate!.month,
-        _selectedDueDate!.day,
-        time.hour,
-        time.minute,
-      );
-    }
-
-    bool success;
-
-    if (widget.isEditing) {
-      final updated = widget.existingTask!.copyWith(
-        questType: _questType,
-        goalId: _selectedGoalId!,
-        title: _titleController.text.trim(),
-        description: _descController.text.trim().isEmpty
-            ? null
-            : _descController.text.trim(),
-        priority: _priority,
-        dueDate: combinedDueDateTime,
-      );
-      success = await context.read<TaskProvider>().updateTask(updated);
-    } else {
-      success = await context.read<TaskProvider>().createTask(
-            questType: _questType,
-            goalId: _selectedGoalId!,
-            title: _titleController.text.trim(),
-            description: _descController.text.trim().isEmpty
-                ? null
-                : _descController.text.trim(),
-            priority: _priority,
-            dueDate: combinedDueDateTime,
-          );
-    }
-
-    if (!mounted) return;
-    final warning = context.read<TaskProvider>().errorMessage;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          warning ??
-              (success
-                  ? (widget.isEditing ? 'Task updated.' : 'Task created.')
-                  : 'Could not save your task. Please try again.'),
-        ),
-      ),
-    );
-    if (success && mounted) {
-      await context.read<GoalProvider>().fetchGoals();
-      if (mounted) Navigator.of(context).pop();
+  Future<void> _save() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final goals = context.read<GoalProvider>();
+      final tasks = context.read<TaskProvider>();
+      if (_goal == null) {
+        if (goals.goals.isEmpty) await goals.fetchGoals();
+        if (goals.goals.isEmpty) {
+          if (!await goals.createGoal(
+              'Quest Log', 'Your personal quests', null)) {
+            throw StateError('Could not prepare your quest log. Please retry.');
+          }
+        }
+        _goal = goals.goals.first.id;
+      }
+      final saved = widget.isEditing
+          ? await tasks.updateTask(widget.existingTask!.copyWith(
+              goalId: _goal!,
+              title: _title.text.trim(),
+              description: _description.text.trim(),
+              questType: _type,
+              priority: _priority,
+              dueDate: _type == QuestType.daily ? null : _due))
+          : await tasks.createTask(
+              goalId: _goal!,
+              title: _title.text.trim(),
+              description: _description.text.trim(),
+              questType: _type,
+              priority: _priority,
+              dueDate: _type == QuestType.daily ? null : _due);
+      if (!mounted) return;
+      if (!saved) {
+        setState(() => _error =
+            tasks.errorMessage ?? 'Could not save your quest. Please retry.');
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tasks.errorMessage ??
+              (widget.isEditing ? 'Quest updated.' : 'Quest created.'))));
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save your quest. Please retry.');
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final goalProvider = context.watch<GoalProvider>();
-    final taskProvider = context.watch<TaskProvider>();
-    final isEditing = widget.isEditing;
-
-    return Scaffold(
-      backgroundColor: PixelColors.bgCanvas,
-      appBar: AppBar(
-        title: Text(
-          isEditing ? 'EDIT QUEST' : 'NEW QUEST',
-          style: PixelFonts.title(size: 12, color: PixelColors.gold),
-        ),
-        backgroundColor: PixelColors.bgCard,
-        foregroundColor: PixelColors.textBright,
-        elevation: 0,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: PixelCard(
-          goldBorder: true,
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'QUEST TYPE',
-                  style: PixelFonts.label(
-                    size: 8,
-                    color: PixelColors.textMuted,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                QuestTypeSelector(
-                  value: _questType,
-                  onChanged: (type) => setState(() => _questType = type),
-                ),
-                const SizedBox(height: 16),
-                if (_questType == QuestType.daily)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      'Repeats daily. Resets at local midnight.',
-                      style: TextStyle(
-                        fontFamily: 'VT323',
-                        color: PixelColors.textBright,
-                      ),
-                    ),
-                  ),
-                // Goal Selection Dropdown
-                const Text(
-                  'Assign to Goal *',
-                  style: TextStyle(
-                    fontFamily: 'VT323',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: PixelColors.textBright,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (goalProvider.goals.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFECACA)),
-                    ),
-                    child: const Text(
-                      'No goals available. Please create a goal first before creating tasks.',
-                      style: TextStyle(
-                        fontFamily: 'VT323',
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                  )
-                else
-                  DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: _selectedGoalId,
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.flag_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: PixelColors.bgCard,
-                    ),
-                    items: goalProvider.goals.map((g) {
-                      return DropdownMenuItem<int>(
-                        value: g.id,
-                        child: Text(g.title, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (val) => setState(() => _selectedGoalId = val),
-                    validator: (val) =>
-                        val == null ? 'Please select a goal' : null,
-                  ),
-                const SizedBox(height: 20),
-
-                // Title
-                const Text(
-                  'Task Title *',
-                  style: TextStyle(
-                    fontFamily: 'VT323',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: PixelColors.textBright,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _titleController,
-                  decoration: InputDecoration(
-                    hintText: 'e.g. Write Introduction Section',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: PixelColors.bgCard,
-                  ),
-                  validator: (val) => (val == null || val.trim().isEmpty)
-                      ? 'Please enter a task title'
-                      : null,
-                ),
-                const SizedBox(height: 20),
-
-                // Description
-                const Text(
-                  'Description (Optional)',
-                  style: TextStyle(
-                    fontFamily: 'VT323',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: PixelColors.textBright,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _descController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    hintText: 'Add details, references, or checklist notes...',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: PixelColors.bgCard,
-                  ),
-                ),
-                const SizedBox(height: 20),
-
-                // Priority
-                const Text(
-                  'Priority Level',
-                  style: TextStyle(
-                    fontFamily: 'VT323',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: PixelColors.textBright,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _buildPriorityChip(
-                      TaskPriority.low,
-                      'EASY',
-                      PixelColors.emerald,
-                    ),
-                    const SizedBox(width: 6),
-                    _buildPriorityChip(
-                      TaskPriority.medium,
-                      'MEDIUM',
-                      PixelColors.gold,
-                    ),
-                    const SizedBox(width: 6),
-                    _buildPriorityChip(
-                      TaskPriority.high,
-                      'HARD',
-                      PixelColors.crimsonBright,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Due Date & Time
-                if (_questType != QuestType.daily) ...[
-                  const Text(
-                    'Deadline & Reminder',
-                    style: TextStyle(
-                      fontFamily: 'VT323',
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: PixelColors.textBright,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.calendar_month_outlined),
-                          label: Text(
-                            _selectedDueDate == null
-                                ? 'Select Date'
-                                : '${_selectedDueDate!.year}-${_selectedDueDate!.month.toString().padLeft(2, '0')}-${_selectedDueDate!.day.toString().padLeft(2, '0')}',
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            backgroundColor: PixelColors.bgCard,
-                          ),
-                          onPressed: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _selectedDueDate ?? DateTime.now(),
-                              firstDate: DateTime.now().subtract(
-                                const Duration(days: 30),
-                              ),
-                              lastDate: DateTime.now().add(
-                                const Duration(days: 365 * 3),
-                              ),
-                            );
-                            if (picked != null) {
-                              setState(() => _selectedDueDate = picked);
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.access_time),
-                          label: Text(
-                            _selectedDueTime == null
-                                ? 'Select Time'
-                                : '${_selectedDueTime!.hour.toString().padLeft(2, '0')}:${_selectedDueTime!.minute.toString().padLeft(2, '0')}',
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            backgroundColor: PixelColors.bgCard,
-                          ),
-                          onPressed: () async {
-                            final picked = await showTimePicker(
-                              context: context,
-                              initialTime: _selectedDueTime ??
-                                  const TimeOfDay(hour: 17, minute: 0),
-                            );
-                            if (picked != null) {
-                              setState(() => _selectedDueTime = picked);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_selectedDueDate != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: TextButton.icon(
-                        icon: const Icon(Icons.clear, size: 16),
-                        label: const Text('Clear deadline'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF94A3B8),
-                        ),
-                        onPressed: () => setState(() {
-                          _selectedDueDate = null;
-                          _selectedDueTime = null;
-                        }),
-                      ),
-                    ),
-                  const SizedBox(height: 32),
-                ],
-                // Submit Button
-                PixelButton(
-                  label: isEditing ? 'SAVE QUEST' : 'CREATE QUEST',
-                  fontSize: 8,
-                  color: PixelColors.gold,
-                  textColor: PixelColors.bgCanvas,
-                  isLoading: taskProvider.isLoading,
-                  onPressed: taskProvider.isLoading ? null : _submit,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPriorityChip(TaskPriority priority, String label, Color color) {
-    final isSelected = _priority == priority;
-    return Expanded(
-      child: Semantics(
-        selected: isSelected,
-        button: true,
-        child: Material(
-          color:
-              isSelected ? color.withValues(alpha: .25) : PixelColors.bgCanvas,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: BorderSide(
-              color: isSelected ? color : PixelColors.bevelDark,
-              width: 2,
-            ),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => setState(() => _priority = priority),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: PixelFonts.label(size: 7, color: color),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final goals = context.watch<GoalProvider>().goals;
+    return PopScope(
+        canPop: !_saving,
+        child: Scaffold(
+          appBar: AppBar(
+              title: Text(widget.isEditing ? 'EDIT QUEST' : 'CREATE QUEST',
+                  style: PixelFonts.title(size: 12)),
+              automaticallyImplyLeading: !_saving,
+              actions: [
+                if (widget.onManage != null)
+                  IconButton(
+                      tooltip: 'Manage quests',
+                      onPressed: _saving ? null : widget.onManage,
+                      icon: const Icon(Icons.list_alt))
+              ]),
+          body: AbsorbPointer(
+              absorbing: _saving,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Form(
+                    key: _form,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          QuestTypeSelector(
+                              value: _type,
+                              onChanged: (v) => setState(() {
+                                    if (_type == QuestType.daily &&
+                                        v != QuestType.daily) {
+                                      _due = null;
+                                    }
+                                    _type = v;
+                                  })),
+                          const SizedBox(height: 12),
+                          Text(
+                              switch (_type) {
+                                QuestType.daily =>
+                                  'A habit that resets every day.',
+                                QuestType.main =>
+                                  'A project task you complete once.',
+                                QuestType.side =>
+                                  'A personal goal or skill you complete once.'
+                              },
+                              style: PixelFonts.body(size: 18)),
+                          const SizedBox(height: 20),
+                          PixelCard(
+                              child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                TextFormField(
+                                    controller: _title,
+                                    maxLength: 200,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    style: PixelFonts.body(size: 19),
+                                    decoration: const InputDecoration(
+                                        labelText: 'Quest title'),
+                                    validator: (v) =>
+                                        v == null || v.trim().isEmpty
+                                            ? 'Enter a quest title.'
+                                            : null),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                    controller: _description,
+                                    maxLength: 2000,
+                                    minLines: 2,
+                                    maxLines: 5,
+                                    style: PixelFonts.body(size: 18),
+                                    decoration: const InputDecoration(
+                                        labelText: 'Details (optional)')),
+                                if (goals.length > 1) ...[
+                                  const SizedBox(height: 16),
+                                  DropdownButtonFormField<int>(
+                                      initialValue:
+                                          goals.any((g) => g.id == _goal)
+                                              ? _goal
+                                              : null,
+                                      isExpanded: true,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Goal'),
+                                      items: goals
+                                          .map((g) => DropdownMenuItem(
+                                              value: g.id,
+                                              child: Text(g.title,
+                                                  overflow:
+                                                      TextOverflow.ellipsis)))
+                                          .toList(),
+                                      onChanged: (v) =>
+                                          setState(() => _goal = v)),
+                                ],
+                              ])),
+                          const SizedBox(height: 20),
+                          Text('Difficulty', style: PixelFonts.body(size: 19)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: TaskPriority.values
+                                  .map((p) => ChoiceChip(
+                                      label: Text(switch (p) {
+                                        TaskPriority.low => 'Easy',
+                                        TaskPriority.medium => 'Medium',
+                                        TaskPriority.high => 'Hard'
+                                      }),
+                                      selected: p == _priority,
+                                      onSelected: (_) =>
+                                          setState(() => _priority = p)))
+                                  .toList()),
+                          const SizedBox(height: 8),
+                          Text(
+                              '+${ProgressionPolicy.questXp(_priority.name)} XP on completion',
+                              style: PixelFonts.body(
+                                  size: 18, color: PixelColors.xpBlueBright)),
+                          const SizedBox(height: 20),
+                          if (_type != QuestType.daily) ...[
+                            Text(
+                                _due == null
+                                    ? 'No deadline'
+                                    : 'Due ${MaterialLocalizations.of(context).formatMediumDate(_due!)} at ${TimeOfDay.fromDateTime(_due!).format(context)}',
+                                style: PixelFonts.body(size: 18)),
+                            Wrap(spacing: 8, children: [
+                              TextButton.icon(
+                                  onPressed: _date,
+                                  icon: const Icon(Icons.calendar_today),
+                                  label: const Text('Set deadline')),
+                              if (_due != null)
+                                TextButton(
+                                    onPressed: () =>
+                                        setState(() => _due = null),
+                                    child: const Text('Remove deadline')),
+                            ]),
+                          ],
+                          if (_error != null)
+                            Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(_error!,
+                                        style: PixelFonts.body(
+                                            size: 18,
+                                            color: PixelColors.fire)))),
+                          const SizedBox(height: 16),
+                          PixelButton(
+                              label: widget.isEditing
+                                  ? 'Save changes'
+                                  : 'Create quest',
+                              isLoading: _saving,
+                              onPressed: _saving ? null : _save),
+                          const SizedBox(height: 24),
+                        ])),
+              )),
+        ));
   }
 }

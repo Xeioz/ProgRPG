@@ -24,7 +24,9 @@ class Goal {
   factory Goal.fromJson(Map<String, dynamic> json) {
     return Goal(
       id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
-      userId: json['user_id'] is int ? json['user_id'] : int.parse(json['user_id'].toString()),
+      userId: json['user_id'] is int
+          ? json['user_id']
+          : int.parse(json['user_id'].toString()),
       title: json['title'] ?? '',
       description: json['description'],
       targetDate: json['target_date'] != null

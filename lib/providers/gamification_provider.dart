@@ -6,6 +6,18 @@ import '../services/database_service.dart';
 import '../models/avatar_reward.dart';
 
 class GamificationProvider extends ChangeNotifier {
+  bool _disposed = false;
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   final DatabaseService _db;
   GamificationProvider(this._db) {
     ready = reload();

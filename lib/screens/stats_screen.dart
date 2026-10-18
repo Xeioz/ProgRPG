@@ -10,6 +10,7 @@ import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import 'daily_record_screen.dart';
 import 'timer_stats_view.dart';
+import 'history_screen.dart';
 
 class StatsScreen extends StatefulWidget {
   final Future<ProgressStats> Function()? load;
@@ -25,7 +26,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   DateTime? _selectedDay;
   ProgressStats? _data;
   String? _error;
-  bool _loading = false;
+  bool _loading = false, _reload = false;
   bool _timeView = false;
   Timer? _timer;
 
@@ -34,15 +35,23 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _load());
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (widget.active && !_timeView) _load();
+    });
   }
 
   Future<void> _load() async {
-    if (_loading) return;
+    if (_loading) {
+      _reload = true;
+      return;
+    }
     _loading = true;
     try {
       final data = await (widget.load?.call() ??
-          StatsService(context.read<DatabaseService>()).load());
+          StatsService(context.read<DatabaseService>()).load(
+              range: StatsRange.forDate(
+                  _anchor ?? context.read<DatabaseService>().clock(),
+                  _period)));
       if (mounted) {
         setState(() {
           _data = data;
@@ -57,6 +66,10 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
       }
     } finally {
       _loading = false;
+      if (_reload && mounted) {
+        _reload = false;
+        _load();
+      }
     }
   }
 
@@ -68,7 +81,9 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load();
+    if (state == AppLifecycleState.resumed && widget.active && !_timeView) {
+      _load();
+    }
   }
 
   @override
@@ -85,6 +100,12 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           : DateTime(range.start.year, range.start.month, range.start.day - 1);
       _selectedDay = null;
     });
+    _load();
+  }
+
+  void _changeRange(VoidCallback update) {
+    setState(update);
+    _load();
   }
 
   @override
@@ -94,6 +115,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
       appBar: AppBar(
           title: Text('PLAYER STATS', style: PixelFonts.title(size: 12)),
           actions: [
+            IconButton(
+                tooltip: 'Completion history',
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const HistoryScreen())),
+                icon: const Icon(Icons.history)),
             if (!_timeView)
               IconButton(
                   tooltip: 'Refresh stats',
@@ -107,7 +133,10 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               ChoiceChip(
                   label: const Text('Quest Progress'),
                   selected: !_timeView,
-                  onSelected: (_) => setState(() => _timeView = false)),
+                  onSelected: (_) {
+                    setState(() => _timeView = false);
+                    _load();
+                  }),
               ChoiceChip(
                   label: const Text('Time & Focus'),
                   selected: _timeView,
@@ -148,11 +177,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           children: [
             if (_error != null)
               Text(_error!,
-                  style: PixelFonts.body(size: 18, color: PixelColors.fire)),
+                  style: PixelFonts.body(size: 16, color: PixelColors.fire)),
             _playerHeader(data),
             const SizedBox(height: 24),
             Text('QUEST PROGRESS',
-                style: PixelFonts.label(size: 10, color: PixelColors.gold)),
+                style: PixelFonts.label(size: 14, color: PixelColors.gold)),
             const SizedBox(height: 12),
             Wrap(
                 spacing: 8,
@@ -163,13 +192,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                                   ? 'DAY'
                                   : p.name.toUpperCase(),
                               style: PixelFonts.label(
-                                  size: 8,
+                                  size: 14,
                                   color: _period == p
                                       ? PixelColors.bgCanvas
                                       : PixelColors.textBright)),
                           selectedColor: PixelColors.gold,
                           selected: _period == p,
-                          onSelected: (_) => setState(() {
+                          onSelected: (_) => _changeRange(() {
                             _period = p;
                             _selectedDay = null;
                           }),
@@ -184,7 +213,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   child: Text(title,
                       textAlign: TextAlign.center,
                       style:
-                          PixelFonts.body(size: 23, color: PixelColors.gold))),
+                          PixelFonts.body(size: 18, color: PixelColors.gold))),
               IconButton(
                   tooltip: 'Next period',
                   onPressed:
@@ -195,14 +224,16 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                      onPressed: () => setState(() {
+                      onPressed: () => _changeRange(() {
                             _anchor = null;
                             _selectedDay = null;
                           }),
                       child: const Text('Back to current period'))),
             const SizedBox(height: 8),
             LayoutBuilder(builder: (context, constraints) {
-              final width = (constraints.maxWidth - 12) / 2;
+              final width = MediaQuery.textScalerOf(context).scale(14) > 21
+                  ? constraints.maxWidth
+                  : (constraints.maxWidth - 12) / 2;
               return Wrap(spacing: 12, runSpacing: 14, children: [
                 _summaryCard(
                     width,
@@ -212,7 +243,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     PixelColors.emerald),
                 _summaryCard(
                     width,
-                    'PRODUCTIVITY',
+                    'HABIT COMPLETION',
                     summary.score == null ? '—' : '${summary.score!.round()}%',
                     Icons.trending_up,
                     PixelColors.xpBlueBright),
@@ -225,7 +256,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             const SizedBox(height: 12),
             Text(
                 'Streak: consecutive days with a quest completed. Streak and level always show your current totals.',
-                style: PixelFonts.body(size: 17, color: PixelColors.textMuted)),
+                style: PixelFonts.body(size: 16, color: PixelColors.textMuted)),
             const SizedBox(height: 18),
             PixelCard(
                 goldBorder: true,
@@ -234,7 +265,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     children: [
                       Text('DAILY QUEST RESULTS',
                           style: PixelFonts.label(
-                              size: 9, color: PixelColors.gold)),
+                              size: 14, color: PixelColors.gold)),
                       const SizedBox(height: 18),
                       Center(
                           child: Semantics(
@@ -258,8 +289,8 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                                             size: 21,
                                             color: PixelColors.xpBlueBright)),
                                     const SizedBox(height: 8),
-                                    Text('PRODUCTIVITY',
-                                        style: PixelFonts.label(size: 6)),
+                                    Text('COMPLETED',
+                                        style: PixelFonts.label(size: 14)),
                                   ])),
                             )),
                       )),
@@ -275,25 +306,25 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                           summary.scheduled == 0
                               ? 'No scheduled daily quests. No score for this period.'
                               : '${summary.completed}/${summary.scheduled} daily occurrences completed',
-                          style: PixelFonts.body(size: 20)),
+                          style: PixelFonts.body(size: 16)),
                       if (summary.inProgress)
                         Text('Current period • still in progress',
                             style: PixelFonts.body(
-                                size: 17, color: PixelColors.textMuted)),
+                                size: 16, color: PixelColors.textMuted)),
                     ])),
             const SizedBox(height: 24),
             PixelCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text('PRODUCTIVITY TREND (%)',
+                  Text('HABIT COMPLETION TREND (%)',
                       style:
-                          PixelFonts.label(size: 9, color: PixelColors.gold)),
+                          PixelFonts.label(size: 14, color: PixelColors.gold)),
                   const SizedBox(height: 8),
                   Text(
                       'Tap a bar for its daily result.${_period == StatsPeriod.month ? ' Swipe for more dates.' : ''}',
                       style: PixelFonts.body(
-                          size: 17, color: PixelColors.textMuted)),
+                          size: 16, color: PixelColors.textMuted)),
                   const SizedBox(height: 12),
                   SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
@@ -307,7 +338,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                       selected == null
                           ? '— means no scheduled quests or a future date.'
                           : '${DateFormat('MMM d').format(selected.day)}: ${selected.completed}/${selected.scheduled} completed • ${selected.missed} missed${selected.pending > 0 ? ' • ${selected.pending} pending' : ''}',
-                      style: PixelFonts.body(size: 19)),
+                      style: PixelFonts.body(size: 16)),
                 ])),
             const SizedBox(height: 24),
             PixelCard(
@@ -316,7 +347,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     children: [
                   Text('MAIN & SIDE QUESTS',
                       style:
-                          PixelFonts.label(size: 9, color: PixelColors.gold)),
+                          PixelFonts.label(size: 14, color: PixelColors.gold)),
                   const SizedBox(height: 12),
                   Wrap(spacing: 24, runSpacing: 12, children: [
                     _number('MAIN DONE', summary.mainCompleted,
@@ -328,16 +359,16 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   Text(
                       'Quest completions in this period. Separate from daily productivity.',
                       style: PixelFonts.body(
-                          size: 17, color: PixelColors.textMuted)),
+                          size: 16, color: PixelColors.textMuted)),
                   const SizedBox(height: 10),
                   Text('${summary.overdue} overdue now',
                       style:
-                          PixelFonts.body(size: 22, color: PixelColors.fire)),
+                          PixelFonts.body(size: 18, color: PixelColors.fire)),
                 ])),
             const SizedBox(height: 20),
             Text(
                 'Score = completed ÷ scheduled daily quests × 100. Misses are counted once, at local midnight. Days without scheduled quests do not reduce your score. Daily history starts when recurrence tracking is enabled.',
-                style: PixelFonts.body(size: 18, color: PixelColors.textMuted)),
+                style: PixelFonts.body(size: 16, color: PixelColors.textMuted)),
             TextButton.icon(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const DailyRecordScreen())),
@@ -359,7 +390,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   style: PixelFonts.title(size: 12, color: PixelColors.gold)),
               Text('${data.xp} TOTAL XP',
                   style: PixelFonts.label(
-                      size: 9, color: PixelColors.xpBlueBright)),
+                      size: 14, color: PixelColors.xpBlueBright)),
             ]),
         const SizedBox(height: 18),
         PixelProgressBar(
@@ -367,8 +398,8 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             fillColor: PixelColors.emerald,
             segments: 24),
         const SizedBox(height: 8),
-        Text('${data.xp % 500} / 500 XP to the next level',
-            style: PixelFonts.body(size: 19)),
+        Text('${data.xp % 500} / 500 XP this level',
+            style: PixelFonts.body(size: 16)),
       ]));
   Widget _summaryCard(double width, String label, String value, IconData icon,
           Color color) =>
@@ -382,22 +413,22 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 Text(value, style: PixelFonts.stat(size: 18, color: color)),
                 const SizedBox(height: 10),
                 Text(label,
-                    style:
-                        PixelFonts.label(size: 6, color: PixelColors.textMuted),
+                    style: PixelFonts.label(
+                        size: 14, color: PixelColors.textMuted),
                     textAlign: TextAlign.center),
               ])));
   Widget _legend(String label, int value, Color color) =>
       Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 9, height: 9, color: color),
         const SizedBox(width: 5),
-        Text('$label $value', style: PixelFonts.body(size: 18)),
+        Text('$label $value', style: PixelFonts.body(size: 16)),
       ]);
   Widget _number(String label, int value, Color color) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('$value', style: PixelFonts.stat(size: 17, color: color)),
         const SizedBox(height: 6),
         Text(label,
-            style: PixelFonts.label(size: 6, color: PixelColors.textMuted)),
+            style: PixelFonts.label(size: 14, color: PixelColors.textMuted)),
       ]);
   Widget _bar(DailyStats d, DateTime today) {
     final future = d.day.isAfter(today);
@@ -412,7 +443,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             _selectedDay = d.day;
           }),
           child: SizedBox(
-              width: 40,
+              width: 56,
               child: Column(children: [
                 Text(score == null ? '—' : '${score.round()}',
                     style: PixelFonts.body(size: 16)),
@@ -438,13 +469,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 5),
                 Text('${d.day.day}',
                     style: PixelFonts.body(
-                        size: 18,
+                        size: 16,
                         color: chosen
                             ? PixelColors.gold
                             : PixelColors.textBright)),
                 Text(DateFormat('E').format(d.day),
                     style: PixelFonts.body(
-                        size: 13, color: PixelColors.textMuted)),
+                        size: 16, color: PixelColors.textMuted)),
               ])),
         ));
   }

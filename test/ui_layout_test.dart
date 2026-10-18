@@ -20,6 +20,7 @@ import 'package:progress_tracker/screens/goals/goals_screen.dart';
 import 'package:progress_tracker/screens/tasks/task_form_screen.dart';
 import 'package:progress_tracker/screens/auth/profile_setup_screen.dart';
 import 'package:progress_tracker/screens/menu_screen.dart';
+import 'package:progress_tracker/screens/backup_screen.dart';
 import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
 
@@ -96,20 +97,32 @@ class PreviewProfile extends AuthProvider {
 }
 
 void main() {
-  for (final width in [320.0, 390.0]) {
-    testWidgets('core screens fit at width $width with larger text', (
+  for (final config in [
+    (width: 320.0, height: 844.0, scale: 1.3),
+    (width: 390.0, height: 844.0, scale: 1.0),
+    (width: 320.0, height: 844.0, scale: 2.0),
+    (width: 844.0, height: 390.0, scale: 1.3),
+  ]) {
+    final width = config.width;
+    testWidgets(
+        'core screens fit ${config.width}x${config.height} at ${config.scale} text',
+        (
       tester,
     ) async {
-      tester.view.physicalSize = Size(width, 844);
+      tester.view.physicalSize = Size(width, config.height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
       const capture = bool.fromEnvironment('CAPTURE_UI');
       {
         await tester.runAsync(() async {
           final heading = FontLoader('PressStart2P')
             ..addFont(rootBundle.load('assets/fonts/PressStart2P-Regular.ttf'));
           await heading.load();
+          await (FontLoader('AppSans')
+                ..addFont(rootBundle.load('assets/fonts/AppSans-Regular.ttf')))
+              .load();
           await (FontLoader('VT323')
                 ..addFont(rootBundle.load('assets/fonts/VT323-Regular.ttf')))
               .load();
@@ -139,6 +152,7 @@ void main() {
         'goals': const GoalsScreen(),
         'rewards': const RewardsScreen(),
         'settings': const MenuScreen(),
+        'backup': const BackupScreen(),
         'setup': const ProfileSetupScreen(),
         'task': const TaskFormScreen(initialGoalId: 1),
       };
@@ -161,7 +175,7 @@ void main() {
                 theme: PixelTheme.theme,
                 builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(width == 320 ? 1.3 : 1),
+                    textScaler: TextScaler.linear(config.scale),
                   ),
                   child: child!,
                 ),
@@ -172,6 +186,18 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: entry.key);
+        if (entry.key == 'task' || entry.key == 'setup') {
+          tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+          await tester.tap(find.byType(TextFormField).first);
+          await tester.pumpAndSettle();
+          final submit = find.text(entry.key == 'task' ? 'Create quest' : 'Get started');
+          await tester.scrollUntilVisible(submit, 150,
+              scrollable: find.byType(Scrollable).first);
+          expect(tester.takeException(), isNull, reason: '${entry.key} keyboard');
+          tester.view.resetViewInsets();
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pumpAndSettle();
+        }
         if (capture && width == 390) {
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

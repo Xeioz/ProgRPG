@@ -174,11 +174,13 @@ extension DailyProgress on DatabaseService {
       final rows = await txn.query('tasks',
           where: "user_id = ? AND quest_type = 'daily' AND occurrence_day < ?",
           whereArgs: [currentUserId, today]);
+      final affectedGoals = <int>{};
       for (final row in rows) {
+        final batch = txn.batch();
         var day = DateTime.parse(row['occurrence_day'] as String);
         var first = true;
         while (localDay(day).compareTo(today) < 0) {
-          await txn.insert(
+          batch.insert(
               'daily_entries',
               {
                 'task_id': row['id'],
@@ -191,12 +193,13 @@ extension DailyProgress on DatabaseService {
                 'completed_at': first ? row['completed_at'] : null
               },
               conflictAlgorithm: ConflictAlgorithm.ignore);
-          await txn.rawUpdate(
+          batch.rawUpdate(
               "UPDATE daily_entries SET status = 'missed' WHERE task_id = ? AND day = ? AND status = 'pending'",
               [row['id'], localDay(day)]);
           first = false;
           day = DateTime(day.year, day.month, day.day + 1);
         }
+        await batch.commit(noResult: true);
         final reset = {
           ...row,
           'status': 'pending',
@@ -222,19 +225,25 @@ extension DailyProgress on DatabaseService {
         await txn.delete('task_rewards',
             where: 'task_id = ?', whereArgs: [row['id']]);
         await _syncDailyEntry(txn, reset);
-        await _recalculateAndRecordGoalProgress(txn, row['goal_id'] as int);
+        affectedGoals.add(row['goal_id'] as int);
+      }
+      for (final goal in affectedGoals) {
+        await _recalculateAndRecordGoalProgress(txn, goal);
       }
     });
   }
 
-  Future<List<Map<String, Object?>>> dailyStats() async {
+  Future<List<Map<String, Object?>>> dailyStats(
+      {String? start, String? end}) async {
     await reconcileDailyQuests();
     return (await database).rawQuery('''SELECT day, COUNT(*) AS scheduled,
       SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
       SUM(CASE WHEN status = 'missed' THEN 1 ELSE 0 END) AS missed,
       100.0 * SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) / COUNT(*) AS score
       FROM daily_entries WHERE user_id = ? AND status != 'cancelled'
-      GROUP BY day ORDER BY day DESC''', [currentUserId]);
+      ${start == null ? '' : 'AND day >= ?'} ${end == null ? '' : 'AND day < ?'}
+      GROUP BY day ORDER BY day DESC''',
+        [currentUserId, if (start != null) start, if (end != null) end]);
   }
 
   Future<List<Map<String, Object?>>> reminderInbox() async {

@@ -9,10 +9,17 @@ Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only 
 - Persistent XP, reversible completion rewards and permanent milestone avatars.
 - Rounded floating navigation with Timer, Stats and a central Create action.
 - Five original pixel avatars unlocked at levels 10–50, with a collection and equip screen.
+- Android backup export and validated restore, with a pre-restore recovery copy.
+- Copyable startup diagnostics and a release build that checks the existing signing identity.
+- A shared quest editor, direct editing from quest details and a compact home summary.
+- Normal Focus that continues through screen lock, optional Strict Focus and timer checkpoints instead of per-second database writes.
+- Early level titles, balanced new Focus rewards and date-bounded statistics/history paging.
 
 Focus, Busy, Open, and Break timers are implemented with local session records, Focus rewards, and a separate Time & Focus statistics view. Shop has been replaced by milestone avatar rewards. See PROGRESSION_UPDATE.md for current navigation and progression behavior; TIMER_CHANGELOG.md documents the original timer implementation and device-testing limitations.
 
+See [PHASE_THREE.md](PHASE_THREE.md) for readability, accessibility, UI cleanup and validation limits. See [PHASE_TWO.md](PHASE_TWO.md) for the current timer rules, progression policy, shared quest flows and schema-6 migration. The earlier changelogs describe previous releases.
+
 ## Development
-Use Flutter with the Dart SDK constraint from pubspec.yaml. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Android builds require a compatible JDK and Android SDK. The current Android release configuration uses a local testing signer; signing files are not committed.
+Use Flutter with the Dart SDK constraint from pubspec.yaml. Run `flutter pub get`, `flutter analyze`, and `flutter test`. Android builds require a compatible JDK and Android SDK. Use `tools/build-android.ps1` with the preserved private signing configuration; release builds require `PROGRPG_SIGNING_PROPERTIES`. The existing signing identity is still a local testing signer; signing files are not committed. See [PHASE_ONE.md](PHASE_ONE.md) for backup behavior, build instructions and the device promotion gate.
 
 No APK or signing secrets are included. Read STATS_CHANGELOG.md and DAILY_REMINDERS_CHANGELOG.md for feature behavior and validation notes.

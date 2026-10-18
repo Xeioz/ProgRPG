@@ -11,6 +11,7 @@ class TaskProvider extends ChangeNotifier {
   List<Task> _tasks = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String? _fetchError;
 
   final GamificationProvider _gamification;
   final Future<void> Function(Task) _scheduleReminder;
@@ -18,8 +19,25 @@ class TaskProvider extends ChangeNotifier {
   final Future<void> Function(Task) _notifyTaskCreated;
   final Future<void> Function(Task) _notifyDueSoon;
   final Set<int> _updatingTaskIds = {};
-  int? _goalFilter;
-  String? _statusFilter;
+  int _request = 0;
+  bool _disposed = false, _creating = false;
+  bool get isMutating => _creating || _updatingTaskIds.isNotEmpty;
+  bool isUpdating(int id) => _updatingTaskIds.contains(id);
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _invalidateReads() {
+    _request++;
+    _isLoading = false;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _request++;
+    super.dispose();
+  }
 
   TaskProvider(
     this._dbService,
@@ -36,34 +54,35 @@ class TaskProvider extends ChangeNotifier {
             notifyTaskCreated ?? NotificationService().showTaskCreated,
         _notifyDueSoon = notifyDueSoon ?? NotificationService().showDueSoon;
 
-  List<Task> get tasks => _tasks;
+  List<Task> get tasks => List.unmodifiable(_tasks);
   List<Task> get pendingTasks =>
       _tasks.where((t) => t.status == TaskStatus.pending).toList();
   List<Task> get completedTasks =>
       _tasks.where((t) => t.status == TaskStatus.completed).toList();
   bool get isLoading => _isLoading;
-  String? get errorMessage => _errorMessage;
+  String? get errorMessage => _errorMessage ?? _fetchError;
 
-  Future<void> fetchTasks({int? goalId, String? status}) async {
-    _goalFilter = goalId;
-    _statusFilter = status;
+  Future<void> fetchTasks() async {
+    final request = ++_request;
+    _fetchError = null;
     _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
+    _notify();
     try {
-      _tasks = await _dbService.getTasks(goalId: goalId, status: status);
-      _isLoading = false;
-      notifyListeners();
-    } catch (e) {
-      _errorMessage = e.toString();
-      _isLoading = false;
-      notifyListeners();
+      final result = await _dbService.getTasks();
+      if (_disposed || request != _request) return;
+      _tasks = result;
+    } catch (_) {
+      if (_disposed || request != _request) return;
+      _fetchError = 'Could not refresh quests. Pull to refresh and try again.';
+    } finally {
+      if (!_disposed && request == _request) {
+        _isLoading = false;
+        _notify();
+      }
     }
   }
 
-  Future<void> refreshCurrentTasks() =>
-      fetchTasks(goalId: _goalFilter, status: _statusFilter);
+  Future<void> refreshCurrentTasks() => fetchTasks();
 
   Future<bool> createTask({
     required int goalId,
@@ -73,9 +92,11 @@ class TaskProvider extends ChangeNotifier {
     TaskPriority priority = TaskPriority.medium,
     DateTime? dueDate,
   }) async {
-    _isLoading = true;
+    if (_creating) return false;
+    _creating = true;
+    _invalidateReads();
     _errorMessage = null;
-    notifyListeners();
+    _notify();
 
     try {
       final taskToCreate = Task(
@@ -90,6 +111,7 @@ class TaskProvider extends ChangeNotifier {
       );
 
       final created = await _dbService.createTask(taskToCreate);
+      _invalidateReads();
       _tasks.insert(0, created);
 
       // Schedule reminder if due date is set
@@ -101,25 +123,33 @@ class TaskProvider extends ChangeNotifier {
       }
 
       _isLoading = false;
-      notifyListeners();
+      _notify();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
       _isLoading = false;
-      notifyListeners();
+      _notify();
       return false;
+    } finally {
+      _creating = false;
+      _invalidateReads();
+      _notify();
     }
   }
 
   Future<bool> updateTask(Task task) async {
-    _isLoading = true;
+    if (!_updatingTaskIds.add(task.id)) return false;
+    _invalidateReads();
     _errorMessage = null;
-    notifyListeners();
+    _notify();
 
     try {
-      final previous =
-          (await _dbService.getTasks()).firstWhere((t) => t.id == task.id);
+      final previous = await _dbService.getTask(task.id);
+      if (previous == null) {
+        throw DatabaseException('This quest no longer exists.');
+      }
       final updated = await _dbService.updateTask(task.id, task);
+      _invalidateReads();
       final index = _tasks.indexWhere((t) => t.id == task.id);
       if (index != -1) {
         _tasks[index] = updated;
@@ -129,27 +159,39 @@ class TaskProvider extends ChangeNotifier {
           allowImmediate: previous.reminderAt != updated.reminderAt);
 
       _isLoading = false;
-      notifyListeners();
+      _notify();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
       _isLoading = false;
-      notifyListeners();
+      _notify();
       return false;
+    } finally {
+      _updatingTaskIds.remove(task.id);
+      _invalidateReads();
+      _notify();
     }
   }
 
   Future<bool> deleteTask(int id) async {
+    if (!_updatingTaskIds.add(id)) return false;
+    _invalidateReads();
+    _notify();
     try {
       await _dbService.deleteTask(id);
+      _invalidateReads();
       _tasks.removeWhere((t) => t.id == id);
       await _updateReminder(null, deletedId: id);
-      notifyListeners();
+      _notify();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
-      notifyListeners();
+      _notify();
       return false;
+    } finally {
+      _updatingTaskIds.remove(id);
+      _invalidateReads();
+      _notify();
     }
   }
 
@@ -184,16 +226,20 @@ class TaskProvider extends ChangeNotifier {
 
   Future<bool> toggleTaskStatus(Task task) async {
     if (!_updatingTaskIds.add(task.id)) return false;
+    _invalidateReads();
+    _notify();
     _errorMessage = null;
     try {
       await _gamification.ready;
       // Read persisted state so an old screen cannot award the same completion twice.
-      final storedTasks = await _dbService.getTasks();
-      final current = storedTasks.firstWhere((item) => item.id == task.id);
+      final current = await _dbService.getTask(task.id);
+      if (current == null) {
+        throw DatabaseException('This quest no longer exists.');
+      }
       if (current.status != task.status ||
           current.occurrenceDay != task.occurrenceDay) {
         _errorMessage = "This quest changed. Refresh and try again.";
-        notifyListeners();
+        _notify();
         return false;
       }
 
@@ -201,20 +247,23 @@ class TaskProvider extends ChangeNotifier {
       final updated = await _dbService.setTaskCompletion(current.id, !reopening,
           expectedDay: current.occurrenceDay);
 
+      _invalidateReads();
       final index = _tasks.indexWhere((item) => item.id == updated.id);
       if (index != -1) _tasks[index] = updated;
 
       await _gamification.reload();
 
       await _updateReminder(updated);
-      notifyListeners();
+      _notify();
       return true;
     } catch (error) {
       _errorMessage = error.toString();
-      notifyListeners();
+      _notify();
       return false;
     } finally {
       _updatingTaskIds.remove(task.id);
+      _invalidateReads();
+      _notify();
     }
   }
 }

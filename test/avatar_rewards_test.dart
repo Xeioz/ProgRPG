@@ -81,7 +81,7 @@ void main() {
     await (await db.database).rawUpdate('UPDATE player_state SET xp = 4499');
     final session = await db.startTimer(
       TimerMode.focus,
-      target: const Duration(minutes: 5),
+      target: const Duration(minutes: 5), rewardVersion: 1, strict: true,
     );
     now = now.add(const Duration(minutes: 5));
     await db.timerCommand(session.id, 'tick', focusDeltaMs: 300000);

@@ -21,11 +21,17 @@ import 'package:progress_tracker/widgets/player_avatar.dart';
 import 'timer_layout_test.dart' show fonts, capture;
 
 void main() {
-  for (final width in [320.0, 390.0]) {
+  for (final config in [
+    (width: 320.0, height: 844.0, scale: 1.3),
+    (width: 390.0, height: 844.0, scale: 1.0),
+    (width: 320.0, height: 844.0, scale: 2.0),
+    (width: 844.0, height: 390.0, scale: 1.3),
+  ]) {
+    final width = config.width;
     testWidgets(
-        'navigation, timer continuity, centered headings and avatar equip at $width',
+        'navigation, timer continuity, centered headings and avatar equip at ${config.width}x${config.height} with ${config.scale} text',
         (tester) async {
-      tester.view.physicalSize = Size(width, 844);
+      tester.view.physicalSize = Size(width, config.height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -94,7 +100,7 @@ void main() {
               theme: PixelTheme.theme,
               builder: (context, child) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
-                      textScaler: TextScaler.linear(width == 320 ? 1.3 : 1),
+                      textScaler: TextScaler.linear(config.scale),
                       padding: const EdgeInsets.only(bottom: 24)),
                   child: RepaintBoundary(key: key, child: child!)),
               home: const DashboardScreen())));
@@ -106,16 +112,18 @@ void main() {
           closeTo(width / 2, 1));
       await capture(tester, key, 'progression-home', width);
 
+      await tester.ensureVisible(find.byTooltip('Edit daily quests in Board'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Edit daily quests in Board'));
       await drain();
-      expect(find.text('CREATE A QUEST'), findsOneWidget);
+      expect(find.text('Create a quest'), findsOneWidget);
       await capture(tester, key, 'progression-manage', width);
       await tester.pageBack();
       await drain();
       await tester.tap(find.byKey(const ValueKey('nav-timer')));
       await drain();
-      await tester.runAsync(() =>
-          timer.start(TimerMode.focus, target: const Duration(minutes: 30)));
+      await tester.runAsync(() => timer.start(TimerMode.focus,
+          target: const Duration(minutes: 30), strict: true));
       await drain();
       final focusId = timer.session!.id;
       await tester.tap(find.byKey(const ValueKey('nav-stats')));
@@ -124,20 +132,38 @@ void main() {
       expect(timer.session!.id, focusId);
       expect(find.text('PLAYER STATS'), findsOneWidget);
       await capture(tester, key, 'progression-stats', width);
+      if (config.scale == 2 || config.height == 390) {
+        final scroll = find.byType(Scrollable).first;
+        for (var i = 0; i < 8; i++) {
+          await tester.drag(scroll, const Offset(0, -300));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      }
+      await tester.tap(find.byTooltip('Completion history'));
+      await drain();
+      expect(find.text('Completion history'), findsOneWidget);
+      await tester.pageBack();
+      await drain();
       await tester.tap(find.byKey(const ValueKey('nav-create')));
       await drain();
       // Progress changes while Stats is covered by another route.
       await tester.runAsync(() async {
-        final mainQuest = (await db.getTasks()).firstWhere((task) => task.questType == QuestType.main);
+        final mainQuest = (await db.getTasks())
+            .firstWhere((task) => task.questType == QuestType.main);
         await db.setTaskCompletion(mainQuest.id, true);
         await game.reload();
       });
       await tester.pageBack();
       await drain();
+      await tester.scrollUntilVisible(find.text('4575 TOTAL XP'), -250,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('4575 TOTAL XP'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-timer')));
       await drain();
-      expect(find.text('RESUME'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('RESUME'), 150,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('RESUME').hitTestable(), findsOneWidget);
       expect(timer.session!.state, 'paused');
       await capture(tester, key, 'progression-timer', width);
       await tester.runAsync(() async {
@@ -155,18 +181,22 @@ void main() {
       await drain();
       await tester.tap(find.byKey(const ValueKey('nav-menu')));
       await drain();
-      await tester.ensureVisible(find.text('AVATAR REWARDS'));
+      await tester.scrollUntilVisible(find.text('AVATAR REWARDS'), 150,
+          scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('AVATAR REWARDS'));
       await drain();
       expect(find.byType(RewardsScreen), findsOneWidget);
       await capture(tester, key, 'progression-rewards', width);
-      await tester.ensureVisible(find.text('EQUIP AVATAR').first);
+      await tester.scrollUntilVisible(find.text('EQUIP AVATAR'), 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('EQUIP AVATAR').first);
       await drain();
       expect(game.equippedAvatar, avatarRewards.first.id);
       await tester.pageBack();
       await drain();
+      await tester.scrollUntilVisible(find.byType(PlayerAvatar), -150,
+          scrollable: find.byType(Scrollable).first);
       expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
           avatarRewards.first.id);
       await tester.tap(find.byKey(const ValueKey('nav-quests')));
@@ -174,7 +204,9 @@ void main() {
       expect(find.byKey(const ValueKey('nav-create')).hitTestable(),
           findsOneWidget);
       expect(tester.getRect(find.byType(PixelNavBar)).bottom,
-          lessThanOrEqualTo(820));
+          lessThanOrEqualTo(config.height - 24));
+      await tester.scrollUntilVisible(find.byType(PlayerAvatar), -250,
+          scrollable: find.byType(Scrollable).first);
       expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
           avatarRewards.first.id);
       await capture(tester, key, 'progression-equipped', width);

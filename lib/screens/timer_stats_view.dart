@@ -30,7 +30,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
   String? _error;
   StatsPeriod _period = StatsPeriod.week;
   DateTime? _anchor, _selected;
-  bool _loading = false;
+  bool _loading = false, _reload = false;
   Timer? _refresh;
   static const _colors = {
     'focus': PixelColors.emerald,
@@ -43,11 +43,16 @@ class _TimerStatsViewState extends State<TimerStatsView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
-    _refresh = Timer.periodic(const Duration(minutes: 1), (_) => _load());
+    _refresh = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (widget.active) _load();
+    });
   }
 
   Future<void> _load() async {
-    if (_loading) return;
+    if (_loading) {
+      _reload = true;
+      return;
+    }
     _loading = true;
     try {
       TimerStats data;
@@ -56,10 +61,13 @@ class _TimerStatsViewState extends State<TimerStatsView>
       } else {
         final db = context.read<DatabaseService>();
         await context.read<TimerProvider>().command('tick');
+        final range = StatsRange.forDate(_anchor ?? db.clock(), _period);
         data = TimerStats(
             asOf: db.clock(),
-            times: await db.timerTimeRecords(),
-            sessions: await db.timerSessionRecords());
+            times: await db.timerTimeRecords(
+                start: localDay(range.start), end: localDay(range.end)),
+            sessions: await db.timerSessionRecords(
+                start: range.start, end: range.end));
       }
       if (mounted) {
         setState(() {
@@ -73,6 +81,10 @@ class _TimerStatsViewState extends State<TimerStatsView>
       }
     } finally {
       _loading = false;
+      if (_reload && mounted) {
+        _reload = false;
+        _load();
+      }
     }
   }
 
@@ -84,7 +96,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load();
+    if (state == AppLifecycleState.resumed && widget.active) _load();
   }
 
   @override
@@ -92,6 +104,11 @@ class _TimerStatsViewState extends State<TimerStatsView>
     _refresh?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _changeRange(VoidCallback update) {
+    setState(update);
+    _load();
   }
 
   @override
@@ -127,22 +144,22 @@ class _TimerStatsViewState extends State<TimerStatsView>
                   style: PixelFonts.title(size: 11, color: PixelColors.gold)),
               const SizedBox(height: 12),
               Text(
-                  'Recorded time, separate from quest productivity. Pull down to refresh.',
+                  'Recorded time, separate from daily habit completion. Pull down to refresh.',
                   style:
-                      PixelFonts.body(size: 19, color: PixelColors.textMuted)),
+                      PixelFonts.body(size: 16, color: PixelColors.textMuted)),
               Wrap(
                   spacing: 8,
                   children: StatsPeriod.values
                       .map((p) => ChoiceChip(
                           label: Text(p.name.toUpperCase(),
                               style: PixelFonts.label(
-                                  size: 8,
+                                  size: 14,
                                   color: p == _period
                                       ? PixelColors.bgCanvas
                                       : PixelColors.textBright)),
                           selectedColor: PixelColors.gold,
                           selected: p == _period,
-                          onSelected: (_) => setState(() {
+                          onSelected: (_) => _changeRange(() {
                                 _period = p;
                                 _selected = null;
                               })))
@@ -150,7 +167,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
               Row(children: [
                 IconButton(
                     tooltip: 'Previous period',
-                    onPressed: () => setState(() {
+                    onPressed: () => _changeRange(() {
                           _anchor = DateTime(range.start.year,
                               range.start.month, range.start.day - 1);
                           _selected = null;
@@ -165,12 +182,12 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                 : '${DateFormat('MMM d').format(range.start)} – ${DateFormat('MMM d, yyyy').format(days.last)}',
                         textAlign: TextAlign.center,
                         style: PixelFonts.body(
-                            size: 23, color: PixelColors.gold))),
+                            size: 18, color: PixelColors.gold))),
                 IconButton(
                     tooltip: 'Next period',
                     onPressed: range.end.isAfter(calendarDate(data.asOf))
                         ? null
-                        : () => setState(() {
+                        : () => _changeRange(() {
                               _anchor = range.end;
                               _selected = null;
                             }),
@@ -178,7 +195,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
               ]),
               if (_anchor != null)
                 TextButton(
-                    onPressed: () => setState(() {
+                    onPressed: () => _changeRange(() {
                           _anchor = null;
                           _selected = null;
                         }),
@@ -195,10 +212,10 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                   child: Column(children: [
                                 Text(timeLabel(data.time(e.key, range)),
                                     style: PixelFonts.body(
-                                        size: 30, color: e.value)),
+                                        size: 24, color: e.value)),
                                 const SizedBox(height: 8),
                                 Text(e.key.toUpperCase(),
-                                    style: PixelFonts.label(size: 8))
+                                    style: PixelFonts.label(size: 14))
                               ]))))
                           .toList())),
               const SizedBox(height: 24),
@@ -208,7 +225,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                       children: [
                     Text('DAILY TIME',
                         style: PixelFonts.label(
-                            size: 10, color: PixelColors.gold)),
+                            size: 14, color: PixelColors.gold)),
                     const SizedBox(height: 12),
                     Wrap(
                         spacing: 12,
@@ -219,7 +236,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                   Container(
                                       width: 8, height: 8, color: e.value),
                                   const SizedBox(width: 5),
-                                  Text(e.key, style: PixelFonts.body(size: 18))
+                                  Text(e.key, style: PixelFonts.body(size: 16))
                                 ]))
                             .toList()),
                     const SizedBox(height: 18),
@@ -241,7 +258,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                       onTap: () =>
                                           setState(() => _selected = d),
                                       child: SizedBox(
-                                          width: 42,
+                                          width: 56,
                                           child: Column(children: [
                                             SizedBox(
                                                 height: 120,
@@ -264,14 +281,14 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                             const SizedBox(height: 8),
                                             Text('${d.day}',
                                                 style: PixelFonts.body(
-                                                    size: 20,
+                                                    size: 16,
                                                     color: _selected == d
                                                         ? PixelColors.gold
                                                         : PixelColors
                                                             .textBright)),
                                             Text(DateFormat('E').format(d),
                                                 style:
-                                                    PixelFonts.body(size: 14)),
+                                                    PixelFonts.body(size: 16)),
                                           ]))));
                             }).toList())),
                     const SizedBox(height: 16),
@@ -279,7 +296,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                         _selected == null
                             ? 'Tap a day to see its breakdown. Swipe for more dates.'
                             : '${DateFormat('MMM d').format(_selected!)}: ${_colors.keys.map((m) => '$m ${timeLabel(data.time(m, StatsRange.forDate(_selected!, StatsPeriod.day)))}').join(' • ')}',
-                        style: PixelFonts.body(size: 19)),
+                        style: PixelFonts.body(size: 16)),
                   ])),
               const SizedBox(height: 24),
               PixelCard(
@@ -289,32 +306,31 @@ class _TimerStatsViewState extends State<TimerStatsView>
                       children: [
                         Text('SESSION RESULTS',
                             style: PixelFonts.label(
-                                size: 9, color: PixelColors.gold)),
+                                size: 14, color: PixelColors.gold)),
                         const SizedBox(height: 12),
                         Text(
                             '${ended.where((r) => r['state'] == 'completed').length} countdown targets completed',
-                            style: PixelFonts.body(size: 22)),
+                            style: PixelFonts.body(size: 18)),
                         Text(
                             '${ended.where((r) => r['state'] == 'ended' && r['mode'] != 'open').length} countdowns ended early',
-                            style: PixelFonts.body(size: 22)),
+                            style: PixelFonts.body(size: 18)),
                         Text(
                             '${ended.where((r) => r['state'] == 'ended' && r['mode'] == 'open').length} Open sessions ended',
-                            style: PixelFonts.body(size: 22)),
+                            style: PixelFonts.body(size: 18)),
                         const SizedBox(height: 12),
-                        Text(
-                            '${data.paid('xp', range)} XP earned',
+                        Text('${data.paid('xp', range)} XP earned',
                             style: PixelFonts.body(
-                                size: 24, color: PixelColors.emerald)),
+                                size: 19, color: PixelColors.emerald)),
                         Text(
                             'Results and paid rewards use the session end date. Active sessions contribute time only. Breaks and pauses earn no rewards.',
                             style: PixelFonts.body(
-                                size: 18, color: PixelColors.textMuted)),
+                                size: 16, color: PixelColors.textMuted)),
                       ])),
               const SizedBox(height: 16),
               Text(
                   'Time is split at phone-local midnight. Break time is shown separately; paused time is excluded.',
                   style:
-                      PixelFonts.body(size: 18, color: PixelColors.textMuted)),
+                      PixelFonts.body(size: 16, color: PixelColors.textMuted)),
             ]));
   }
 }

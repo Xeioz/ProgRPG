@@ -10,46 +10,69 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   final GamificationProvider game;
   final Future<void> Function(TimerSession?) _notices;
   final Stopwatch _focusClock = Stopwatch();
-  int _unsavedFocusMs = 0;
-  TimerSession? session;
+  int _pendingStrictMs = 0;
+  TimerSession? _stored;
+  TimerSession? get session => _stored?.project(db.clock(),
+      strictElapsedMs: _pendingStrictMs + _focusClock.elapsedMilliseconds);
   String? error, notificationWarning;
-  bool loading = true, _foreground = true, _disposed = false;
-  bool _focusPageVisible = true;
-
-  Future<bool> setFocusPageVisible(bool visible) async {
-    _focusPageVisible = visible;
-    if (!visible &&
-        session?.mode == TimerMode.focus &&
-        session?.isRunning == true) {
-      return command('pause');
-    }
-    return true;
-  }
-
+  bool loading = true,
+      _foreground = true,
+      _disposed = false,
+      _focusPageVisible = true;
+  bool _tickQueued = false, _strictRequested = false;
+  DateTime? _checkpointAt;
   Timer? _ticker;
   Future<void> _tail = Future.value();
   late final Future<void> ready;
+
   TimerProvider(this.db, this.game,
       {Future<void> Function(TimerSession?)? notices, bool ticking = true})
       : _notices = notices ?? NotificationService().updateTimerNotifications {
     WidgetsBinding.instance.addObserver(this);
     ready = _restore();
     if (ticking) {
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_foreground &&
-            session?.isActive == true &&
-            session?.state != 'paused') {
-          command('tick');
-        }
-      });
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => pulse());
     }
   }
+
+  /// Rendering ticks do not write to SQLite. Checkpoints are coalesced and occur
+  /// every 15 seconds, at transitions, and at the countdown deadline.
+  void pulse() {
+    if (!_foreground ||
+        _stored?.isActive != true ||
+        _stored?.state == 'paused') {
+      return;
+    }
+    _notify();
+    final shown = session!;
+    if (!_tickQueued &&
+        (_checkpointAt == null ||
+            db.clock().difference(_checkpointAt!).inSeconds >= 15 ||
+            (shown.isRunning &&
+                shown.targetMs != null &&
+                shown.remainingMs == 0))) {
+      command('tick');
+    }
+  }
+
+  Future<bool> setFocusPageVisible(bool visible) async {
+    _focusPageVisible = visible;
+    if (!visible &&
+        _stored?.mode == TimerMode.focus &&
+        _stored?.strict == true &&
+        _stored?.isRunning == true) {
+      return command('pause');
+    }
+    return true;
+  }
+
   Future<void> _restore() async {
     try {
       final stored = await db.activeTimer();
-      if (stored != null) session = await db.timerCommand(stored.id, 'recover');
+      if (stored != null) _stored = await db.timerCommand(stored.id, 'recover');
+      _checkpointAt = db.clock();
       await _syncNotices();
-      if (stored != null && session?.isActive == false) await game.reload();
+      if (stored != null && _stored?.isActive == false) await game.reload();
     } catch (_) {
       error = 'Could not restore your timer. Restart ProgRPG to retry.';
     }
@@ -63,7 +86,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _syncNotices() async {
     try {
-      await _notices(session);
+      await _notices(_stored);
       notificationWarning = null;
     } catch (_) {
       notificationWarning =
@@ -71,16 +94,19 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  int _consumeFocusTime() {
-    final elapsed = _focusClock.elapsedMilliseconds;
+  void _captureStrict() {
+    _pendingStrictMs += _focusClock.elapsedMilliseconds;
     _focusClock.reset();
-    return elapsed;
   }
 
   Future<bool> _enqueue(Future<void> Function() work) {
     final result = Completer<bool>();
     _tail = _tail.then((_) async {
       await ready;
+      if (_disposed) {
+        result.complete(false);
+        return;
+      }
       try {
         await work();
         error = null;
@@ -97,65 +123,85 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> start(TimerMode mode,
-          {Duration? target, String label = '', bool sound = true}) =>
+          {Duration? target,
+          String label = '',
+          bool sound = true,
+          bool strict = false}) =>
       _enqueue(() async {
-        session = await db.startTimer(mode,
-            target: target, label: label, sound: sound);
-        if (mode == TimerMode.focus && (!_foreground || !_focusPageVisible)) {
-          session = await db.timerCommand(session!.id, 'pause');
-        }
-        _unsavedFocusMs = 0;
+        _stored = await db.startTimer(mode,
+            target: target, label: label, sound: sound, strict: strict);
+        _strictRequested = mode == TimerMode.focus &&
+            strict &&
+            _foreground &&
+            _focusPageVisible;
+        _pendingStrictMs = 0;
         _focusClock.stop();
         _focusClock.reset();
-        if (mode == TimerMode.focus && _foreground && _focusPageVisible) {
-          _focusClock.start();
+        if (mode == TimerMode.focus && strict) {
+          if (!_foreground || !_focusPageVisible) {
+            _stored = await db.timerCommand(_stored!.id, 'pause');
+          } else {
+            _focusClock.start();
+          }
         }
+        _checkpointAt = db.clock();
         await _syncNotices();
       });
+
   Future<bool> command(String action, {Duration? breakTarget}) {
-    final delta = _consumeFocusTime();
-    if (action != 'tick') _focusClock.stop();
+    if (action == 'tick' && _tickQueued) return _tail.then((_) => true);
+    if (action == 'tick') _tickQueued = true;
+    _captureStrict();
+    if (action != 'tick') {
+      _strictRequested = action == 'resume';
+      _focusClock.stop();
+    }
     return _enqueue(() async {
-      final current = session;
-      if (current == null || !current.isActive) return;
-      if (action == 'resume' &&
-          current.mode == TimerMode.focus &&
-          !_focusPageVisible) {
-        throw DatabaseException('Return to Timer to resume Focus.');
-      }
-      _unsavedFocusMs += delta;
-      final updated = await db.timerCommand(current.id, action,
-          focusDeltaMs: _unsavedFocusMs, breakTarget: breakTarget);
-      _unsavedFocusMs = 0;
-      session = updated;
-      if (updated.mode == TimerMode.focus &&
-          updated.isRunning &&
-          _foreground &&
-          _focusPageVisible) {
-        _focusClock.start();
-      } else {
-        _focusClock.stop();
-      }
-      if (current.isActive && !updated.isActive) await game.reload();
-      if (action != 'tick' || current.state != updated.state) {
-        await _syncNotices();
+      try {
+        final current = _stored;
+        if (current == null || !current.isActive) return;
+        if (action == 'resume' &&
+            current.mode == TimerMode.focus &&
+            current.strict &&
+            (!_focusPageVisible || !_foreground)) {
+          throw DatabaseException('Return to Timer to resume Strict Focus.');
+        }
+        final delta = _pendingStrictMs;
+        final updated = await db.timerCommand(current.id, action,
+            focusDeltaMs: delta, breakTarget: breakTarget);
+        _pendingStrictMs -= delta;
+        _stored = updated;
+        _checkpointAt = db.clock();
+        if (updated.mode == TimerMode.focus &&
+            updated.strict &&
+            _strictRequested &&
+            updated.isRunning &&
+            _foreground &&
+            _focusPageVisible) {
+          _focusClock.start();
+        } else {
+          _focusClock.stop();
+        }
+        if (current.isActive && !updated.isActive) await game.reload();
+        if (action != 'tick' || current.state != updated.state) {
+          await _syncNotices();
+        }
+      } finally {
+        if (action == 'tick') _tickQueued = false;
       }
     });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _foreground = true;
-      // Resuming the app does not automatically resume a paused Focus session.
-      command('tick');
+    _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground &&
+        _stored?.mode == TimerMode.focus &&
+        _stored?.strict == true &&
+        _stored?.isRunning == true) {
+      command('pause');
     } else {
-      _foreground = false;
-      if (session?.mode == TimerMode.focus && session?.isRunning == true) {
-        command('pause');
-      } else {
-        command('tick');
-      }
+      command('tick');
     }
   }
 

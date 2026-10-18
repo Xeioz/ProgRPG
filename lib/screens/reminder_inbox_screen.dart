@@ -63,11 +63,11 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
                     children: [
                       Text(
                           'Tap a notice to mark it read. Your quest stays unchanged.',
-                          style: PixelFonts.body(size: 18)),
+                          style: PixelFonts.body(size: 16)),
                       const SizedBox(height: 16),
                       Text(
                           'Phone reminders may be delayed without precise reminder permission. The inbox records reminders independently of phone delivery.',
-                          style: PixelFonts.body(size: 17)),
+                          style: PixelFonts.body(size: 16)),
                       TextButton(
                           onPressed: () async {
                             final db = context.read<DatabaseService>();
@@ -96,7 +96,7 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
                       if (_error != null) Text(_error!),
                       if (_notices.isEmpty && _error == null)
                         Text('No reminders yet.',
-                            style: PixelFonts.body(size: 20)),
+                            style: PixelFonts.body(size: 16)),
                       ..._notices.map((n) => Card(
                             child: ListTile(
                               leading: Icon(
@@ -105,10 +105,10 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
                                       : Icons.notifications_none,
                                   color: PixelColors.gold),
                               title: Text(n['title'] as String,
-                                  style: PixelFonts.body(size: 21)),
+                                  style: PixelFonts.body(size: 17)),
                               subtitle: Text(
                                   'Due ${DateTime.parse(n['due_at'] as String).toLocal().toString().substring(0, 16)}${n['read_at'] == null ? ' • Unread' : ' • Read'}',
-                                  style: PixelFonts.body(size: 17)),
+                                  style: PixelFonts.body(size: 16)),
                               onTap: () async {
                                 try {
                                   await context

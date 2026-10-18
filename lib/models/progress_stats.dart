@@ -57,6 +57,7 @@ class DailyStats {
 
 class ProgressStats {
   final int xp, streak;
+  final int? overdueCount;
   final List<QuestCompletion> completions;
   final DateTime asOf;
   final List<DailyStats> daily;
@@ -67,7 +68,8 @@ class ProgressStats {
       required this.tasks,
       this.xp = 0,
       this.streak = 0,
-      this.completions = const []});
+      this.completions = const [],
+      this.overdueCount});
   StatsSummary summarize(StatsRange range) {
     final today = calendarDate(asOf);
     final days = range.days
@@ -92,13 +94,14 @@ class ProgressStats {
           completedTasks.where((t) => t.questType == QuestType.main).length,
       sideCompleted:
           completedTasks.where((t) => t.questType == QuestType.side).length,
-      overdue: tasks
-          .where((t) =>
-              t.questType != QuestType.daily &&
-              t.status == TaskStatus.pending &&
-              t.dueDate != null &&
-              t.dueDate!.isBefore(asOf))
-          .length,
+      overdue: overdueCount ??
+          tasks
+              .where((t) =>
+                  t.questType != QuestType.daily &&
+                  t.status == TaskStatus.pending &&
+                  t.dueDate != null &&
+                  t.dueDate!.isBefore(asOf))
+              .length,
       inProgress: range.contains(today),
     );
   }

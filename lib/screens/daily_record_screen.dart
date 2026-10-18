@@ -54,24 +54,24 @@ class _DailyRecordScreenState extends State<DailyRecordScreen> {
             final rows = snapshot.data!;
             return ListView(padding: const EdgeInsets.all(16), children: [
               Text('PRODUCTIVITY',
-                  style: PixelFonts.label(size: 10, color: PixelColors.gold)),
+                  style: PixelFonts.label(size: 14, color: PixelColors.gold)),
               const SizedBox(height: 10),
               Text(
                   'Completed ÷ scheduled daily quests × 100. Today’s score is still in progress. Misses are recorded at local midnight.',
-                  style: PixelFonts.body(size: 19)),
+                  style: PixelFonts.body(size: 16)),
               const SizedBox(height: 16),
               if (rows.isEmpty)
                 Text('No daily quests scheduled yet. No score.',
-                    style: PixelFonts.body(size: 20)),
+                    style: PixelFonts.body(size: 16)),
               ...rows.map((r) => Card(
                       child: ListTile(
                     title: Text(
                         '${r['day']}  •  ${(r['score'] as num).toStringAsFixed(0)}%',
                         style:
-                            PixelFonts.body(size: 23, color: PixelColors.gold)),
+                            PixelFonts.body(size: 18, color: PixelColors.gold)),
                     subtitle: Text(
                         '${r['completed']}/${r['scheduled']} completed • ${r['missed']} missed',
-                        style: PixelFonts.body(size: 19)),
+                        style: PixelFonts.body(size: 16)),
                   ))),
             ]);
           },
