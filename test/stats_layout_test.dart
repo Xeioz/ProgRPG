@@ -18,7 +18,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.runAsync(() async {
-        for (final font in ['PressStart2P', 'VT323']) {
+        for (final font in ['PressStart2P', 'VT323', 'Monocraft', 'AppSans']) {
           await (FontLoader(font)
                 ..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf')))
               .load();
@@ -89,6 +89,9 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();
       await capture('charts');
+      await tester.drag(find.byType(ListView), const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await capture('potions');
       expect(tester.takeException(), isNull);
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pumpAndSettle();

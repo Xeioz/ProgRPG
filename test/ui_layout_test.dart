@@ -117,6 +117,10 @@ void main() {
       const capture = bool.fromEnvironment('CAPTURE_UI');
       {
         await tester.runAsync(() async {
+          await (FontLoader('Monocraft')
+                ..addFont(
+                    rootBundle.load('assets/fonts/Monocraft-Regular.ttf')))
+              .load();
           final heading = FontLoader('PressStart2P')
             ..addFont(rootBundle.load('assets/fonts/PressStart2P-Regular.ttf'));
           await heading.load();
@@ -190,10 +194,12 @@ void main() {
           tester.view.viewInsets = const FakeViewPadding(bottom: 250);
           await tester.tap(find.byType(TextFormField).first);
           await tester.pumpAndSettle();
-          final submit = find.text(entry.key == 'task' ? 'Create quest' : 'Get started');
+          final submit =
+              find.text(entry.key == 'task' ? 'Create quest' : 'Get started');
           await tester.scrollUntilVisible(submit, 150,
               scrollable: find.byType(Scrollable).first);
-          expect(tester.takeException(), isNull, reason: '${entry.key} keyboard');
+          expect(tester.takeException(), isNull,
+              reason: '${entry.key} keyboard');
           tester.view.resetViewInsets();
           FocusManager.instance.primaryFocus?.unfocus();
           await tester.pumpAndSettle();

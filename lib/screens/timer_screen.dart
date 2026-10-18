@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/timer_session.dart';
@@ -179,7 +180,8 @@ class _TimerScreenState extends State<TimerScreen> {
         child: Scaffold(
           appBar: running
               ? null
-              : AppBar(title: Text('TIMER', style: PixelFonts.title(size: 12))),
+              : RpgAppBar.adaptive(context,
+                  title: Text('TIMER', style: PixelFonts.title(size: 12))),
           body: SafeArea(
               top: running,
               bottom: running,
@@ -206,7 +208,7 @@ class _TimerScreenState extends State<TimerScreen> {
               child: PixelCard(
                   goldBorder: true,
                   child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         Text(
                             last.state == 'completed'
@@ -221,7 +223,9 @@ class _TimerScreenState extends State<TimerScreen> {
                             style: PixelFonts.body(color: PixelColors.emerald)),
                       ]))),
         Wrap(
-            spacing: 8,
+            alignment: WrapAlignment.center,
+            runAlignment: WrapAlignment.center,
+            spacing: 12,
             runSpacing: 8,
             children: TimerMode.values
                 .map((mode) => ChoiceChip(
@@ -245,27 +249,35 @@ class _TimerScreenState extends State<TimerScreen> {
             style: PixelFonts.body()),
         const SizedBox(height: 18),
         PixelCard(
-            child: Column(children: [
-          TextField(
-              controller: _label,
-              maxLength: 60,
-              decoration:
-                  const InputDecoration(labelText: 'Activity (optional)')),
-          if (_mode != TimerMode.open) ...[
-            Wrap(
-                spacing: 8,
-                children: [15, 30, 60]
-                    .map((m) => TextButton(
-                        onPressed: () => setState(() => _minutes.text = '$m'),
-                        child: Text('$m min')))
-                    .toList()),
-            TextField(
-                controller: _minutes,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                    labelText: 'Duration in minutes (1–180)')),
-          ],
-        ])),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              TextField(
+                  controller: _label,
+                  maxLength: 60,
+                  decoration:
+                      const InputDecoration(labelText: 'Activity (optional)')),
+              if (_mode != TimerMode.open) ...[
+                const SizedBox(height: 20),
+                Wrap(
+                    alignment: WrapAlignment.center,
+                    runAlignment: WrapAlignment.center,
+                    spacing: 12,
+                    children: [15, 30, 60]
+                        .map((m) => TextButton(
+                            onPressed: () =>
+                                setState(() => _minutes.text = '$m'),
+                            child: Text('$m min')))
+                        .toList()),
+                const SizedBox(height: 24),
+                TextField(
+                    controller: _minutes,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                        labelText: 'Duration (minutes)',
+                        helperText: 'Choose 1–180 minutes')),
+              ],
+            ])),
         const SizedBox(height: 16),
         if (_mode == TimerMode.focus)
           SwitchListTile(

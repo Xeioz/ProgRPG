@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../models/avatar_reward.dart';
@@ -38,7 +39,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final game = context.watch<GamificationProvider>();
     final next = game.nextAvatar;
     return Scaffold(
-      appBar: AppBar(title: Text('REWARDS', style: PixelFonts.title(size: 12))),
+      appBar: RpgAppBar.adaptive(context,
+          title: Text('REWARDS', style: PixelFonts.title(size: 12))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

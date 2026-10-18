@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/task.dart';
@@ -45,7 +46,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Completion history')),
+        appBar: RpgAppBar.adaptive(context,
+            title: const Text('Completion history')),
         body: RefreshIndicator(
             onRefresh: () => _load(refresh: true),
             child: ListView.builder(

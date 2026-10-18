@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
@@ -34,7 +35,7 @@ class _DailyRecordScreenState extends State<DailyRecordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
+        appBar: RpgAppBar.adaptive(context,
             title: Text('DAILY RECORD', style: PixelFonts.title(size: 11))),
         body: FutureBuilder<List<Map<String, Object?>>>(
           future: _records,

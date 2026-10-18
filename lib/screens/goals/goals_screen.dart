@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../providers/goal_provider.dart';
 import '../../models/goal.dart';
@@ -144,7 +145,8 @@ class _GoalsScreenState extends State<GoalsScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
+      appBar: RpgAppBar.adaptive(
+        context,
         title:
             const Text('Goals', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,

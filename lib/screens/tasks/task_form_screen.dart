@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../models/task.dart';
 import '../../models/progression_policy.dart';
@@ -132,7 +133,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     return PopScope(
         canPop: !_saving,
         child: Scaffold(
-          appBar: AppBar(
+          appBar: RpgAppBar.adaptive(context,
               title: Text(widget.isEditing ? 'EDIT QUEST' : 'CREATE QUEST',
                   style: PixelFonts.title(size: 12)),
               automaticallyImplyLeading: !_saving,
@@ -161,7 +162,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     }
                                     _type = v;
                                   })),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 20),
                           Text(
                               switch (_type) {
                                 QuestType.daily =>
@@ -171,6 +172,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 QuestType.side =>
                                   'A personal goal or skill you complete once.'
                               },
+                              textAlign: TextAlign.center,
                               style: PixelFonts.body(size: 18)),
                           const SizedBox(height: 20),
                           PixelCard(
@@ -190,7 +192,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                         v == null || v.trim().isEmpty
                                             ? 'Enter a quest title.'
                                             : null),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 28),
                                 TextFormField(
                                     controller: _description,
                                     maxLength: 2000,
@@ -221,10 +223,14 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 ],
                               ])),
                           const SizedBox(height: 20),
-                          Text('Difficulty', style: PixelFonts.body(size: 19)),
+                          Text('Difficulty',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(size: 19)),
                           const SizedBox(height: 8),
                           Wrap(
-                              spacing: 8,
+                              alignment: WrapAlignment.center,
+                              runAlignment: WrapAlignment.center,
+                              spacing: 12,
                               runSpacing: 8,
                               children: TaskPriority.values
                                   .map((p) => ChoiceChip(
@@ -240,6 +246,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           const SizedBox(height: 8),
                           Text(
                               '+${ProgressionPolicy.questXp(_priority.name)} XP on completion',
+                              textAlign: TextAlign.center,
                               style: PixelFonts.body(
                                   size: 18, color: PixelColors.xpBlueBright)),
                           const SizedBox(height: 20),
@@ -249,17 +256,21 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     ? 'No deadline'
                                     : 'Due ${MaterialLocalizations.of(context).formatMediumDate(_due!)} at ${TimeOfDay.fromDateTime(_due!).format(context)}',
                                 style: PixelFonts.body(size: 18)),
-                            Wrap(spacing: 8, children: [
-                              TextButton.icon(
-                                  onPressed: _date,
-                                  icon: const Icon(Icons.calendar_today),
-                                  label: const Text('Set deadline')),
-                              if (_due != null)
-                                TextButton(
-                                    onPressed: () =>
-                                        setState(() => _due = null),
-                                    child: const Text('Remove deadline')),
-                            ]),
+                            Wrap(
+                                alignment: WrapAlignment.center,
+                                runAlignment: WrapAlignment.center,
+                                spacing: 12,
+                                children: [
+                                  TextButton.icon(
+                                      onPressed: _date,
+                                      icon: const Icon(Icons.calendar_today),
+                                      label: const Text('Set deadline')),
+                                  if (_due != null)
+                                    TextButton(
+                                        onPressed: () =>
+                                            setState(() => _due = null),
+                                        child: const Text('Remove deadline')),
+                                ]),
                           ],
                           if (_error != null)
                             Padding(

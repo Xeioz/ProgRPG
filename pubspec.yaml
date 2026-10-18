@@ -1,7 +1,7 @@
 name: progress_tracker
 description: "Pixel RPG Habit Tracker — Personal Goal and Task Management System"
 publish_to: 'none'
-version: 1.3.0+11
+version: 1.3.1+12
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -29,6 +29,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
+    - family: Monocraft
+      fonts:
+        - asset: assets/fonts/Monocraft-Regular.ttf
     - family: AppSans
       fonts:
         - asset: assets/fonts/AppSans-Regular.ttf
@@ -39,6 +42,7 @@ flutter:
       fonts:
         - asset: assets/fonts/VT323-Regular.ttf
   assets:
+    - assets/fonts/Monocraft-OFL.txt
     - assets/fonts/Roboto-OFL.txt
     - assets/avatars/
     - assets/fonts/VT323-OFL.txt

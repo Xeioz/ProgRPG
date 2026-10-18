@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/database_service.dart';
@@ -99,7 +100,7 @@ class _BackupScreenState extends State<BackupScreen> {
   Widget build(BuildContext context) => PopScope(
         canPop: !_busy,
         child: Scaffold(
-          appBar: AppBar(
+          appBar: RpgAppBar.adaptive(context,
               title: const Text('Backup & restore'),
               automaticallyImplyLeading: !_busy),
           body: SingleChildScrollView(

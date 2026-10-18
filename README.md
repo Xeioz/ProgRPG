@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [UI_AUDIO_POLISH.md](UI_AUDIO_POLISH.md) for the latest layout, fonts, potion charts, opening animation and bundled audio.
+
 See [PROGRPG_THEME_TIMER_UPDATE.md](PROGRPG_THEME_TIMER_UPDATE.md) for the current app-wide RPG theme and interruption-sensitive Focus rules.
 
 See [DASHBOARD_REDESIGN.md](DASHBOARD_REDESIGN.md) for the RPG dashboard preview.

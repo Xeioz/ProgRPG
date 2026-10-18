@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../widgets/pixel/potion_tube.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/progress_stats.dart';
@@ -148,8 +149,11 @@ class _TimerStatsViewState extends State<TimerStatsView>
                   'Recorded time, separate from daily habit completion. Pull down to refresh.',
                   style:
                       PixelFonts.body(size: 16, color: PixelColors.textMuted)),
+              const SizedBox(height: 16),
               Wrap(
-                  spacing: 8,
+                  alignment: WrapAlignment.center,
+                  runAlignment: WrapAlignment.center,
+                  spacing: 12,
                   children: StatsPeriod.values
                       .map((p) => ChoiceChip(
                           label: Text(p.name.toUpperCase(),
@@ -224,13 +228,15 @@ class _TimerStatsViewState extends State<TimerStatsView>
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Text('DAILY TIME',
-                        style: PixelFonts.label(
-                            size: 14, color: PixelColors.gold)),
+                    Center(
+                        child: Text('DAILY TIME',
+                            style: PixelFonts.label(
+                                size: 14, color: PixelColors.gold))),
                     const SizedBox(height: 12),
                     Wrap(
+                        alignment: WrapAlignment.center,
+                        runSpacing: 12,
                         spacing: 12,
-                        runSpacing: 8,
                         children: _colors.entries
                             .map((e) =>
                                 Row(mainAxisSize: MainAxisSize.min, children: [
@@ -261,24 +267,14 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                       child: SizedBox(
                                           width: 56,
                                           child: Column(children: [
-                                            SizedBox(
-                                                height: 120,
-                                                child: Column(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment.end,
-                                                    children: [
-                                                      for (var i = 0;
-                                                          i < values.length;
-                                                          i++)
-                                                        Container(
-                                                            width: 24,
-                                                            height: values[i] /
-                                                                maxTime *
-                                                                120,
-                                                            color: _colors
-                                                                .values
-                                                                .elementAt(i))
-                                                    ])),
+                                            PotionTube(
+                                                height: 140,
+                                                selected: _selected == d,
+                                                fractions: values
+                                                    .map((v) => v / maxTime)
+                                                    .toList(),
+                                                colors:
+                                                    _colors.values.toList()),
                                             const SizedBox(height: 8),
                                             Text('${d.day}',
                                                 style: PixelFonts.body(

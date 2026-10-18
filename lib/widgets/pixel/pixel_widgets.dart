@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
+import '../../services/app_sounds.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL CARD — chunky double-bevel RPG frame
@@ -128,7 +129,12 @@ class PixelButton extends StatelessWidget {
         ? PixelColors.textBright
         : textColor ?? PixelColors.textBright;
     return ElevatedButton(
-      onPressed: isLoading ? null : onPressed,
+      onPressed: isLoading || onPressed == null
+          ? null
+          : () {
+              AppSounds.click();
+              onPressed!();
+            },
       style: ElevatedButton.styleFrom(
           backgroundColor: PixelColors.bgCardDark,
           foregroundColor: foreground,

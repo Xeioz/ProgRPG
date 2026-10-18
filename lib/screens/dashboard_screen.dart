@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/app_sounds.dart';
 
 import 'package:flutter/material.dart';
 
@@ -275,7 +276,10 @@ class PixelNavBar extends StatelessWidget {
                               key: ValueKey(
                                   'nav-${_items[i].label.toLowerCase()}'),
                               borderRadius: BorderRadius.circular(14),
-                              onTap: () => onTap(i),
+                              onTap: () {
+                                AppSounds.click();
+                                onTap(i);
+                              },
                               child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 2, vertical: 4),

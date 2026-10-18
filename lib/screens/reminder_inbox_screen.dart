@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
@@ -51,8 +52,8 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar:
-            AppBar(title: Text('REMINDERS', style: PixelFonts.title(size: 11))),
+        appBar: RpgAppBar.adaptive(context,
+            title: Text('REMINDERS', style: PixelFonts.title(size: 11))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
@@ -237,7 +238,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
 
     if (goal == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.goalTitle)),
+        appBar: RpgAppBar.adaptive(context, title: Text(widget.goalTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -252,7 +253,8 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
+      appBar: RpgAppBar.adaptive(
+        context,
         title: Text(goal.title,
             style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: Colors.white,

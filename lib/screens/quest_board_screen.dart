@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import '../providers/task_provider.dart';
 import '../models/task.dart';
@@ -39,7 +40,7 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
     final provider = context.watch<TaskProvider>();
     final tasks = provider.tasks.where((t) => t.questType == _type).toList();
     return Scaffold(
-        appBar: AppBar(
+        appBar: RpgAppBar.adaptive(context,
             title: Text('QUEST BOARD', style: PixelFonts.title(size: 12))),
         body: Column(children: [
           Padding(

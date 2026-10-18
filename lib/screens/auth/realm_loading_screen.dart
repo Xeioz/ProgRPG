@@ -1,3 +1,4 @@
+import '../../widgets/pixel/realm_intro.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/dashboard_provider.dart';
@@ -34,31 +35,35 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-      body: SafeArea(
-          child: Center(
-              child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('ProgRPG',
-                            style: PixelFonts.title(color: PixelColors.gold),
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 24),
-                        if (_busy) const CircularProgressIndicator(),
-                        const SizedBox(height: 20),
-                        Semantics(
-                            liveRegion: true,
-                            child: Text(
-                                _busy
-                                    ? 'Opening your quests…'
-                                    : 'Could not load your quests. Your saved progress has not been changed.',
-                                textAlign: TextAlign.center,
-                                style: PixelFonts.body())),
-                        if (!_busy) ...[
-                          const SizedBox(height: 20),
-                          PixelButton(label: 'Retry', onPressed: _load),
-                        ],
-                      ]))))));
+  Widget build(BuildContext context) => _busy
+      ? const RealmIntro(status: 'Opening your quests…')
+      : Scaffold(
+          body: SafeArea(
+              child: Center(
+                  child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text('ProgRPG',
+                                style:
+                                    PixelFonts.title(color: PixelColors.gold),
+                                textAlign: TextAlign.center),
+                            const SizedBox(height: 24),
+                            if (_busy) const CircularProgressIndicator(),
+                            const SizedBox(height: 20),
+                            Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                    _busy
+                                        ? 'Opening your quests…'
+                                        : 'Could not load your quests. Your saved progress has not been changed.',
+                                    textAlign: TextAlign.center,
+                                    style: PixelFonts.body())),
+                            if (!_busy) ...[
+                              const SizedBox(height: 20),
+                              PixelButton(label: 'Retry', onPressed: _load),
+                            ],
+                          ]))))));
 }

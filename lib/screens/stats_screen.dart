@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../widgets/pixel/potion_tube.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/progress_stats.dart';
@@ -112,7 +114,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final data = _data;
     return Scaffold(
-      appBar: AppBar(
+      appBar: RpgAppBar.adaptive(context,
           title: Text('PLAYER STATS', style: PixelFonts.title(size: 12)),
           actions: [
             IconButton(
@@ -132,19 +134,23 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Wrap(spacing: 8, children: [
-                  ChoiceChip(
-                      label: const Text('Quest Progress'),
-                      selected: !_timeView,
-                      onSelected: (_) {
-                        setState(() => _timeView = false);
-                        _load();
-                      }),
-                  ChoiceChip(
-                      label: const Text('Time & Focus'),
-                      selected: _timeView,
-                      onSelected: (_) => setState(() => _timeView = true)),
-                ])),
+                child: Wrap(
+                    alignment: WrapAlignment.center,
+                    runAlignment: WrapAlignment.center,
+                    spacing: 12,
+                    children: [
+                      ChoiceChip(
+                          label: const Text('Quest Progress'),
+                          selected: !_timeView,
+                          onSelected: (_) {
+                            setState(() => _timeView = false);
+                            _load();
+                          }),
+                      ChoiceChip(
+                          label: const Text('Time & Focus'),
+                          selected: _timeView,
+                          onSelected: (_) => setState(() => _timeView = true)),
+                    ])),
             Expanded(
                 child: _timeView
                     ? TimerStatsView(active: widget.active)
@@ -188,7 +194,9 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 style: PixelFonts.label(size: 14, color: PixelColors.gold)),
             const SizedBox(height: 12),
             Wrap(
-                spacing: 8,
+                alignment: WrapAlignment.center,
+                runAlignment: WrapAlignment.center,
+                spacing: 12,
                 children: StatsPeriod.values
                     .map((p) => ChoiceChip(
                           label: Text(
@@ -324,12 +332,12 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   Text('HABIT COMPLETION TREND (%)',
                       style:
                           PixelFonts.label(size: 14, color: PixelColors.gold)),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
                   Text(
-                      'Tap a bar for its daily result.${_period == StatsPeriod.month ? ' Swipe for more dates.' : ''}',
+                      'Tap a tube for its daily result.${_period == StatsPeriod.month ? ' Swipe for more dates.' : ''}',
                       style: PixelFonts.body(
                           size: 16, color: PixelColors.textMuted)),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 24),
                   SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -452,24 +460,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 Text(score == null ? '—' : '${score.round()}',
                     style: PixelFonts.body(size: 16)),
                 const SizedBox(height: 5),
-                Container(
-                    width: 26,
-                    height: 100,
-                    alignment: Alignment.bottomCenter,
-                    decoration: BoxDecoration(
-                        color: PixelColors.bgCanvas,
-                        border: Border.all(
-                            color: chosen
-                                ? PixelColors.gold
-                                : PixelColors.bevelDark,
-                            width: chosen ? 2 : 1)),
-                    child: Container(
-                        width: 22,
-                        height:
-                            score == null ? 0 : (score / 100 * 96).clamp(2, 96),
-                        color: score == 0
-                            ? PixelColors.fire
-                            : PixelColors.xpBlueBright)),
+                PotionTube(height: 124, selected: chosen, fractions: [
+                  score == null ? 0 : score / 100
+                ], colors: [
+                  score == 0 ? PixelColors.fire : PixelColors.xpBlueBright
+                ]),
                 const SizedBox(height: 5),
                 Text('${d.day.day}',
                     style: PixelFonts.body(

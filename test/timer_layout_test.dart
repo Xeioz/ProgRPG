@@ -17,7 +17,7 @@ import 'package:progress_tracker/theme/pixel_theme.dart';
 
 Future<void> fonts(WidgetTester tester) async {
   await tester.runAsync(() async {
-    for (final font in ['PressStart2P', 'VT323', 'AppSans']) {
+    for (final font in ['PressStart2P', 'VT323', 'AppSans', 'Monocraft']) {
       await (FontLoader(font)
             ..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf')))
           .load();
@@ -93,6 +93,9 @@ void main() {
       await capture(tester, key, 'setup', width);
       await tester.scrollUntilVisible(find.text('START FOCUS'), 200,
           scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('START FOCUS'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('START FOCUS'));
       for (var i = 0; i < 50 && timer.session == null; i++) {
         await tester.runAsync(

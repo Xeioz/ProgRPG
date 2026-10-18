@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'widgets/pixel/realm_intro.dart';
 import 'dart:io';
+import 'services/app_sounds.dart';
 import 'services/app_session.dart';
 import 'services/diagnostics.dart';
 import 'services/device_files.dart';
@@ -38,6 +41,7 @@ void main() async {
     }
   }
 
+  await AppSounds.initialize();
   runApp(const PixelRPGApp());
 }
 
@@ -98,9 +102,20 @@ class _AppRoot extends StatefulWidget {
 }
 
 class _AppRootState extends State<_AppRoot> {
+  bool _introDone = false;
+  Timer? _introTimer;
+  @override
+  void dispose() {
+    _introTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _introTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _introDone = true);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthProvider>().tryAutoLogin();
     });
@@ -111,8 +126,8 @@ class _AppRootState extends State<_AppRoot> {
     final auth = context.watch<AuthProvider>();
 
     // Show retro splash while initializing
-    if (auth.isInitializing) {
-      return _PixelSplash();
+    if (auth.isInitializing || (!_introDone && auth.errorMessage == null)) {
+      return const RealmIntro();
     }
 
     // Existing local profiles enter the realm with their saved progress.
@@ -154,42 +169,5 @@ class _AppRootState extends State<_AppRoot> {
       );
     }
     return const ProfileSetupScreen();
-  }
-}
-
-// ── Pixel-styled initial splash screen (very brief, just while DB wakes up) ──
-class _PixelSplash extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PixelColors.bgCanvas,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text('⚔', style: TextStyle(fontSize: 56)),
-            const SizedBox(height: 16),
-            Text(
-              'ProgRPG',
-              style: PixelFonts.title(size: 16, color: PixelColors.gold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'HABIT REALM',
-              style: PixelFonts.label(size: 14, color: PixelColors.bevelLight),
-            ),
-            const SizedBox(height: 40),
-            const SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: PixelColors.gold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

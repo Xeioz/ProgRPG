@@ -70,8 +70,8 @@ class PixelFonts {
   static TextStyle title(
           {double size = 16, Color color = PixelColors.textBright}) =>
       TextStyle(
-          fontFamily: 'PressStart2P',
-          fontSize: size,
+          fontFamily: 'Monocraft',
+          fontSize: size < 16 ? 16 : size,
           color: color,
           height: 1.4);
 
@@ -98,10 +98,7 @@ class PixelFonts {
   static TextStyle stat(
           {double size = 22, Color color = PixelColors.textBright}) =>
       TextStyle(
-          fontFamily: 'PressStart2P',
-          fontSize: size,
-          color: color,
-          height: 1.2);
+          fontFamily: 'Monocraft', fontSize: size, color: color, height: 1.2);
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -207,7 +204,7 @@ class PixelTheme {
           foregroundColor: PixelColors.textBright,
           elevation: 0,
           titleTextStyle: TextStyle(
-            fontFamily: 'PressStart2P',
+            fontFamily: 'Monocraft',
             color: PixelColors.textGold,
             fontSize: 13,
             letterSpacing: 1,
@@ -238,6 +235,9 @@ class PixelTheme {
           }),
         ),
         inputDecorationTheme: InputDecorationTheme(
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           filled: true,
           fillColor: PixelColors.bgCanvas,
           labelStyle: const TextStyle(

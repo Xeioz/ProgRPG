@@ -102,8 +102,9 @@ class NotificationService {
       tz.TZDateTime.from(instant.toUtc(), tz.UTC),
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'task_reminders_channel',
-          'Task reminders',
+          'progrpg_reminders_chime_v1',
+          'ProgRPG quest reminders',
+          sound: RawResourceAndroidNotificationSound('reminder_chime'),
           channelDescription: 'Reminders for your task deadlines',
           importance: Importance.high,
           priority: Priority.high,
@@ -154,8 +155,10 @@ class NotificationService {
         'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
         const NotificationDetails(
             android: AndroidNotificationDetails(
-                'task_reminders_channel', 'Task reminders',
-                importance: Importance.high, priority: Priority.high),
+                'progrpg_reminders_chime_v1', 'ProgRPG quest reminders',
+                sound: RawResourceAndroidNotificationSound('reminder_chime'),
+                importance: Importance.high,
+                priority: Priority.high),
             iOS: DarwinNotificationDetails()));
   }
 
@@ -303,10 +306,13 @@ class NotificationService {
 
   NotificationDetails _timerAlert(bool sound) => NotificationDetails(
       android: AndroidNotificationDetails(
-          sound ? 'timer_alerts_sound' : 'timer_alerts_silent',
+          sound ? 'progrpg_timer_chime_v1' : 'timer_alerts_silent',
           sound ? 'Timer alarms' : 'Silent timer alarms',
           importance: Importance.high,
           priority: Priority.high,
+          sound: sound
+              ? const RawResourceAndroidNotificationSound('timer_chime')
+              : null,
           playSound: sound,
           enableVibration: sound),
       iOS: DarwinNotificationDetails(presentSound: sound));

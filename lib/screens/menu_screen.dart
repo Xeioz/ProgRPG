@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../services/app_sounds.dart';
+import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
@@ -33,7 +35,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
     return Scaffold(
       backgroundColor: PixelColors.bgCanvas,
-      appBar: AppBar(title: const Text('MENU')),
+      appBar: RpgAppBar.adaptive(context, title: const Text('MENU')),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -132,6 +134,48 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                   ),
 
+                  const SizedBox(height: 24),
+                  _sectionLabel('APP AUDIO'),
+                  const SizedBox(height: 12),
+                  PixelCard(
+                      child: Column(children: [
+                    ValueListenableBuilder<bool>(
+                        valueListenable: AppSounds.clicks,
+                        builder: (context, enabled, _) => SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Button click sounds'),
+                            subtitle: const Text(
+                                'Optional soft clicks for primary actions, navigation and quest categories.'),
+                            value: enabled,
+                            onChanged: (value) async {
+                              try {
+                                await AppSounds.setClicks(value);
+                              } catch (_) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content: Text(
+                                              'Could not save sound preference. Try again.')));
+                                }
+                              }
+                            })),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                        onPressed: () async {
+                          final played = await AppSounds.previewReminder();
+                          if (!played && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        'Sound is not ready. Please try again.')));
+                          }
+                        },
+                        icon: const Icon(Icons.volume_up_outlined),
+                        label: const Text('Preview reminder chime')),
+                    const SizedBox(height: 12),
+                    const Text(
+                        'ProgRPG includes its own reminder and timer chimes. Phone volume, silent mode and notification-channel settings still apply.'),
+                  ])),
                   const SizedBox(height: 28),
 
                   Center(

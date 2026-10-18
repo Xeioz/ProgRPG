@@ -5,18 +5,38 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.SoundPool
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    private var sounds: SoundPool? = null
+    private var clickId = 0
+    private var chimeId = 0
+    private val loadedSounds = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
     private var pending: MethodChannel.Result? = null
     private var exportData: String? = null
     private val io = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        sounds = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
+            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build().also { pool ->
+            pool.setOnLoadCompleteListener { _, sample, status -> if (status == 0) loadedSounds.add(sample) }
+            clickId = pool.load(this, R.raw.ui_click, 1)
+            chimeId = pool.load(this, R.raw.reminder_chime, 1)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "playClick", "playChime" -> {
+                        val sample = if (call.method == "playClick") clickId else chimeId
+                        val volume = if (call.method == "playClick") 0.35f else 0.7f
+                        val ready = loadedSounds.contains(sample)
+                        if (ready) sounds?.play(sample, volume, volume, 1, 0, 1f)
+                        result.success(ready)
+                    }
                     "version" -> {
                         val info = packageManager.getPackageInfo(packageName, 0)
                         result.success("${info.versionName} (${info.longVersionCodeCompat()})")
@@ -95,6 +115,13 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        sounds?.release()
+        sounds = null
+        loadedSounds.clear()
+        super.onDestroy()
     }
 
     private fun android.content.pm.PackageInfo.longVersionCodeCompat(): Long =

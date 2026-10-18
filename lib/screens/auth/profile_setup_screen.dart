@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -36,7 +37,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Widget build(BuildContext context) {
     final profile = context.watch<AuthProvider>();
     return Scaffold(
-      appBar: widget.editing ? AppBar(title: const Text('Edit name')) : null,
+      appBar: widget.editing
+          ? RpgAppBar.adaptive(context, title: const Text('Edit name'))
+          : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

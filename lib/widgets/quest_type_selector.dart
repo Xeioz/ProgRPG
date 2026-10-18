@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/task.dart';
 import '../theme/pixel_theme.dart';
+import '../services/app_sounds.dart';
 import 'pixel/rpg_frame.dart';
 
 class QuestTypeSelector extends StatelessWidget {
@@ -42,7 +43,10 @@ class QuestTypeSelector extends StatelessWidget {
                       ),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(10),
-                        onTap: () => onChanged(type),
+                        onTap: () {
+                          AppSounds.click();
+                          onChanged(type);
+                        },
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 6,
