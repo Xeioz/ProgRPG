@@ -288,4 +288,13 @@ void main() {
     timer.dispose();
     game.dispose();
   });
+  test('weekly quantity targets use canonical two-decimal totals', () async {
+    final task = await create(unit: 'liters', target: 10);
+    await db.saveWeeklyTarget(now, 'quantity', 0.8, taskId: task.id);
+    await db.saveProgress(
+        taskId: task.id, amount: 0.1, date: now, requestKey: 'fraction-a');
+    await db.saveProgress(
+        taskId: task.id, amount: 0.7, date: now, requestKey: 'fraction-b');
+    expect((await db.weeklyProgress(now)).targets.single['actual'], 0.8);
+  });
 }

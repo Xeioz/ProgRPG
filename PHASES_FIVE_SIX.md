@@ -64,7 +64,7 @@ The APK retains `com.example.progress_tracker` and the preserved signing certifi
 
 ## Validation and phone acceptance
 
-Validation: all **143 automated tests passed**. Static analysis is checked before packaging, and the release APK uses the preserved signing identity.
+Validation: **144 distinct automated tests passed** across the full regression suite and a focused rounding check. Static analysis is checked before packaging, and the release APK uses the preserved signing identity.
 
 Automated coverage exercises linked time conversion, midnight splits, break exclusion, duplicate end calls, deleted/incompatible quests, reversible completion XP, route visibility, target revisions, read-only past plans, copying, review edits, cosmetic badges, schema 8 upgrade/import, backup round trips and small/enlarged-text/landscape UI flows. Rendered planning, reflection and timer previews are inspected before delivery.
 

@@ -47,7 +47,8 @@ Future<double> _targetActual(DatabaseExecutor txn, int user,
   final result = await txn.rawQuery(
       'SELECT COALESCE(SUM(amount),0) AS total FROM progress_entries WHERE user_id = ? AND task_id = ? AND day >= ? AND day < ?',
       [user, target['task_id'], target['week_start'], end]);
-  return (result.single['total'] as num).toDouble();
+  return ((result.single['total'] as num).toDouble() * 100).roundToDouble() /
+      100;
 }
 
 extension WeeklyProgressStorage on DatabaseService {
