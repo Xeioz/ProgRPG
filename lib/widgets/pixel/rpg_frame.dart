@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
+import 'rpg_border.dart';
+export 'rpg_border.dart';
 
 /// Resolution-independent stepped frames: artwork stays crisp at every density.
 class RpgFrame extends StatelessWidget {
@@ -24,32 +26,9 @@ class RpgFrame extends StatelessWidget {
               child: Padding(padding: padding, child: child))));
 }
 
-Path _step(Rect r, double cut) => Path()
-  ..moveTo(r.left + cut, r.top)
-  ..lineTo(r.right - cut, r.top)
-  ..lineTo(r.right - cut, r.top + cut / 2)
-  ..lineTo(r.right - cut / 2, r.top + cut / 2)
-  ..lineTo(r.right - cut / 2, r.top + cut)
-  ..lineTo(r.right, r.top + cut)
-  ..lineTo(r.right, r.bottom - cut)
-  ..lineTo(r.right - cut / 2, r.bottom - cut)
-  ..lineTo(r.right - cut / 2, r.bottom - cut / 2)
-  ..lineTo(r.right - cut, r.bottom - cut / 2)
-  ..lineTo(r.right - cut, r.bottom)
-  ..lineTo(r.left + cut, r.bottom)
-  ..lineTo(r.left + cut, r.bottom - cut / 2)
-  ..lineTo(r.left + cut / 2, r.bottom - cut / 2)
-  ..lineTo(r.left + cut / 2, r.bottom - cut)
-  ..lineTo(r.left, r.bottom - cut)
-  ..lineTo(r.left, r.top + cut)
-  ..lineTo(r.left + cut / 2, r.top + cut)
-  ..lineTo(r.left + cut / 2, r.top + cut / 2)
-  ..lineTo(r.left + cut, r.top + cut / 2)
-  ..close();
-
 class _FrameClipper extends CustomClipper<Path> {
   @override
-  Path getClip(Size size) => _step(Offset.zero & size, 10);
+  Path getClip(Size size) => rpgOutlinePath(Offset.zero & size, 10);
   @override
   bool shouldReclip(_FrameClipper old) => false;
 }
@@ -72,7 +51,7 @@ class _FramePainter extends CustomPainter {
       (10.0, const Color(0xff100f1b), 2.0),
     ]) {
       canvas.drawPath(
-          _step(rect.deflate(layer.$1), 8),
+          rpgOutlinePath(rect.deflate(layer.$1), 8),
           paint
             ..color = layer.$2
             ..strokeWidth = layer.$3);

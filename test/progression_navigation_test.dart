@@ -125,10 +125,14 @@ void main() {
       expect(find.text('SHOP'), findsNothing);
       // Only today's daily quests contribute to the daily completion display.
       expect(find.text('0/1'), findsNWidgets(2));
+      final brand = find.byKey(const ValueKey('app-brand'));
+      final brandY = tester.getCenter(brand).dy;
+      expect(tester.getCenter(brand).dx, closeTo(width / 2, 1));
       await capture(tester, key, 'progression-home', width);
       await tester.scrollUntilVisible(find.text('DAILY QUESTS'), 150,
           scrollable: scrollIn(QuestsHomeScreen));
       await tester.pumpAndSettle();
+      expect(tester.getCenter(brand).dy, closeTo(brandY, 1));
       expect(tester.getCenter(find.text('DAILY QUESTS')).dx,
           closeTo(width / 2, 1));
       expect(tester.getCenter(find.byKey(const ValueKey('nav-create'))).dx,
@@ -148,6 +152,27 @@ void main() {
           target: const Duration(minutes: 30), strict: true));
       await drain();
       final focusId = timer.session!.id;
+      expect(find.byType(PixelNavBar), findsNothing);
+      // Rotation changes presentation, not session state or identity.
+      tester.view.physicalSize = Size(config.height, width);
+      await tester.pumpAndSettle();
+      expect(timer.session!.state, 'running');
+      expect(timer.session!.id, focusId);
+      expect(find.byType(PixelNavBar), findsNothing);
+      expect(tester.takeException(), isNull);
+      if (width == 390) {
+        await capture(tester, key, 'timer-fullscreen-landscape', width);
+      }
+      tester.view.physicalSize = Size(width, config.height);
+      await tester.pumpAndSettle();
+      if (find.text('PAUSE').hitTestable().evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.text('PAUSE'), 150,
+            scrollable: scrollIn(TimerScreen));
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PAUSE'));
+      await drain();
+      expect(find.byType(PixelNavBar), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-stats')));
       await drain();
       expect(timer.session!.state, 'paused');
@@ -196,10 +221,16 @@ void main() {
       });
       await drain();
       final busyId = timer.session!.id;
+      expect(find.byType(PixelNavBar), findsNothing);
+      await tester.tap(find.text('TAKE A BREAK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('5-minute break'));
+      await drain();
+      expect(find.byType(PixelNavBar), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-create')));
       await drain();
       expect(find.text('CREATE QUEST'), findsOneWidget);
-      expect(timer.session!.state, 'running');
+      expect(timer.session!.state, 'break');
       expect(timer.session!.id, busyId);
       await tester.pageBack();
       await drain();

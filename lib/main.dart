@@ -79,7 +79,7 @@ class PixelRPGApp extends StatelessWidget {
           ),
         ],
         child: MaterialApp(
-          title: 'Pixel RPG — Habit Tracker',
+          title: 'ProgRPG',
           debugShowCheckedModeBanner: false,
           theme: PixelTheme.theme,
           home: const _AppRoot(),
@@ -170,7 +170,7 @@ class _PixelSplash extends StatelessWidget {
             const Text('⚔', style: TextStyle(fontSize: 56)),
             const SizedBox(height: 16),
             Text(
-              'PIXEL RPG',
+              'ProgRPG',
               style: PixelFonts.title(size: 16, color: PixelColors.gold),
             ),
             const SizedBox(height: 8),

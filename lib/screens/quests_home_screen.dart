@@ -162,6 +162,13 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xff181825),
+      appBar: PreferredSize(
+          preferredSize: Size.fromHeight(_topBarHeight(context)),
+          child: SafeArea(
+              bottom: false,
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                  child: _buildTopBar(context, auth, gam)))),
       body: SafeArea(
         bottom: false,
         child: dashboard.isLoading
@@ -177,7 +184,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     // ── Top status bar ────────────────────────────────────
-                    SliverToBoxAdapter(child: _buildTopBar(context, auth, gam)),
+
                     // ── Player Header Card ─────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
@@ -232,66 +239,69 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   }
 
   // ── Top Status Bar ─────────────────────────────────────────────────────────
+  double _topBarHeight(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 360 ||
+              MediaQuery.textScalerOf(context).scale(11) > 15
+          ? 116
+          : 72;
+
   Widget _buildTopBar(
-    BuildContext context,
-    AuthProvider auth,
-    GamificationProvider gam,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      color: PixelColors.bgCardDark,
-      child: Row(
-        children: [
-          Expanded(
-              child: Text(
-            'PIXEL RPG',
-            style: PixelFonts.label(size: 14, color: PixelColors.bevelLight),
-          )),
-          IconButton(
-            tooltip: 'Reminders',
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ReminderInboxScreen()),
-              );
-              if (context.mounted) {
-                context.read<DashboardProvider>().fetchDashboard(quietly: true);
-              }
-            },
-            icon: Badge(
+      BuildContext context, AuthProvider auth, GamificationProvider gam) {
+    final actions = [
+      IconButton(
+          tooltip: 'Reminders',
+          onPressed: () async {
+            await Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ReminderInboxScreen()));
+            if (context.mounted) {
+              context.read<DashboardProvider>().fetchDashboard(quietly: true);
+            }
+          },
+          icon: Badge(
               isLabelVisible:
                   context.watch<DashboardProvider>().unreadReminders > 0,
-              label: Text(
-                '${context.watch<DashboardProvider>().unreadReminders}',
-              ),
-              child: const Icon(
-                Icons.notifications_outlined,
-                color: PixelColors.gold,
-                size: 20,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Avatar rewards',
-            onPressed: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const RewardsScreen())),
-            icon: const Icon(
-              Icons.card_giftcard,
-              color: PixelColors.gold,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          IconButton(
-              tooltip: 'Edit profile',
-              onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const ProfileSetupScreen(editing: true))),
-              icon: const Icon(Icons.person_outline,
-                  color: PixelColors.textBright)),
-        ],
-      ),
-    );
+              label:
+                  Text('${context.watch<DashboardProvider>().unreadReminders}'),
+              child: const Icon(Icons.notifications_outlined,
+                  color: PixelColors.gold))),
+      IconButton(
+          tooltip: 'Avatar rewards',
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const RewardsScreen())),
+          icon: const RpgIcon('crystal', size: 26)),
+      IconButton(
+          tooltip: 'Edit profile',
+          onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => const ProfileSetupScreen(editing: true))),
+          icon:
+              const Icon(Icons.person_outline, color: PixelColors.textBright)),
+    ];
+    final brand = Text('ProgRPG',
+        key: const ValueKey('app-brand'),
+        textAlign: TextAlign.center,
+        style: PixelFonts.title(size: 11, color: const Color(0xffe8c895)));
+    return RpgFrame(
+        trim: const Color(0xffc99d63),
+        background: PixelColors.navBg,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: _topBarHeight(context) > 72
+            ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                brand,
+                Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: actions)
+              ])
+            : Stack(alignment: Alignment.center, children: [
+                Row(children: [
+                  actions[0],
+                  const Spacer(),
+                  actions[1],
+                  actions[2]
+                ]),
+                IgnorePointer(child: brand),
+              ]));
   }
 
   // ── Player Header Card ─────────────────────────────────────────────────────

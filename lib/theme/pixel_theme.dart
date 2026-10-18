@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/pixel/rpg_border.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL RPG COLOR PALETTE
@@ -7,8 +8,8 @@ class PixelColors {
   PixelColors._();
 
   // Backgrounds
-  static const Color bgCanvas = Color(0xFF1a1c2c); // Deep midnight canvas
-  static const Color bgCard = Color(0xFF252844); // Elevated card bg
+  static const Color bgCanvas = Color(0xFF181825); // Deep midnight canvas
+  static const Color bgCard = Color(0xFF242037); // Elevated card bg
   static const Color bgCardDark = Color(0xFF1e2138); // Deeper card variant
 
   // Bevel / Frame
@@ -199,7 +200,10 @@ class PixelTheme {
               displayColor: PixelColors.textBright,
             ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: PixelColors.bgCardDark,
+          backgroundColor: PixelColors.navBg,
+          shape: RpgBorder(),
+          centerTitle: true,
+          toolbarHeight: 76,
           foregroundColor: PixelColors.textBright,
           elevation: 0,
           titleTextStyle: TextStyle(
@@ -260,19 +264,22 @@ class PixelTheme {
                 const BorderSide(color: PixelColors.bevelGold, width: 2),
           ),
         ),
-        cardTheme: CardThemeData(
+        cardTheme: const CardThemeData(
           color: PixelColors.bgCard,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side:
-                  const BorderSide(color: PixelColors.bevelLight, width: 1.5)),
-        ),
-        dialogTheme: DialogThemeData(
-          backgroundColor: PixelColors.bgCardDark,
           shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              RpgBorder(side: BorderSide(color: Color(0xffcbc7b4), width: 2)),
         ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: PixelColors.bgCardDark,
+          shape: RpgBorder(),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: PixelColors.bgCardDark,
+            shape: RpgBorder(),
+            clipBehavior: Clip.antiAlias),
+        popupMenuTheme: const PopupMenuThemeData(
+            color: PixelColors.bgCardDark, shape: RpgBorder()),
         materialTapTargetSize: MaterialTapTargetSize.padded,
         chipTheme: ChipThemeData(
           backgroundColor: PixelColors.bgCardDark,
@@ -281,29 +288,38 @@ class PixelTheme {
           labelStyle: PixelFonts.label(),
           secondaryLabelStyle: PixelFonts.label(color: PixelColors.bgCanvas),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: PixelColors.bevelLight)),
+          shape: const RpgBorder(side: BorderSide(color: Color(0xffcbc7b4))),
         ),
         filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          foregroundColor: PixelColors.bgCanvas,
+          backgroundColor: PixelColors.bgCardDark,
+          foregroundColor: PixelColors.gold,
           textStyle: PixelFonts.label(size: 16),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const RpgBorder(),
         )),
         outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
           textStyle: PixelFonts.label(size: 16),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: const RpgBorder(),
         )),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+                backgroundColor: PixelColors.bgCardDark,
+                foregroundColor: PixelColors.gold,
+                minimumSize: const Size(48, 48),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                shape: const RpgBorder(),
+                textStyle: PixelFonts.label(size: 16))),
         textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
+          shape: const RpgBorder(
+              side: BorderSide(color: PixelColors.bevelLight, width: 1)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           minimumSize: const Size(48, 48),
           textStyle: PixelFonts.label(size: 16),
         )),

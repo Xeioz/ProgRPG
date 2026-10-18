@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [PROGRPG_THEME_TIMER_UPDATE.md](PROGRPG_THEME_TIMER_UPDATE.md) for the current app-wide RPG theme and interruption-sensitive Focus rules.
+
 See [DASHBOARD_REDESIGN.md](DASHBOARD_REDESIGN.md) for the RPG dashboard preview.
 
 ## Current features
@@ -14,7 +16,7 @@ See [DASHBOARD_REDESIGN.md](DASHBOARD_REDESIGN.md) for the RPG dashboard preview
 - Android backup export and validated restore, with a pre-restore recovery copy.
 - Copyable startup diagnostics and a release build that checks the existing signing identity.
 - A shared quest editor, direct editing from quest details and a compact home summary.
-- Normal Focus that continues through screen lock, optional Strict Focus and timer checkpoints instead of per-second database writes.
+- Focus that pauses on interruption by default, explicit background continuation, immersive running layouts and timer checkpoints instead of per-second database writes.
 - Early level titles, balanced new Focus rewards and date-bounded statistics/history paging.
 
 Focus, Busy, Open, and Break timers are implemented with local session records, Focus rewards, and a separate Time & Focus statistics view. Shop has been replaced by milestone avatar rewards. See PROGRESSION_UPDATE.md for current navigation and progression behavior; TIMER_CHANGELOG.md documents the original timer implementation and device-testing limitations.

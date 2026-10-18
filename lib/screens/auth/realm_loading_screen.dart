@@ -42,7 +42,7 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen> {
                   child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('PIXEL RPG',
+                        Text('ProgRPG',
                             style: PixelFonts.title(color: PixelColors.gold),
                             textAlign: TextAlign.center),
                         const SizedBox(height: 24),

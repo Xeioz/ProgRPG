@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
+import 'rpg_frame.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL CARD — chunky double-bevel RPG frame
@@ -22,13 +23,12 @@ class PixelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: goldBorder
-          ? PixelDecor.playerCard()
-          : PixelDecor.card(bg: background, radius: radius),
-      padding: padding,
-      child: child,
-    );
+    return RpgFrame(
+        trim: goldBorder ? const Color(0xffc99d63) : const Color(0xffcbc7b4),
+        background: background ?? const Color(0xff242037),
+        ornate: goldBorder,
+        padding: padding.add(const EdgeInsets.all(6)),
+        child: child);
   }
 }
 
@@ -124,17 +124,17 @@ class PixelButton extends StatelessWidget {
       this.isLoading = false});
   @override
   Widget build(BuildContext context) {
-    final foreground = textColor ??
-        (color.computeLuminance() > 0.18 ? PixelColors.bgCanvas : Colors.white);
+    final foreground = textColor == PixelColors.bgCanvas
+        ? PixelColors.textBright
+        : textColor ?? PixelColors.textBright;
     return ElevatedButton(
       onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
-          backgroundColor: color,
+          backgroundColor: PixelColors.bgCardDark,
           foregroundColor: foreground,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+          shape: RpgBorder(side: BorderSide(color: color, width: 2))),
       child: isLoading
           ? Semantics(
               label: 'Saving',

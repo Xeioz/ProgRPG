@@ -126,7 +126,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
           {Duration? target,
           String label = '',
           bool sound = true,
-          bool strict = false}) =>
+          bool strict = true}) =>
       _enqueue(() async {
         _stored = await db.startTimer(mode,
             target: target, label: label, sound: sound, strict: strict);
@@ -164,7 +164,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
             current.mode == TimerMode.focus &&
             current.strict &&
             (!_focusPageVisible || !_foreground)) {
-          throw DatabaseException('Return to Timer to resume Strict Focus.');
+          throw DatabaseException('Return to Timer to resume Focus.');
         }
         final delta = _pendingStrictMs;
         final updated = await db.timerCommand(current.id, action,

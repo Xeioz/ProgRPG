@@ -48,8 +48,18 @@ class _DashboardScreenState extends State<DashboardScreen>
       _refresh();
       _scheduleMidnight();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TimerProvider>().setFocusPageVisible(false);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final timer = context.read<TimerProvider>();
+      await timer.ready;
+      if (!mounted) return;
+      if (timer.session?.isActive == true) {
+        setState(() {
+          _currentIndex = 1;
+          _visited.add(1);
+        });
+      }
+      await timer.setFocusPageVisible(_currentIndex == 1);
+      if (!mounted) return;
       _refresh();
       _scheduleMidnight();
       _reconcile();
@@ -122,6 +132,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() => _navigating = true);
     try {
       final timer = context.read<TimerProvider>();
+      if (_currentIndex == 1 &&
+          index != 1 &&
+          timer.session?.isRunning == true) {
+        if (!await timer.command('pause')) return;
+      }
       if (!await timer.setFocusPageVisible(index == 1)) {
         await timer.setFocusPageVisible(_currentIndex == 1);
         if (mounted) {
@@ -154,10 +169,19 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    final running = context
+        .select<TimerProvider, bool>((p) => p.session?.isRunning == true);
+    final timerOnly = _currentIndex == 1 && running;
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _navigate(0);
+        if (!didPop) {
+          if (timerOnly) {
+            context.read<TimerProvider>().command('pause');
+          } else {
+            _navigate(0);
+          }
+        }
       },
       child: Scaffold(
         extendBody: true,
@@ -181,16 +205,17 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox.shrink(),
           ],
         ),
-        bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
-            ? null
-            : SafeArea(
-                top: false,
-                minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                child: PixelNavBar(
-                  currentIndex: _currentIndex,
-                  onTap: _navigate,
-                ),
-              ),
+        bottomNavigationBar:
+            timerOnly || MediaQuery.viewInsetsOf(context).bottom > 0
+                ? null
+                : SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                    child: PixelNavBar(
+                      currentIndex: _currentIndex,
+                      onTap: _navigate,
+                    ),
+                  ),
       ),
     );
   }

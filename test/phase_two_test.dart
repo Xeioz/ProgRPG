@@ -228,7 +228,7 @@ void main() {
   test('backward wall-clock adjustment cannot count an interval twice',
       () async {
     final session = await db.startTimer(TimerMode.focus,
-        target: const Duration(minutes: 30));
+        target: const Duration(minutes: 30), strict: false);
     now = now.add(const Duration(minutes: 10));
     await db.timerCommand(session.id, 'tick');
     now = now.subtract(const Duration(minutes: 5));

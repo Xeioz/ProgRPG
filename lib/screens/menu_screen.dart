@@ -33,26 +33,10 @@ class _MenuScreenState extends State<MenuScreen> {
 
     return Scaffold(
       backgroundColor: PixelColors.bgCanvas,
+      appBar: AppBar(title: const Text('MENU')),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            // ── Header ──────────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                decoration: const BoxDecoration(
-                  color: PixelColors.bgCardDark,
-                  border: Border(
-                    bottom: BorderSide(color: PixelColors.bevelGold, width: 2),
-                  ),
-                ),
-                child: Text(
-                  'MENU',
-                  style: PixelFonts.title(size: 13, color: PixelColors.gold),
-                ),
-              ),
-            ),
-
             SliverPadding(
               padding: const EdgeInsets.all(14),
               sliver: SliverList(
@@ -154,7 +138,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     child: FutureBuilder<String>(
                       future: _version,
                       builder: (_, snapshot) => Text(
-                        'PIXEL RPG ${snapshot.data ?? ''}',
+                        'ProgRPG ${snapshot.data ?? ''}',
                         style: PixelFonts.label(
                           size: 14,
                           color: PixelColors.textMuted,

@@ -76,7 +76,7 @@ extension TimerStorage on DatabaseService {
       {Duration? target,
       String label = '',
       bool sound = true,
-      bool strict = false,
+      bool strict = true,
       int rewardVersion = 2}) async {
     if (mode != TimerMode.open &&
         (target == null || target.inSeconds < 60 || target.inMinutes > 180)) {

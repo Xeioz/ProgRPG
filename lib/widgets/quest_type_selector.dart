@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/task.dart';
 import '../theme/pixel_theme.dart';
+import 'pixel/rpg_frame.dart';
 
 class QuestTypeSelector extends StatelessWidget {
   final QuestType value;
@@ -31,8 +32,7 @@ class QuestTypeSelector extends StatelessWidget {
                       color: value == type
                           ? PixelColors.gold
                           : PixelColors.bgCanvas,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                      shape: RpgBorder(
                         side: BorderSide(
                           color: value == type
                               ? PixelColors.bevelGold

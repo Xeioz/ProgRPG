@@ -91,7 +91,8 @@ void main() {
       await tester.tap(find.text('Launch timer'));
       await tester.pumpAndSettle();
       await capture(tester, key, 'setup', width);
-      await tester.scrollUntilVisible(find.text('START FOCUS'), 200, scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(find.text('START FOCUS'), 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('START FOCUS'));
       for (var i = 0; i < 50 && timer.session == null; i++) {
         await tester.runAsync(
@@ -114,7 +115,9 @@ void main() {
       }
       expect(refreshed, true);
       await tester.pumpAndSettle();
-      expect(find.text('Pending: 57 XP'), findsOneWidget);
+      expect(timer.session!.strict, isTrue);
+      expect(timer.session!.pendingReward.xp, 57);
+      expect(find.byKey(const ValueKey('timer-countdown')), findsOneWidget);
       await capture(tester, key, 'focus', width);
       await tester.ensureVisible(find.text('TAKE A BREAK'));
       await tester.tap(find.text('TAKE A BREAK'));
