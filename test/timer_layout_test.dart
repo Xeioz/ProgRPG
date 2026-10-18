@@ -97,7 +97,7 @@ void main() {
       await tester.ensureVisible(find.text('START FOCUS'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('START FOCUS'));
-      for (var i = 0; i < 50 && timer.session == null; i++) {
+      for (var i = 0; i < 100 && find.text('PAUSE').evaluate().isEmpty; i++) {
         await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)));
         await tester.pump();

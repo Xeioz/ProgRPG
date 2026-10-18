@@ -13,6 +13,7 @@ import '../models/progression_policy.dart';
 import '../models/task.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';
+import '../models/weekly_progress.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,6 +24,8 @@ part 'timer_storage.dart';
 part 'backup_storage.dart';
 part 'quantity_storage.dart';
 part 'milestone_storage.dart';
+part 'linked_progress_storage.dart';
+part 'weekly_progress_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -69,7 +72,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
@@ -78,6 +81,7 @@ class DatabaseService {
         if (oldVersion < 6) await _upgradePhaseTwo(db);
         if (oldVersion < 7) await _createQuantityTables(db);
         if (oldVersion < 8) await _createMilestoneTables(db);
+        if (oldVersion < 9) await _createPlanningTables(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -165,6 +169,7 @@ class DatabaseService {
     await _upgradePhaseTwo(db);
     await _createQuantityTables(db);
     await _createMilestoneTables(db);
+    await _createPlanningTables(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
@@ -564,7 +569,15 @@ class DatabaseService {
               'SELECT COUNT(*) FROM task_milestones WHERE task_id = ?',
               [id]))! >
           0;
-      if ((hasEntries || hasMilestones || previous['status'] == 'completed') &&
+      final hasPlanning = (await txn.query('weekly_targets',
+              where: 'task_id = ? AND user_id = ?',
+              whereArgs: [id, currentUserId],
+              limit: 1))
+          .isNotEmpty;
+      if ((hasEntries ||
+              hasMilestones ||
+              hasPlanning ||
+              previous['status'] == 'completed') &&
           (previous['tracking'] != task.tracking.name ||
               previous['unit'] !=
                   (task.isMilestone ? 'milestones' : task.unit.trim()) ||

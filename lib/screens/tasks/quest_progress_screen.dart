@@ -11,6 +11,7 @@ import '../../widgets/pixel/rpg_app_bar.dart';
 import '../../widgets/quest_details_panel.dart';
 import '../../widgets/milestone_section.dart';
 import 'task_form_screen.dart';
+import '../timer_screen.dart';
 
 class QuestProgressScreen extends StatefulWidget {
   final Task task;
@@ -22,6 +23,7 @@ class QuestProgressScreen extends StatefulWidget {
 class _QuestProgressScreenState extends State<QuestProgressScreen> {
   late Task _task = widget.task;
   List<Map<String, Object?>> _entries = [], _milestones = [];
+  List<Map<String, Object?>> _effort = [];
   final Map<String, Map<String, Object?>> _summaries = {};
   int _loadRequest = 0;
   bool _loading = true, _working = false, _more = false;
@@ -44,6 +46,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
       if (task == null) throw StateError('This quest no longer exists.');
       final entries =
           await db.questTimeline(task.id, offset: more ? _entries.length : 0);
+      final effort = await db.questEffortSummary(task.id);
       final milestones = task.isMilestone
           ? await db.milestones(task.id)
           : <Map<String, Object?>>[];
@@ -61,6 +64,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
           _summaries[summary['day'] as String] = summary;
         }
         _task = task;
+        _effort = effort;
         _milestones = milestones;
         _entries = more ? [..._entries, ...entries] : entries;
         _more = entries.length == 200;
@@ -215,6 +219,40 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
             QuestDetailsPanel(
                 task: _task, onEdit: _working || _loading ? null : _edit),
             const SizedBox(height: 24),
+            if (_task.status == TaskStatus.pending) ...[
+              TextButton.icon(
+                  onPressed: _working || _loading
+                      ? null
+                      : () async {
+                          await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      TimerScreen(initialTask: _task)));
+                          if (mounted) await _load();
+                        },
+                  icon: const Icon(Icons.timer_outlined),
+                  label: const Text('Work on this quest')),
+              const SizedBox(height: 20),
+            ],
+            if (_effort.isNotEmpty) ...[
+              PixelCard(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                    Text('RECORDED EFFORT',
+                        style: PixelFonts.title(color: PixelColors.gold)),
+                    const SizedBox(height: 16),
+                    for (final record in _effort)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                              '${record['mode'].toString().toUpperCase()} • ${formatQuantity((record['milliseconds'] as num) / 60000)} active min • ${record['sessions']} sessions')),
+                    const Text(
+                        'Ended sessions only. Breaks are excluded. Effort is separate from completion.'),
+                  ])),
+              const SizedBox(height: 24),
+            ],
             Text('PROGRESS HISTORY', style: PixelFonts.title()),
             const SizedBox(height: 12),
             TextButton.icon(

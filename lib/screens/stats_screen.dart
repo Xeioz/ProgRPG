@@ -1,3 +1,4 @@
+import 'weekly_progress_screen.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -190,6 +191,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           padding: EdgeInsets.fromLTRB(
               16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           children: [
+            TextButton.icon(
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const WeeklyProgressScreen())),
+                icon: const Icon(Icons.calendar_view_week),
+                label: const Text('Weekly targets & review')),
             if (_error != null)
               Text(_error!,
                   style: PixelFonts.body(size: 16, color: PixelColors.fire)),

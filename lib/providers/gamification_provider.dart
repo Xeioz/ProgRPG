@@ -92,8 +92,11 @@ class GamificationProvider extends ChangeNotifier {
       }[_avatar] ??
       '⚔';
 
+  Set<String> progressBadgeIds = {};
   Future<void> reload() async {
     final state = await _db.getPlayerState();
+    await _db.refreshProgressBadges();
+    progressBadgeIds = await _db.earnedProgressBadges();
     _xp = state['xp'] as int;
     _gold = state['gold'] as int;
     _owned = List<String>.from(jsonDecode(state['owned'] as String));

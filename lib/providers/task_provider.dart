@@ -288,14 +288,23 @@ class TaskProvider extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _publishProgress(int id) async {
+  Future<void> refreshLinkedTask(int id) async {
+    await _publishProgress(id, celebrate: false);
+    _notify();
+  }
+
+  Future<void> _publishProgress(int id, {bool celebrate = true}) async {
     final updated = await _dbService.getTask(id);
     if (updated != null) {
       final index = _tasks.indexWhere((t) => t.id == id);
       if (index >= 0) _tasks[index] = updated;
       await _updateReminder(updated);
     }
-    await _gamification.reloadWithCelebration();
+    if (celebrate) {
+      await _gamification.reloadWithCelebration();
+    } else {
+      await _gamification.reload();
+    }
   }
 
   Future<bool> toggleTaskStatus(Task task) async {

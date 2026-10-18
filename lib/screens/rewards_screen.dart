@@ -3,6 +3,7 @@ import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../models/avatar_reward.dart';
+import '../models/weekly_progress.dart';
 import '../models/progression_policy.dart';
 import '../providers/gamification_provider.dart';
 import '../theme/pixel_theme.dart';
@@ -44,6 +45,31 @@ class _RewardsScreenState extends State<RewardsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          PixelCard(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                Text('PROGRESS BADGES',
+                    style: PixelFonts.title(color: PixelColors.gold)),
+                const SizedBox(height: 16),
+                for (final badge in progressBadges)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                '${game.progressBadgeIds.contains(badge.id) ? '★' : '◇'} ${badge.title}',
+                                style: PixelFonts.body(
+                                    color:
+                                        game.progressBadgeIds.contains(badge.id)
+                                            ? PixelColors.gold
+                                            : PixelColors.textMuted)),
+                            const SizedBox(height: 8),
+                            Text(badge.description)
+                          ])),
+              ])),
+          const SizedBox(height: 24),
           PixelCard(
             goldBorder: true,
             child: Column(

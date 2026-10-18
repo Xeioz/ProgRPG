@@ -77,12 +77,14 @@ extension TimerStorage on DatabaseService {
       String label = '',
       bool sound = true,
       bool strict = true,
-      int rewardVersion = 2}) async {
+      int rewardVersion = 2,
+      int? taskId}) async {
     if (mode != TimerMode.open &&
         (target == null || target.inSeconds < 60 || target.inMinutes > 180)) {
       throw DatabaseException('Choose a duration between 1 and 180 minutes.');
     }
     await ensurePlayerState();
+    await reconcileDailyQuests();
     final now = clock();
     return (await database).transaction((txn) async {
       if ((await txn.query('timer_sessions',
@@ -110,6 +112,9 @@ extension TimerStorage on DatabaseService {
         'reward_version': rewardVersion
       };
       final id = await txn.insert('timer_sessions', row);
+      if (taskId != null) {
+        await _linkTimerQuest(txn, id, currentUserId, taskId, now);
+      }
       return TimerSession.fromRow({...row, 'id': id});
     });
   }
@@ -118,6 +123,7 @@ extension TimerStorage on DatabaseService {
   /// time is supplied by a foreground monotonic clock, never recovered wall time.
   Future<TimerSession> _timerCommand(int id, String action,
       {int focusDeltaMs = 0, Duration? breakTarget}) async {
+    await reconcileDailyQuests();
     return (await database).transaction((txn) async {
       final records = await txn.query('timer_sessions',
           where: 'id = ? AND user_id = ?', whereArgs: [id, currentUserId]);
@@ -206,6 +212,7 @@ extension TimerStorage on DatabaseService {
         await txn.rawUpdate(
             'UPDATE player_state SET xp = xp + ?, gold = gold + ? WHERE user_id = ?',
             [reward.xp, reward.gold, currentUserId]);
+        await _applyTimerQuest(this, txn, row, now);
         await _unlockLevelRewards(txn, currentUserId);
       }
       await txn.update('timer_sessions', row, where: 'id = ?', whereArgs: [id]);

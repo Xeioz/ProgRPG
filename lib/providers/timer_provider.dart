@@ -9,6 +9,9 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   final DatabaseService db;
   final GamificationProvider game;
   final Future<void> Function(TimerSession?) _notices;
+  final Future<void> Function(int)? questChanged;
+  Map<String, Object?>? questLink;
+  Map<String, Object?>? contributionSummary;
   final Stopwatch _focusClock = Stopwatch();
   int _pendingStrictMs = 0;
   TimerSession? _stored;
@@ -18,7 +21,9 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool loading = true,
       _foreground = true,
       _disposed = false,
-      _focusPageVisible = true;
+      _embeddedFocusVisible = true;
+  int _focusRoutes = 0;
+  bool get _focusPageVisible => _embeddedFocusVisible || _focusRoutes > 0;
   bool _tickQueued = false, _strictRequested = false;
   DateTime? _checkpointAt;
   Timer? _ticker;
@@ -26,7 +31,9 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   late final Future<void> ready;
 
   TimerProvider(this.db, this.game,
-      {Future<void> Function(TimerSession?)? notices, bool ticking = true})
+      {Future<void> Function(TimerSession?)? notices,
+      this.questChanged,
+      bool ticking = true})
       : _notices = notices ?? NotificationService().updateTimerNotifications {
     WidgetsBinding.instance.addObserver(this);
     ready = _restore();
@@ -56,8 +63,23 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> setFocusPageVisible(bool visible) async {
-    _focusPageVisible = visible;
-    if (!visible &&
+    _embeddedFocusVisible = visible;
+    if (!_focusPageVisible &&
+        _stored?.mode == TimerMode.focus &&
+        _stored?.strict == true &&
+        _stored?.isRunning == true) {
+      return command('pause');
+    }
+    return true;
+  }
+
+  void retainFocusRoute() {
+    _focusRoutes++;
+  }
+
+  Future<bool> releaseFocusRoute() async {
+    if (_focusRoutes > 0) _focusRoutes--;
+    if (!_focusPageVisible &&
         _stored?.mode == TimerMode.focus &&
         _stored?.strict == true &&
         _stored?.isRunning == true) {
@@ -70,6 +92,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final stored = await db.activeTimer();
       if (stored != null) _stored = await db.timerCommand(stored.id, 'recover');
+      if (_stored != null) questLink = await db.timerQuestLink(_stored!.id);
       _checkpointAt = db.clock();
       await _syncNotices();
       if (stored != null && _stored?.isActive == false) await game.reload();
@@ -86,7 +109,13 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _syncNotices() async {
     try {
+      if (_stored?.isActive == false && questLink != null) {
+        contributionSummary = await db.timerContributionSummary(_stored!.id);
+      }
       await _notices(_stored);
+      if (_stored?.isActive == false && questLink != null) {
+        await questChanged?.call(questLink!['task_id'] as int);
+      }
       notificationWarning = null;
     } catch (_) {
       notificationWarning =
@@ -126,10 +155,18 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
           {Duration? target,
           String label = '',
           bool sound = true,
-          bool strict = true}) =>
+          bool strict = true,
+          int? taskId}) =>
       _enqueue(() async {
         _stored = await db.startTimer(mode,
-            target: target, label: label, sound: sound, strict: strict);
+            target: target,
+            label: label,
+            sound: sound,
+            strict: strict,
+            taskId: taskId);
+        questLink =
+            taskId == null ? null : await db.timerQuestLink(_stored!.id);
+        contributionSummary = null;
         _strictRequested = mode == TimerMode.focus &&
             strict &&
             _foreground &&

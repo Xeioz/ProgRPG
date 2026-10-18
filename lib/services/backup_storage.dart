@@ -17,6 +17,11 @@ const _backupTables = [
   'progress_rewards',
   'task_milestones',
   'quest_events',
+  'timer_quest_links',
+  'timer_contributions',
+  'weekly_targets',
+  'weekly_reviews',
+  'progress_badges',
 ];
 const maxBackupBytes = 20 * 1024 * 1024;
 
@@ -43,7 +48,7 @@ extension BackupStorage on DatabaseService {
       tables[table] = await db.query(table);
     }
     final payload = jsonEncode({
-      'schema': 8,
+      'schema': 9,
       'profileId': currentUserId,
       'createdAt': clock().toUtc().toIso8601String(),
       'tables': tables,
@@ -84,7 +89,7 @@ extension BackupStorage on DatabaseService {
         throw const FormatException();
       }
       final data = jsonDecode(payload) as Map<String, dynamic>;
-      if (![5, 6, 7, 8].contains(data['schema']) ||
+      if (![5, 6, 7, 8, 9].contains(data['schema']) ||
           data['profileId'] is! int ||
           DateTime.tryParse(data['createdAt'] as String) == null) {
         throw const FormatException();
@@ -112,6 +117,17 @@ extension BackupStorage on DatabaseService {
       if ((data['schema'] as int) < 8) {
         tables['task_milestones'] = <dynamic>[];
         tables['quest_events'] = <dynamic>[];
+      }
+      if ((data['schema'] as int) < 9) {
+        for (final table in [
+          'timer_quest_links',
+          'timer_contributions',
+          'weekly_targets',
+          'weekly_reviews',
+          'progress_badges'
+        ]) {
+          tables[table] = <dynamic>[];
+        }
       }
       if (tables.length != _backupTables.length ||
           !_backupTables.every(tables.containsKey)) {
@@ -298,6 +314,71 @@ extension BackupStorage on DatabaseService {
           throw const FormatException();
         }
       }
+      for (final row in tables['timer_quest_links'] as List) {
+        final sessions = (tables['timer_sessions'] as List).where((r) =>
+            r['id'] == row['session_id'] && r['user_id'] == row['user_id']);
+        if (sessions.length != 1 ||
+            row['applied'] != 1 ||
+            !['checkbox', 'quantity', 'milestones'].contains(row['tracking']) ||
+            !['daily', 'main', 'side'].contains(row['quest_type'])) {
+          throw const FormatException();
+        }
+      }
+      for (final row in tables['timer_contributions'] as List) {
+        final links = (tables['timer_quest_links'] as List).where((r) =>
+            r['session_id'] == row['session_id'] &&
+            r['user_id'] == row['user_id'] &&
+            r['task_id'] == row['task_id']);
+        final records = (tables['timer_daily'] as List).where((r) =>
+            r['session_id'] == row['session_id'] &&
+            r['user_id'] == row['user_id'] &&
+            r['day'] == row['day'] &&
+            r['mode'] == row['mode']);
+        if (links.length != 1 ||
+            records.length != 1 ||
+            (row['milliseconds'] as num) <= 0 ||
+            row['milliseconds'] != records.single['milliseconds'] ||
+            !['focus', 'busy', 'open'].contains(row['mode']) ||
+            (row['amount'] != null && (row['amount'] as num) <= 0)) {
+          throw const FormatException();
+        }
+      }
+      for (final table in ['weekly_targets', 'weekly_reviews']) {
+        for (final row in tables[table] as List) {
+          final date = DateTime.tryParse(row['week_start'] as String);
+          if (date == null ||
+              _weekKey(date) != row['week_start'] ||
+              date.year < 1900 ||
+              date.year > 2100 ||
+              (row['revision'] as int) < 1) {
+            throw const FormatException();
+          }
+          if (table == 'weekly_targets') {
+            _validateAmount((row['target'] as num).toDouble());
+            if (row['metric'] != 'focus' &&
+                row['metric'] != 'quantity' &&
+                (row['target'] as num) !=
+                    (row['target'] as num).roundToDouble()) {
+              throw const FormatException();
+            }
+            if (!weeklyMetrics.containsKey(row['metric']) ||
+                (row['target'] as num) <= 0 ||
+                (row['target'] as num) > maxProgressAmount ||
+                (row['metric'] != 'quantity' && row['task_id'] != 0) ||
+                (row['metric'] == 'quantity' && (row['task_id'] as int) <= 0)) {
+              throw const FormatException();
+            }
+          } else if (['wins', 'blockers', 'next_step']
+              .any((key) => (row[key] as String).length > 2000)) {
+            throw const FormatException();
+          }
+        }
+      }
+      for (final row in tables['progress_badges'] as List) {
+        if (!progressBadges.any((b) => b.id == row['badge'])) {
+          throw const FormatException();
+        }
+      }
       if (!userIds.contains(data['profileId']) ||
           !(tables['player_state'] as List)
               .any((r) => r['user_id'] == data['profileId'])) {
@@ -345,7 +426,7 @@ extension BackupStorage on DatabaseService {
           (await txn.rawQuery('''SELECT MAX(task_id) AS highest FROM (
         SELECT id AS task_id FROM tasks UNION ALL SELECT task_id FROM task_rewards
         UNION ALL SELECT task_id FROM daily_entries UNION ALL SELECT task_id FROM quest_completions
-        UNION ALL SELECT task_id FROM reminder_notices UNION ALL SELECT task_id FROM progress_entries UNION ALL SELECT task_id FROM progress_rewards UNION ALL SELECT task_id FROM quest_events)'''))
+        UNION ALL SELECT task_id FROM reminder_notices UNION ALL SELECT task_id FROM progress_entries UNION ALL SELECT task_id FROM progress_rewards UNION ALL SELECT task_id FROM quest_events UNION ALL SELECT task_id FROM timer_quest_links UNION ALL SELECT task_id FROM timer_contributions UNION ALL SELECT task_id FROM weekly_targets)'''))
                   .single['highest'] as int? ??
               0;
       await txn.rawInsert('''INSERT INTO sqlite_sequence(name, seq)

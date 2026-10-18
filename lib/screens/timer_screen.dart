@@ -4,6 +4,9 @@ import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/timer_session.dart';
+import '../models/task.dart';
+import '../services/database_service.dart';
+import '../widgets/quest_link_picker.dart';
 import '../providers/timer_provider.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
@@ -16,22 +19,41 @@ String timerDuration(int milliseconds) {
 
 class TimerScreen extends StatefulWidget {
   final bool embedded;
-  const TimerScreen({super.key, this.embedded = false});
+  final Task? initialTask;
+  const TimerScreen({super.key, this.embedded = false, this.initialTask});
   @override
   State<TimerScreen> createState() => _TimerScreenState();
 }
 
 class _TimerScreenState extends State<TimerScreen> {
   TimerMode _mode = TimerMode.focus;
+  late Task? _linked = widget.initialTask;
+  Future<void> _chooseQuest(TimerProvider timer) async {
+    final task = await Navigator.push<Task>(context,
+        MaterialPageRoute(builder: (_) => QuestLinkPicker(db: timer.db)));
+    if (mounted && task != null) setState(() => _linked = task);
+  }
+
   final _minutes = TextEditingController(text: '30');
   final _label = TextEditingController();
   bool _background = false;
   bool _immersive = false;
   bool _sound = true, _working = false, _allowPop = false, _confirming = false;
+  TimerProvider? _routeTimer;
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.embedded) {
+      _routeTimer = context.read<TimerProvider>();
+      _routeTimer!.retainFocusRoute();
+    }
+  }
+
   void _message(String text) => ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text, style: PixelFonts.body(size: 16))));
   @override
   void dispose() {
+    if (_routeTimer != null) unawaited(_routeTimer!.releaseFocusRoute());
     if (_immersive) {
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     }
@@ -60,7 +82,8 @@ class _TimerScreenState extends State<TimerScreen> {
           target: _mode == TimerMode.open ? null : Duration(minutes: minutes!),
           label: _label.text,
           sound: _sound,
-          strict: !_background);
+          strict: !_background,
+          taskId: _linked?.id);
       if (mounted && started && !notificationsAllowed) {
         _message('Timer started. Alerts are disabled.');
       }
@@ -218,7 +241,35 @@ class _TimerScreenState extends State<TimerScreen> {
                         Text(
                             '${timerDuration(last.activeMs)} active • ${timerDuration(last.breakMs)} break',
                             style: PixelFonts.body()),
-                        Text('Earned ${last.xp} XP',
+                        if (timer.questLink != null) ...[
+                          const SizedBox(height: 16),
+                          Text('Linked: ${timer.questLink!['title']}',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body()),
+                          const SizedBox(height: 12),
+                          Text(
+                              'Recorded ${formatQuantity((timer.contributionSummary?['milliseconds'] as num? ?? 0) / 60000)} active min.',
+                              style: PixelFonts.body(),
+                              textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          Text(
+                              (timer.contributionSummary?['amount'] as num? ??
+                                          0) >
+                                      0
+                                  ? 'Added ${formatQuantity((timer.contributionSummary!['amount'] as num).toDouble())} ${timer.questLink!['unit']} to quest quantity.'
+                                  : 'Effort recorded; quest quantity unchanged.',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(
+                                  color: PixelColors.xpBlueBright)),
+                          const SizedBox(height: 16),
+                          Text(
+                              'Quest completion rewards are separate from the session reward.',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(
+                                  color: PixelColors.textMuted)),
+                        ],
+                        const SizedBox(height: 16),
+                        Text('Session reward: ${last.xp} XP',
                             style: PixelFonts.body(color: PixelColors.emerald)),
                       ]))),
         Wrap(
@@ -277,6 +328,34 @@ class _TimerScreenState extends State<TimerScreen> {
                         helperText: 'Choose 1–180 minutes')),
               ],
             ])),
+        const SizedBox(height: 20),
+        PixelCard(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Text('LINK TO A QUEST',
+                  style: PixelFonts.title(color: PixelColors.gold)),
+              const SizedBox(height: 16),
+              Text(_linked?.title ?? 'No quest linked • time only'),
+              const SizedBox(height: 12),
+              Text(_linked?.isQuantity == true &&
+                      timerUnitMilliseconds(_linked!.unit) != null
+                  ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Do not log the same work manually.'
+                  : 'Linking records effort. Checkbox quests and milestones still need your completion action.'),
+              const SizedBox(height: 12),
+              Wrap(spacing: 12, runSpacing: 12, children: [
+                TextButton(
+                    onPressed: _working ? null : () => _chooseQuest(timer),
+                    child: Text(
+                        _linked == null ? 'Choose quest' : 'Change quest')),
+                if (_linked != null)
+                  TextButton(
+                      onPressed: _working
+                          ? null
+                          : () => setState(() => _linked = null),
+                      child: const Text('Remove link')),
+              ]),
+            ])),
         const SizedBox(height: 16),
         if (_mode == TimerMode.focus)
           SwitchListTile(
@@ -320,7 +399,9 @@ class _TimerScreenState extends State<TimerScreen> {
       LayoutBuilder(builder: (context, c) {
         final running = s.isRunning;
         final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
-        final title = s.label.isEmpty ? s.mode.name.toUpperCase() : s.label;
+        final title = s.label.isNotEmpty
+            ? s.label
+            : timer.questLink?['title'] as String? ?? s.mode.name.toUpperCase();
         final displayMs = s.state == 'break'
             ? (s.breakUntil == null ? s.breakMs : s.breakRemainingMs)
             : s.targetMs == null

@@ -68,15 +68,16 @@ class PixelRPGApp extends StatelessWidget {
             create: (ctx) => GamificationProvider(ctx.read<DatabaseService>()),
             update: (_, db, gam) => gam ?? GamificationProvider(db),
           ),
-          ChangeNotifierProvider<TimerProvider>(
-              create: (ctx) => TimerProvider(ctx.read<DatabaseService>(),
-                  ctx.read<GamificationProvider>())),
           ChangeNotifierProvider<TaskProvider>(
             create: (ctx) => TaskProvider(
               ctx.read<DatabaseService>(),
               ctx.read<GamificationProvider>(),
             ),
           ),
+          ChangeNotifierProvider<TimerProvider>(
+              create: (ctx) => TimerProvider(
+                  ctx.read<DatabaseService>(), ctx.read<GamificationProvider>(),
+                  questChanged: ctx.read<TaskProvider>().refreshLinkedTask)),
           ChangeNotifierProxyProvider<DatabaseService, DashboardProvider>(
             create: (ctx) => DashboardProvider(ctx.read<DatabaseService>()),
             update: (_, db, dash) => dash ?? DashboardProvider(db),

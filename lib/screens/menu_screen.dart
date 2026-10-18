@@ -1,3 +1,4 @@
+import 'weekly_progress_screen.dart';
 import 'quest_calendar_screen.dart';
 import '../services/notification_service.dart';
 import 'package:flutter/material.dart';
@@ -106,6 +107,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     child: Column(
                       children: [
+                        _menuRow(
+                            'WEEKLY PROGRESS',
+                            PixelColors.emerald,
+                            () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const WeeklyProgressScreen()))),
                         _menuRow(
                             'QUEST CALENDAR',
                             PixelColors.xpBlueBright,
