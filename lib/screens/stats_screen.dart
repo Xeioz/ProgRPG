@@ -126,33 +126,36 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   onPressed: _load,
                   icon: const Icon(Icons.refresh)),
           ]),
-      body: Column(children: [
-        Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Wrap(spacing: 8, children: [
-              ChoiceChip(
-                  label: const Text('Quest Progress'),
-                  selected: !_timeView,
-                  onSelected: (_) {
-                    setState(() => _timeView = false);
-                    _load();
-                  }),
-              ChoiceChip(
-                  label: const Text('Time & Focus'),
-                  selected: _timeView,
-                  onSelected: (_) => setState(() => _timeView = true)),
-            ])),
-        Expanded(
-            child: _timeView
-                ? TimerStatsView(active: widget.active)
-                : data == null
-                    ? Center(
-                        child: _error == null
-                            ? const CircularProgressIndicator()
-                            : TextButton(
-                                onPressed: _load, child: Text(_error!)))
-                    : _body(data)),
-      ]),
+      body: SafeArea(
+          top: false,
+          child: Column(children: [
+            Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Wrap(spacing: 8, children: [
+                  ChoiceChip(
+                      label: const Text('Quest Progress'),
+                      selected: !_timeView,
+                      onSelected: (_) {
+                        setState(() => _timeView = false);
+                        _load();
+                      }),
+                  ChoiceChip(
+                      label: const Text('Time & Focus'),
+                      selected: _timeView,
+                      onSelected: (_) => setState(() => _timeView = true)),
+                ])),
+            Expanded(
+                child: _timeView
+                    ? TimerStatsView(active: widget.active)
+                    : data == null
+                        ? Center(
+                            child: _error == null
+                                ? const CircularProgressIndicator()
+                                : TextButton(
+                                    onPressed: _load, child: Text(_error!)))
+                        : _body(data)),
+          ])),
     );
   }
 
@@ -173,7 +176,8 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(
+              16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           children: [
             if (_error != null)
               Text(_error!,

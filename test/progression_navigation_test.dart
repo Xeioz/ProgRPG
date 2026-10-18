@@ -14,6 +14,10 @@ import 'package:progress_tracker/providers/goal_provider.dart';
 import 'package:progress_tracker/providers/task_provider.dart';
 import 'package:progress_tracker/providers/timer_provider.dart';
 import 'package:progress_tracker/screens/dashboard_screen.dart';
+import 'package:progress_tracker/screens/quests_home_screen.dart';
+import 'package:progress_tracker/screens/stats_screen.dart';
+import 'package:progress_tracker/screens/timer_screen.dart';
+import 'package:progress_tracker/screens/menu_screen.dart';
 import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/services/database_service.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
@@ -75,6 +79,19 @@ void main() {
         goals = GoalProvider(db);
         await goals.fetchGoals();
       });
+      addTearDown(() async {
+        timer.dispose();
+        game.dispose();
+        dash.dispose();
+        tasks.dispose();
+        auth.dispose();
+        goals.dispose();
+        await (await db.database).close();
+      });
+      Finder scrollIn(Type screen) => find
+          .descendant(
+              of: find.byType(screen), matching: find.byType(Scrollable))
+          .first;
       Future<void> drain() async {
         for (var i = 0; i < 12; i++) {
           await tester.runAsync(
@@ -106,11 +123,16 @@ void main() {
               home: const DashboardScreen())));
       await drain();
       expect(find.text('SHOP'), findsNothing);
+      // Only today's daily quests contribute to the daily completion display.
+      expect(find.text('0/1'), findsNWidgets(2));
+      await capture(tester, key, 'progression-home', width);
+      await tester.scrollUntilVisible(find.text('DAILY QUESTS'), 150,
+          scrollable: scrollIn(QuestsHomeScreen));
+      await tester.pumpAndSettle();
       expect(tester.getCenter(find.text('DAILY QUESTS')).dx,
           closeTo(width / 2, 1));
       expect(tester.getCenter(find.byKey(const ValueKey('nav-create'))).dx,
           closeTo(width / 2, 1));
-      await capture(tester, key, 'progression-home', width);
 
       await tester.ensureVisible(find.byTooltip('Edit daily quests in Board'));
       await tester.pumpAndSettle();
@@ -133,7 +155,7 @@ void main() {
       expect(find.text('PLAYER STATS'), findsOneWidget);
       await capture(tester, key, 'progression-stats', width);
       if (config.scale == 2 || config.height == 390) {
-        final scroll = find.byType(Scrollable).first;
+        final scroll = scrollIn(StatsScreen);
         for (var i = 0; i < 8; i++) {
           await tester.drag(scroll, const Offset(0, -300));
           await tester.pumpAndSettle();
@@ -157,12 +179,14 @@ void main() {
       await tester.pageBack();
       await drain();
       await tester.scrollUntilVisible(find.text('4575 TOTAL XP'), -250,
-          scrollable: find.byType(Scrollable).first);
+          scrollable: scrollIn(StatsScreen));
+      await tester.pumpAndSettle();
       expect(find.text('4575 TOTAL XP'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-timer')));
       await drain();
       await tester.scrollUntilVisible(find.text('RESUME'), 150,
-          scrollable: find.byType(Scrollable).first);
+          scrollable: scrollIn(TimerScreen));
+      await tester.pumpAndSettle();
       expect(find.text('RESUME').hitTestable(), findsOneWidget);
       expect(timer.session!.state, 'paused');
       await capture(tester, key, 'progression-timer', width);
@@ -182,21 +206,27 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-menu')));
       await drain();
       await tester.scrollUntilVisible(find.text('AVATAR REWARDS'), 150,
-          scrollable: find.byType(Scrollable).first);
+          scrollable: scrollIn(MenuScreen));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('AVATAR REWARDS'));
       await drain();
       expect(find.byType(RewardsScreen), findsOneWidget);
       await capture(tester, key, 'progression-rewards', width);
       await tester.scrollUntilVisible(find.text('EQUIP AVATAR'), 200,
-          scrollable: find.byType(Scrollable).first);
+          scrollable: scrollIn(RewardsScreen));
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       await tester.tap(find.text('EQUIP AVATAR').first);
       await drain();
       expect(game.equippedAvatar, avatarRewards.first.id);
       await tester.pageBack();
       await drain();
-      await tester.scrollUntilVisible(find.byType(PlayerAvatar), -150,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+          find.descendant(
+              of: find.byType(MenuScreen), matching: find.byType(PlayerAvatar)),
+          -150,
+          scrollable: scrollIn(MenuScreen));
+      await tester.pumpAndSettle();
       expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
           avatarRewards.first.id);
       await tester.tap(find.byKey(const ValueKey('nav-quests')));
@@ -205,19 +235,17 @@ void main() {
           findsOneWidget);
       expect(tester.getRect(find.byType(PixelNavBar)).bottom,
           lessThanOrEqualTo(config.height - 24));
-      await tester.scrollUntilVisible(find.byType(PlayerAvatar), -250,
-          scrollable: find.byType(Scrollable).first);
+      await tester.scrollUntilVisible(
+          find.descendant(
+              of: find.byType(QuestsHomeScreen),
+              matching: find.byType(PlayerAvatar)),
+          -250,
+          scrollable: scrollIn(QuestsHomeScreen));
+      await tester.pumpAndSettle();
       expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
           avatarRewards.first.id);
       await capture(tester, key, 'progression-equipped', width);
       await tester.pumpWidget(const SizedBox.shrink());
-      timer.dispose();
-      game.dispose();
-      dash.dispose();
-      tasks.dispose();
-      auth.dispose();
-      goals.dispose();
-      await tester.runAsync(() async => (await db.database).close());
     });
   }
 }

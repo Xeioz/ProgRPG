@@ -4,6 +4,7 @@ import '../models/task.dart';
 import '../models/progression_policy.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_widgets.dart';
+import 'pixel/rpg_frame.dart';
 
 int questXp(Task t) => ProgressionPolicy.questXp(t.priority.name);
 int questGold(Task t) => ProgressionPolicy.legacyGold(t.priority.name);
@@ -66,6 +67,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                 size: 18,
                 color: done ? PixelColors.textMuted : PixelColors.textBright)
             .copyWith(
+                fontWeight: FontWeight.w700,
                 decoration:
                     done ? TextDecoration.lineThrough : TextDecoration.none,
                 decorationColor: PixelColors.emerald,
@@ -77,26 +79,43 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
             duration: Duration(milliseconds: reduce ? 0 : 300),
             transitionBuilder: (child, a) =>
                 ScaleTransition(scale: a, child: child),
-            child: Icon(done ? Icons.check_box : Icons.check_box_outline_blank,
+            child: Container(
                 key: ValueKey(done),
-                color: done ? PixelColors.emerald : PixelColors.textMuted,
-                size: 30)));
-    return AnimatedContainer(
-        duration: Duration(milliseconds: reduce ? 0 : 350),
-        decoration: BoxDecoration(
-            color: done ? PixelColors.bgCanvas : PixelColors.bgCard,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-                color: done ? PixelColors.emerald : accent, width: 1.5)),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                    color: done ? PixelColors.emerald : const Color(0xff171522),
+                    border: Border.all(
+                        color: done
+                            ? PixelColors.emerald
+                            : const Color(0xffded8c2),
+                        width: 2),
+                    borderRadius: BorderRadius.circular(2)),
+                child: done
+                    ? const Icon(Icons.check,
+                        color: PixelColors.bgCanvas, size: 23)
+                    : null)));
+    return RpgFrame(
+        trim: done
+            ? const Color(0xff7fa98b)
+            : t.questType == QuestType.main
+                ? const Color(0xffc99d63)
+                : const Color(0xffcbc7b4),
+        background: done ? const Color(0xff1c1e2b) : const Color(0xff242037),
+        padding: EdgeInsets.zero,
         child: Stack(children: [
           InkWell(
               onTap: widget.onDetails,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(14),
                   child: !widget.compact
                       ? Row(children: [
-                          Icon(Icons.auto_awesome, color: accent, size: 26),
+                          RpgIcon(
+                              t.questType == QuestType.daily
+                                  ? 'book'
+                                  : 'crystal',
+                              size: 32),
                           const SizedBox(width: 10),
                           Expanded(
                               child: Column(
@@ -104,7 +123,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                 title,
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 3),
                                 if ((t.description ?? '').isNotEmpty)
                                   Text(t.description!,
                                       maxLines: 1,
@@ -122,7 +141,16 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                              Row(children: [Expanded(child: title), check]),
+                              Row(children: [
+                                RpgIcon(
+                                    t.questType == QuestType.main
+                                        ? 'folder'
+                                        : 'crystal',
+                                    size: 32),
+                                const SizedBox(width: 8),
+                                Expanded(child: title),
+                                check
+                              ]),
                               if (!widget.compact &&
                                   (t.description ?? '').isNotEmpty)
                                 Text(t.description!,

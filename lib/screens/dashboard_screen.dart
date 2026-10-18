@@ -12,6 +12,7 @@ import '../providers/dashboard_provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
+import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
 import 'quest_board_screen.dart';
 import 'timer_screen.dart';
@@ -159,6 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (!didPop) _navigate(0);
       },
       child: Scaffold(
+        extendBody: true,
         backgroundColor: PixelColors.bgCanvas,
         body: IndexedStack(
           index: _currentIndex,
@@ -216,15 +218,10 @@ class PixelNavBar extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-            color: PixelColors.navBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: PixelColors.bevelGold, width: 2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x66000000), offset: Offset(0, 4))
-            ]),
+  Widget build(BuildContext context) => RpgFrame(
+        trim: const Color(0xffc99d63),
+        background: PixelColors.navBg,
+        padding: const EdgeInsets.all(10),
         child: LayoutBuilder(builder: (context, constraints) {
           final labelSize = MediaQuery.textScalerOf(context).scale(14);
           final large =
@@ -237,7 +234,7 @@ class PixelNavBar extends StatelessWidget {
                 final active = i == currentIndex;
                 return SizedBox(
                   width: constraints.maxWidth / columns,
-                  height: large ? 100 : 76,
+                  height: large ? 120 : 76,
                   child: Semantics(
                       button: true,
                       selected: active,
@@ -261,10 +258,17 @@ class PixelNavBar extends StatelessWidget {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        Icon(_items[i].icon,
+                                        RpgIcon(
+                                            const [
+                                              'sword',
+                                              'timer',
+                                              'plus',
+                                              'stats',
+                                              'gear'
+                                            ][i],
                                             size: i == 2 ? 30 : 24,
                                             color: active || i == 2
-                                                ? PixelColors.gold
+                                                ? null
                                                 : PixelColors.navInactive),
                                         const SizedBox(height: 4),
                                         Text(
@@ -278,6 +282,7 @@ class PixelNavBar extends StatelessWidget {
                                                 fontFamily: 'AppSans',
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
+                                                height: 1.2,
                                                 color: active
                                                     ? PixelColors.gold
                                                     : PixelColors.navInactive)),

@@ -7,6 +7,7 @@ import '../providers/task_provider.dart';
 import '../providers/gamification_provider.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
+import '../widgets/pixel/rpg_frame.dart';
 import 'auth/profile_setup_screen.dart';
 import 'reminder_inbox_screen.dart';
 import '../models/task.dart';
@@ -160,8 +161,9 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final gam = context.watch<GamificationProvider>();
 
     return Scaffold(
-      backgroundColor: PixelColors.bgCanvas,
+      backgroundColor: const Color(0xff181825),
       body: SafeArea(
+        bottom: false,
         child: dashboard.isLoading
             ? _buildPixelLoader()
             : RefreshIndicator(
@@ -179,7 +181,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     // ── Player Header Card ─────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                         child: _buildPlayerCard(auth, gam, dashboard),
                       ),
                     ),
@@ -189,12 +191,12 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                         padding: EdgeInsets.symmetric(vertical: 8),
                         child: Center(
                           child: Text(
-                            'TODAY’S QUESTS',
+                            'QUESTS',
                             style: TextStyle(
                               fontFamily: 'PressStart2P',
                               fontSize: 14,
                               color: PixelColors.textBright,
-                              letterSpacing: 2,
+                              letterSpacing: 1,
                             ),
                           ),
                         ),
@@ -217,7 +219,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     // ── Side Quests ───────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+                        padding: EdgeInsets.fromLTRB(12, 0, 12,
+                            24 + MediaQuery.paddingOf(context).bottom),
                         child: _buildSideQuestsSection(dashboard),
                       ),
                     ),
@@ -292,41 +295,128 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   }
 
   // ── Player Header Card ─────────────────────────────────────────────────────
-  Widget _buildPlayerCard(AuthProvider auth, GamificationProvider gam,
-          DashboardProvider dash) =>
-      PixelCard(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            PlayerAvatar(id: gam.equippedAvatar, size: 48),
+  Widget _buildPlayerCard(
+      AuthProvider auth, GamificationProvider gam, DashboardProvider dash) {
+    final daily =
+        dash.upcomingTasks.where((t) => t.questType == QuestType.daily);
+    final total = daily.length;
+    final done = daily.where((t) => t.status == TaskStatus.completed).length;
+    return RpgFrame(
+        ornate: true,
+        trim: const Color(0xffc99d63),
+        padding: const EdgeInsets.all(18),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            PlayerAvatar(id: gam.equippedAvatar, size: 68),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text((auth.user?['name'] ?? 'Hero').toString(),
+                  Text((auth.user?['name'] ?? 'Hero').toString().toUpperCase(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: PixelFonts.body(size: 19)),
-                  Text(
-                      'Level ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
-                      style:
-                          PixelFonts.body(size: 16, color: PixelColors.gold)),
-                  const SizedBox(height: 6),
-                  PixelProgressBar(
-                      value: gam.levelProgress,
-                      fillColor: PixelColors.xpBlueBright),
+                      style: PixelFonts.body(size: 20)
+                          .copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Text(
-                      '${gam.xpInCurrentLevel}/500 XP · ${gam.level < 10 ? ProgressionPolicy.nextTitle(gam.level) : 'Next avatar: ${gam.nextAvatar == null ? 'Collection complete' : 'level ${gam.nextAvatar!.level}'}'}',
-                      style: PixelFonts.body(
-                          size: 16, color: PixelColors.textMuted)),
+                      'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
+                      style: PixelFonts.label(color: const Color(0xffe8c895))),
                 ])),
             IconButton(
                 tooltip: 'Avatar rewards',
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const RewardsScreen())),
-                icon: const Icon(Icons.card_giftcard, color: PixelColors.gold)),
-          ]));
+                icon: const RpgIcon('crystal', size: 28)),
+          ]),
+          const SizedBox(height: 14),
+          _statusBar('TODAY', total == 0 ? 0 : done / total, '$done/$total',
+              PixelColors.crimsonBright),
+          const SizedBox(height: 8),
+          _statusBar('XP', gam.levelProgress, '${gam.xpInCurrentLevel}/500',
+              PixelColors.xpBlueBright),
+          const SizedBox(height: 14),
+          LayoutBuilder(builder: (context, constraints) {
+            final columns = constraints.maxWidth < 300 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18
+                ? 2
+                : 4;
+            final stats = [
+              ('STREAK', '${gam.streak}', 'sword'),
+              ('DAILY DONE', '$done/$total', 'book'),
+              ('TOTAL XP', '${gam.xp}', 'crystal'),
+              ('AVATARS', '${gam.unlockedAvatars.length}/5', 'stats'),
+            ];
+            return Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final stat in stats)
+                SizedBox(
+                    width: (constraints.maxWidth - (columns - 1) * 6) / columns,
+                    child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 8),
+                        decoration: BoxDecoration(
+                            color: const Color(0xff1b182b),
+                            border: Border.all(color: const Color(0xff806446)),
+                            borderRadius: BorderRadius.circular(4)),
+                        child: Column(children: [
+                          SizedBox(
+                              height:
+                                  MediaQuery.textScalerOf(context).scale(14) *
+                                      2.8,
+                              child: Center(
+                                  child: Text(stat.$1,
+                                      textAlign: TextAlign.center,
+                                      style: PixelFonts.label(
+                                          color: const Color(0xffc4b6cd))))),
+                          const SizedBox(height: 5),
+                          Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 4,
+                              children: [
+                                RpgIcon(stat.$3, size: 16),
+                                Text(stat.$2,
+                                    style: PixelFonts.body(
+                                            size: 18,
+                                            color: const Color(0xffe8c895))
+                                        .copyWith(fontWeight: FontWeight.w800))
+                              ]),
+                        ]))),
+            ]);
+          }),
+        ]));
+  }
+
+  Widget _statusBar(String label, double value, String count, Color color) =>
+      Semantics(
+          label: label == 'TODAY' ? 'Daily completion' : 'Level XP',
+          value: '$count, ${(value * 100).round()} percent',
+          child: ExcludeSemantics(child: LayoutBuilder(builder: (context, c) {
+            final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+            final bar =
+                PixelProgressBar(value: value, fillColor: color, height: 15);
+            if (large) {
+              return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(alignment: WrapAlignment.spaceBetween, children: [
+                      Text(label, style: PixelFonts.label(color: color)),
+                      Text(count, style: PixelFonts.label()),
+                    ]),
+                    const SizedBox(height: 4),
+                    bar,
+                  ]);
+            }
+            return Row(children: [
+              SizedBox(
+                  width: 52,
+                  child: Text(label, style: PixelFonts.label(color: color))),
+              Expanded(child: bar),
+              const SizedBox(width: 8),
+              Text(count, style: PixelFonts.label()),
+            ]);
+          })));
 
   Future<void> _edit(Task task) async {
     await Navigator.push(context,
@@ -339,7 +429,13 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   Widget _sectionTitle(String title, QuestType type) => Row(
         children: [
           const SizedBox(width: 48),
-          Expanded(child: PixelSectionHeader(title: title)),
+          Expanded(
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(title,
+                      textAlign: TextAlign.center,
+                      style: PixelFonts.title(
+                          size: 11, color: const Color(0xffe8c895))))),
           IconButton(
             tooltip: 'Edit ${type.name} quests in Board',
             onPressed: () => _openBoard(type),
@@ -444,48 +540,38 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         const SizedBox(height: 10),
         if (tasks.isEmpty)
           _emptyState('No project tasks yet. Tap Create to add one.'),
-        LayoutBuilder(
-          builder: (context, c) {
-            final columns = c.maxWidth < 340 ||
-                    MediaQuery.textScalerOf(context).scale(1) > 1.2
-                ? 1
-                : 2;
-            return Column(
+        LayoutBuilder(builder: (context, c) {
+          Widget card(Task t) => _card(t,
+              compact: true,
+              expanded: _expandedMain == t.id,
+              details: () => setState(
+                  () => _expandedMain = _expandedMain == t.id ? null : t.id));
+          final large = MediaQuery.textScalerOf(context).scale(14) > 18;
+          return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (var i = 0; i < tasks.length; i += columns) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var j = 0; j < columns; j++) ...[
-                        if (j > 0) const SizedBox(width: 10),
-                        Expanded(
-                          child: i + j < tasks.length
-                              ? _card(
-                                  tasks[i + j],
-                                  compact: true,
-                                  expanded: _expandedMain == tasks[i + j].id,
-                                  details: () => setState(
-                                    () => _expandedMain =
-                                        _expandedMain == tasks[i + j].id
-                                            ? null
-                                            : tasks[i + j].id,
-                                  ),
-                                )
-                              : const SizedBox(),
-                        ),
-                      ],
-                    ],
-                  ),
-                  for (var j = 0; j < columns && i + j < tasks.length; j++)
-                    if (_expandedMain == tasks[i + j].id)
-                      _details(tasks[i + j]),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            );
-          },
-        ),
+                if (large)
+                  for (final t in tasks)
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: card(t))
+                else
+                  SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final t in tasks)
+                              Padding(
+                                  padding: const EdgeInsets.only(right: 10),
+                                  child: SizedBox(
+                                      width: (c.maxWidth * .86).clamp(240, 340),
+                                      child: card(t))),
+                          ])),
+                for (final t in tasks)
+                  if (_expandedMain == t.id) _details(t),
+              ]);
+        }),
         const SizedBox(height: 14),
       ],
     );

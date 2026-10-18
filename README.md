@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [DASHBOARD_REDESIGN.md](DASHBOARD_REDESIGN.md) for the RPG dashboard preview.
+
 ## Current features
 - Daily quest recurrence at local midnight with preserved completed/missed history.
 - Local productivity scores, Player Stats, daily/weekly/monthly charts.

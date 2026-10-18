@@ -150,209 +150,216 @@ class _TimerScreenState extends State<TimerScreen> {
         child: Scaffold(
             appBar:
                 AppBar(title: Text('TIMER', style: PixelFonts.title(size: 12))),
-            body: timer.loading
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(padding: const EdgeInsets.all(18), children: [
-                    if (timer.error != null)
-                      Text(timer.error!,
-                          style: PixelFonts.body(
-                              size: 16, color: PixelColors.fire)),
-                    if (timer.notificationWarning != null)
-                      Text(timer.notificationWarning!,
-                          style: PixelFonts.body(
-                              size: 16, color: PixelColors.gold)),
-                    if (!active) ...[
-                      if (s != null)
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: 22),
-                            child: PixelCard(
-                                goldBorder: true,
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                          s.state == 'completed'
-                                              ? 'TARGET COMPLETE'
-                                              : 'SESSION SAVED',
+            body: Padding(
+                padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom),
+                child: timer.loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ListView(padding: const EdgeInsets.all(18), children: [
+                        if (timer.error != null)
+                          Text(timer.error!,
+                              style: PixelFonts.body(
+                                  size: 16, color: PixelColors.fire)),
+                        if (timer.notificationWarning != null)
+                          Text(timer.notificationWarning!,
+                              style: PixelFonts.body(
+                                  size: 16, color: PixelColors.gold)),
+                        if (!active) ...[
+                          if (s != null)
+                            Padding(
+                                padding: const EdgeInsets.only(bottom: 22),
+                                child: PixelCard(
+                                    goldBorder: true,
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                              s.state == 'completed'
+                                                  ? 'TARGET COMPLETE'
+                                                  : 'SESSION SAVED',
+                                              style: PixelFonts.label(
+                                                  size: 14,
+                                                  color: PixelColors.gold)),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                              '${timerDuration(s.activeMs)} active • ${timerDuration(s.breakMs)} break',
+                                              style: PixelFonts.body(size: 18)),
+                                          Text('Earned ${s.xp} XP',
+                                              style: PixelFonts.body(
+                                                  size: 18,
+                                                  color: PixelColors.emerald)),
+                                        ]))),
+                          Wrap(
+                              spacing: 8,
+                              children: TimerMode.values
+                                  .map((m) => ChoiceChip(
+                                      label: Text(m.name.toUpperCase(),
                                           style: PixelFonts.label(
                                               size: 14,
-                                              color: PixelColors.gold)),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                          '${timerDuration(s.activeMs)} active • ${timerDuration(s.breakMs)} break',
-                                          style: PixelFonts.body(size: 18)),
-                                      Text('Earned ${s.xp} XP',
-                                          style: PixelFonts.body(
-                                              size: 18,
-                                              color: PixelColors.emerald)),
-                                    ]))),
-                      Wrap(
-                          spacing: 8,
-                          children: TimerMode.values
-                              .map((m) => ChoiceChip(
-                                  label: Text(m.name.toUpperCase(),
-                                      style: PixelFonts.label(
-                                          size: 14,
-                                          color: _mode == m
-                                              ? PixelColors.bgCanvas
-                                              : PixelColors.textBright)),
-                                  selected: _mode == m,
-                                  selectedColor: PixelColors.gold,
-                                  onSelected: (_) => setState(() => _mode = m)))
-                              .toList()),
-                      const SizedBox(height: 16),
-                      Text(
-                          _mode == TimerMode.focus
-                              ? (_strict
-                                  ? 'Strict Focus pauses when you leave Timer or lock the phone. Resume when you return.'
-                                  : 'Focus continues across tabs, other apps and screen lock. Pause it whenever you need.')
-                              : _mode == TimerMode.busy
-                                  ? 'A countdown for work outside ProgRPG. Continues while you use other apps.'
-                                  : 'An open-ended stopwatch. Continues until you pause or end it.',
-                          style: PixelFonts.body(size: 17)),
-                      const SizedBox(height: 18),
-                      TextField(
-                          controller: _label,
-                          maxLength: 60,
-                          decoration: const InputDecoration(
-                              labelText: 'Activity (optional)')),
-                      if (_mode != TimerMode.open) ...[
-                        Wrap(
-                            spacing: 8,
-                            children: [15, 30, 60]
-                                .map((m) => TextButton(
-                                    onPressed: () =>
-                                        setState(() => _minutes.text = '$m'),
-                                    child: Text('$m min')))
-                                .toList()),
-                        TextField(
-                            controller: _minutes,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                                labelText: 'Duration in minutes (1–180)')),
-                      ],
-                      if (_mode == TimerMode.focus)
-                        SwitchListTile(
-                            title: Text('Strict Focus',
-                                style: PixelFonts.body(size: 18)),
-                            subtitle: Text(
-                                'Optional: pause when you leave this page or lock your phone.',
+                                              color: _mode == m
+                                                  ? PixelColors.bgCanvas
+                                                  : PixelColors.textBright)),
+                                      selected: _mode == m,
+                                      selectedColor: PixelColors.gold,
+                                      onSelected: (_) =>
+                                          setState(() => _mode = m)))
+                                  .toList()),
+                          const SizedBox(height: 16),
+                          Text(
+                              _mode == TimerMode.focus
+                                  ? (_strict
+                                      ? 'Strict Focus pauses when you leave Timer or lock the phone. Resume when you return.'
+                                      : 'Focus continues across tabs, other apps and screen lock. Pause it whenever you need.')
+                                  : _mode == TimerMode.busy
+                                      ? 'A countdown for work outside ProgRPG. Continues while you use other apps.'
+                                      : 'An open-ended stopwatch. Continues until you pause or end it.',
+                              style: PixelFonts.body(size: 17)),
+                          const SizedBox(height: 18),
+                          TextField(
+                              controller: _label,
+                              maxLength: 60,
+                              decoration: const InputDecoration(
+                                  labelText: 'Activity (optional)')),
+                          if (_mode != TimerMode.open) ...[
+                            Wrap(
+                                spacing: 8,
+                                children: [15, 30, 60]
+                                    .map((m) => TextButton(
+                                        onPressed: () => setState(
+                                            () => _minutes.text = '$m'),
+                                        child: Text('$m min')))
+                                    .toList()),
+                            TextField(
+                                controller: _minutes,
+                                keyboardType: TextInputType.number,
+                                decoration: const InputDecoration(
+                                    labelText: 'Duration in minutes (1–180)')),
+                          ],
+                          if (_mode == TimerMode.focus)
+                            SwitchListTile(
+                                title: Text('Strict Focus',
+                                    style: PixelFonts.body(size: 18)),
+                                subtitle: Text(
+                                    'Optional: pause when you leave this page or lock your phone.',
+                                    style: PixelFonts.body(size: 16)),
+                                value: _strict,
+                                onChanged: (v) => setState(() => _strict = v)),
+                          if (_mode == TimerMode.focus)
+                            Text(
+                                'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes. Breaks earn no XP.',
                                 style: PixelFonts.body(size: 16)),
-                            value: _strict,
-                            onChanged: (v) => setState(() => _strict = v)),
-                      if (_mode == TimerMode.focus)
-                        Text(
-                            'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes. Breaks earn no XP.',
-                            style: PixelFonts.body(size: 16)),
-                      SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('Timer sound',
-                              style: PixelFonts.body(size: 18)),
-                          value: _sound,
-                          onChanged: (v) => setState(() => _sound = v)),
-                      TextButton.icon(
-                          onPressed: _working ? null : _enableAlarms,
-                          icon: const Icon(Icons.notifications_active_outlined),
-                          label: const Text('Enable precise alarms')),
-                      if (_mode == TimerMode.focus)
-                        Text(
-                            'XP is paid when you finish or end the session. Existing sessions keep the reward rules they started with.',
-                            style: PixelFonts.body(
-                                size: 16, color: PixelColors.textMuted))
-                      else
-                        Text(
-                            'Time is recorded in Time & Focus. Busy and Open do not award XP.',
-                            style: PixelFonts.body(
-                                size: 16, color: PixelColors.textMuted)),
-                      const SizedBox(height: 22),
-                      PixelButton(
-                          label: 'START ${_mode.name.toUpperCase()}',
-                          isLoading: _working,
-                          onPressed: _working ? null : () => _start(timer)),
-                    ] else ...[
-                      PixelCard(
-                          goldBorder: true,
-                          child: Column(children: [
+                          SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('Timer sound',
+                                  style: PixelFonts.body(size: 18)),
+                              value: _sound,
+                              onChanged: (v) => setState(() => _sound = v)),
+                          TextButton.icon(
+                              onPressed: _working ? null : _enableAlarms,
+                              icon: const Icon(
+                                  Icons.notifications_active_outlined),
+                              label: const Text('Enable precise alarms')),
+                          if (_mode == TimerMode.focus)
                             Text(
-                                '${s!.mode == TimerMode.focus && s.strict ? 'STRICT FOCUS' : s.mode.name.toUpperCase()} • ${s.state.toUpperCase()}',
-                                style: PixelFonts.label(
-                                    size: 14, color: PixelColors.gold)),
-                            if (s.label.isNotEmpty)
-                              Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: Text(s.label,
-                                      style: PixelFonts.body(size: 18),
-                                      textAlign: TextAlign.center)),
-                            const SizedBox(height: 28),
-                            FittedBox(
-                                child: Text(
-                                    timerDuration(s.state == 'break'
+                                'XP is paid when you finish or end the session. Existing sessions keep the reward rules they started with.',
+                                style: PixelFonts.body(
+                                    size: 16, color: PixelColors.textMuted))
+                          else
+                            Text(
+                                'Time is recorded in Time & Focus. Busy and Open do not award XP.',
+                                style: PixelFonts.body(
+                                    size: 16, color: PixelColors.textMuted)),
+                          const SizedBox(height: 22),
+                          PixelButton(
+                              label: 'START ${_mode.name.toUpperCase()}',
+                              isLoading: _working,
+                              onPressed: _working ? null : () => _start(timer)),
+                        ] else ...[
+                          PixelCard(
+                              goldBorder: true,
+                              child: Column(children: [
+                                Text(
+                                    '${s!.mode == TimerMode.focus && s.strict ? 'STRICT FOCUS' : s.mode.name.toUpperCase()} • ${s.state.toUpperCase()}',
+                                    style: PixelFonts.label(
+                                        size: 14, color: PixelColors.gold)),
+                                if (s.label.isNotEmpty)
+                                  Padding(
+                                      padding: const EdgeInsets.only(top: 12),
+                                      child: Text(s.label,
+                                          style: PixelFonts.body(size: 18),
+                                          textAlign: TextAlign.center)),
+                                const SizedBox(height: 28),
+                                FittedBox(
+                                    child: Text(
+                                        timerDuration(s.state == 'break'
+                                            ? (s.breakUntil == null
+                                                ? s.breakMs
+                                                : s.breakRemainingMs)
+                                            : s.targetMs == null
+                                                ? s.activeMs
+                                                : s.remainingMs),
+                                        style: PixelFonts.stat(
+                                            size: 32,
+                                            color: PixelColors.xpBlueBright))),
+                                const SizedBox(height: 14),
+                                Text(
+                                    s.state == 'break'
                                         ? (s.breakUntil == null
-                                            ? s.breakMs
-                                            : s.breakRemainingMs)
+                                            ? 'TOTAL BREAK TIME'
+                                            : 'BREAK REMAINING')
                                         : s.targetMs == null
-                                            ? s.activeMs
-                                            : s.remainingMs),
-                                    style: PixelFonts.stat(
-                                        size: 32,
-                                        color: PixelColors.xpBlueBright))),
-                            const SizedBox(height: 14),
-                            Text(
-                                s.state == 'break'
-                                    ? (s.breakUntil == null
-                                        ? 'TOTAL BREAK TIME'
-                                        : 'BREAK REMAINING')
-                                    : s.targetMs == null
-                                        ? 'ELAPSED'
-                                        : 'REMAINING',
-                                style: PixelFonts.label(size: 14)),
-                            const SizedBox(height: 20),
-                            Text(
-                                'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
-                                style: PixelFonts.body(size: 17)),
-                            if (s.mode == TimerMode.focus) ...[
-                              const SizedBox(height: 12),
-                              Text('Pending: ${s.pendingReward.xp} XP',
-                                  style: PixelFonts.body(
-                                      size: 18, color: PixelColors.gold)),
-                              Text('Not paid until you end this session.',
-                                  style: PixelFonts.body(
-                                      size: 16, color: PixelColors.textMuted))
-                            ],
-                            if (s.state == 'paused')
-                              Text('Paused time earns no rewards.',
-                                  style: PixelFonts.body(size: 16)),
-                            if (s.state == 'break')
-                              Text(
-                                  'Resume when ready. Your session progress is preserved.',
-                                  style: PixelFonts.body(size: 16)),
-                          ])),
-                      const SizedBox(height: 26),
-                      PixelButton(
-                          label: s.isRunning ? 'PAUSE' : 'RESUME',
-                          isLoading: _working,
-                          onPressed: _working
-                              ? null
-                              : () => _act(
-                                  timer, s.isRunning ? 'pause' : 'resume')),
-                      const SizedBox(height: 14),
-                      if (s.state != 'break')
-                        PixelButton(
-                            label: 'TAKE A BREAK',
-                            color: PixelColors.xpBlue,
-                            onPressed: _working ? null : () => _break(timer)),
-                      const SizedBox(height: 14),
-                      PixelButton(
-                          label: 'END SESSION',
-                          color: PixelColors.crimson,
-                          onPressed: _working ? null : () => _end(timer)),
-                      const SizedBox(height: 20),
-                      Text(
-                          'Only one session can run at a time. Break time stays separate from active time.',
-                          style: PixelFonts.body(
-                              size: 16, color: PixelColors.textMuted)),
-                    ],
-                  ])));
+                                            ? 'ELAPSED'
+                                            : 'REMAINING',
+                                    style: PixelFonts.label(size: 14)),
+                                const SizedBox(height: 20),
+                                Text(
+                                    'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
+                                    style: PixelFonts.body(size: 17)),
+                                if (s.mode == TimerMode.focus) ...[
+                                  const SizedBox(height: 12),
+                                  Text('Pending: ${s.pendingReward.xp} XP',
+                                      style: PixelFonts.body(
+                                          size: 18, color: PixelColors.gold)),
+                                  Text('Not paid until you end this session.',
+                                      style: PixelFonts.body(
+                                          size: 16,
+                                          color: PixelColors.textMuted))
+                                ],
+                                if (s.state == 'paused')
+                                  Text('Paused time earns no rewards.',
+                                      style: PixelFonts.body(size: 16)),
+                                if (s.state == 'break')
+                                  Text(
+                                      'Resume when ready. Your session progress is preserved.',
+                                      style: PixelFonts.body(size: 16)),
+                              ])),
+                          const SizedBox(height: 26),
+                          PixelButton(
+                              label: s.isRunning ? 'PAUSE' : 'RESUME',
+                              isLoading: _working,
+                              onPressed: _working
+                                  ? null
+                                  : () => _act(
+                                      timer, s.isRunning ? 'pause' : 'resume')),
+                          const SizedBox(height: 14),
+                          if (s.state != 'break')
+                            PixelButton(
+                                label: 'TAKE A BREAK',
+                                color: PixelColors.xpBlue,
+                                onPressed:
+                                    _working ? null : () => _break(timer)),
+                          const SizedBox(height: 14),
+                          PixelButton(
+                              label: 'END SESSION',
+                              color: PixelColors.crimson,
+                              onPressed: _working ? null : () => _end(timer)),
+                          const SizedBox(height: 20),
+                          Text(
+                              'Only one session can run at a time. Break time stays separate from active time.',
+                              style: PixelFonts.body(
+                                  size: 16, color: PixelColors.textMuted)),
+                        ],
+                      ]))));
   }
 }
