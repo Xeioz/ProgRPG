@@ -1,3 +1,4 @@
+import '../../models/daily_quest_template.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +31,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   final _form = GlobalKey<FormState>();
   final _title = TextEditingController(),
       _description = TextEditingController();
+  late TrackingMethod _tracking;
+  final _target = TextEditingController(text: '10'),
+      _unit = TextEditingController();
   late QuestType _type;
   late TaskPriority _priority;
   DateTime? _due;
@@ -40,6 +44,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   void initState() {
     super.initState();
     final task = widget.existingTask;
+    _tracking = task?.tracking ?? TrackingMethod.checkbox;
+    if (task?.isQuantity ?? false) {
+      _target.text = formatQuantity(task!.target);
+      _unit.text = task.unit;
+    }
     _type = task?.questType ?? widget.initialType;
     _priority = task?.priority ?? TaskPriority.medium;
     _goal = task?.goalId ?? widget.initialGoalId;
@@ -53,6 +62,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   @override
   void dispose() {
+    _target.dispose();
+    _unit.dispose();
     _title.dispose();
     _description.dispose();
     super.dispose();
@@ -95,6 +106,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       }
       final saved = widget.isEditing
           ? await tasks.updateTask(widget.existingTask!.copyWith(
+              tracking: _tracking,
+              target: _tracking == TrackingMethod.quantity
+                  ? double.parse(_target.text.trim())
+                  : 1,
+              unit:
+                  _tracking == TrackingMethod.quantity ? _unit.text.trim() : '',
               goalId: _goal!,
               title: _title.text.trim(),
               description: _description.text.trim(),
@@ -102,6 +119,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               priority: _priority,
               dueDate: _type == QuestType.daily ? null : _due))
           : await tasks.createTask(
+              tracking: _tracking,
+              target: _tracking == TrackingMethod.quantity
+                  ? double.parse(_target.text.trim())
+                  : 1,
+              unit:
+                  _tracking == TrackingMethod.quantity ? _unit.text.trim() : '',
               goalId: _goal!,
               title: _title.text.trim(),
               description: _description.text.trim(),
@@ -175,6 +198,57 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                               textAlign: TextAlign.center,
                               style: PixelFonts.body(size: 18)),
                           const SizedBox(height: 20),
+                          if (_type == QuestType.daily &&
+                              !widget.isEditing) ...[
+                            Text('Start with a template',
+                                style: PixelFonts.title()),
+                            const SizedBox(height: 12),
+                            Wrap(spacing: 10, runSpacing: 10, children: [
+                              for (final template in dailyQuestTemplates)
+                                OutlinedButton(
+                                    onPressed: () async {
+                                      if (_title.text.trim().isNotEmpty ||
+                                          _description.text.trim().isNotEmpty) {
+                                        final replace = await showDialog<bool>(
+                                            context: context,
+                                            builder: (ctx) => AlertDialog(
+                                                    title: const Text(
+                                                        'Use this template?'),
+                                                    content: const Text(
+                                                        'This replaces the title, details and tracking fields you entered.'),
+                                                    actions: [
+                                                      TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                  ctx, false),
+                                                          child: const Text(
+                                                              'Keep editing')),
+                                                      TextButton(
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                  ctx, true),
+                                                          child: const Text(
+                                                              'Use template'))
+                                                    ]));
+                                        if (replace != true || !mounted) return;
+                                      }
+                                      setState(() {
+                                        _title.text = template.title;
+                                        _description.text =
+                                            template.description;
+                                        _tracking = template.tracking;
+                                        _target.text =
+                                            formatQuantity(template.target);
+                                        _unit.text = template.unit;
+                                      });
+                                    },
+                                    child: Text(template.name)),
+                            ]),
+                            const SizedBox(height: 12),
+                            const Text(
+                                'Starting examples only. Customize every field, or create your own below. Daily reminders are not enabled.'),
+                            const SizedBox(height: 24),
+                          ],
                           PixelCard(
                               child: Column(
                                   crossAxisAlignment:
@@ -223,6 +297,72 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 ],
                               ])),
                           const SizedBox(height: 20),
+                          Text('Tracking',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.title()),
+                          const SizedBox(height: 12),
+                          Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: [
+                                for (final method in TrackingMethod.values)
+                                  ChoiceChip(
+                                      label: Text(
+                                          method == TrackingMethod.checkbox
+                                              ? 'Checkbox'
+                                              : 'Quantity'),
+                                      selected: method == _tracking,
+                                      onSelected: widget.isEditing
+                                          ? null
+                                          : (_) => setState(
+                                              () => _tracking = method)),
+                              ]),
+                          if (_tracking == TrackingMethod.quantity) ...[
+                            const SizedBox(height: 20),
+                            PixelCard(
+                                child: Column(children: [
+                              TextFormField(
+                                  controller: _target,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                  decoration: InputDecoration(
+                                      labelText: _type == QuestType.daily
+                                          ? 'Daily target'
+                                          : 'Total target',
+                                      helperText: 'Up to 2 decimal places'),
+                                  validator: (v) {
+                                    final n = double.tryParse(v?.trim() ?? '');
+                                    return n == null ||
+                                            !n.isFinite ||
+                                            n <= 0 ||
+                                            n > 1000000000 ||
+                                            (n * 100 - (n * 100).round())
+                                                    .abs() >
+                                                .00001
+                                        ? 'Use a positive amount, up to 1 billion (2 decimals).'
+                                        : null;
+                                  }),
+                              const SizedBox(height: 28),
+                              TextFormField(
+                                  controller: _unit,
+                                  maxLength: 24,
+                                  readOnly: widget.isEditing,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Unit',
+                                      hintText: 'pages, lessons, minutes…'),
+                                  validator: (v) =>
+                                      v == null || v.trim().isEmpty
+                                          ? 'Enter a unit.'
+                                          : null),
+                              const SizedBox(height: 12),
+                              Text(widget.isEditing
+                                  ? 'Units stay fixed to protect recorded history. Changing the target can reopen a quest and reconcile its XP.'
+                                  : 'Progress starts at zero. Log existing progress after creating the quest.'),
+                            ])),
+                          ],
+                          const SizedBox(height: 24),
                           Text('Difficulty',
                               textAlign: TextAlign.center,
                               style: PixelFonts.body(size: 19)),

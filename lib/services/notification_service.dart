@@ -37,7 +37,7 @@ class NotificationService {
     if (_initialized || !_supported) return;
     await _plugin.initialize(
       const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_notification'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -63,6 +63,24 @@ class NotificationService {
                 IOSFlutterLocalNotificationsPlugin>()
             ?.requestPermissions(alert: true, badge: true, sound: true) ??
         false;
+  }
+
+  Future<void> testReminderSound() async {
+    if (!await requestPermissions()) {
+      throw StateError('Allow notifications in Android settings, then retry.');
+    }
+    await _plugin.show(
+        2147483002,
+        'ProgRPG sound test',
+        'This uses the quest-reminder notification channel.',
+        const NotificationDetails(
+            android: AndroidNotificationDetails(
+                'progrpg_reminders_chime_v2', 'ProgRPG quest reminders',
+                importance: Importance.high,
+                priority: Priority.high,
+                playSound: true,
+                sound: RawResourceAndroidNotificationSound('reminder_chime')),
+            iOS: DarwinNotificationDetails(presentSound: true)));
   }
 
   Future<void> scheduleTaskReminder(
@@ -102,7 +120,7 @@ class NotificationService {
       tz.TZDateTime.from(instant.toUtc(), tz.UTC),
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'progrpg_reminders_chime_v1',
+          'progrpg_reminders_chime_v2',
           'ProgRPG quest reminders',
           sound: RawResourceAndroidNotificationSound('reminder_chime'),
           channelDescription: 'Reminders for your task deadlines',
@@ -155,7 +173,7 @@ class NotificationService {
         'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
         const NotificationDetails(
             android: AndroidNotificationDetails(
-                'progrpg_reminders_chime_v1', 'ProgRPG quest reminders',
+                'progrpg_reminders_chime_v2', 'ProgRPG quest reminders',
                 sound: RawResourceAndroidNotificationSound('reminder_chime'),
                 importance: Importance.high,
                 priority: Priority.high),
@@ -306,7 +324,7 @@ class NotificationService {
 
   NotificationDetails _timerAlert(bool sound) => NotificationDetails(
       android: AndroidNotificationDetails(
-          sound ? 'progrpg_timer_chime_v1' : 'timer_alerts_silent',
+          sound ? 'progrpg_timer_chime_v2' : 'timer_alerts_silent',
           sound ? 'Timer alarms' : 'Silent timer alarms',
           importance: Importance.high,
           priority: Priority.high,

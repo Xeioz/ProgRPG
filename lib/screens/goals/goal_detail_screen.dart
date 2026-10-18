@@ -493,6 +493,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
               else
                 ...tasks.map((task) {
                   return TaskItemTile(
+                    onProgressChanged: _refresh,
                     task: task,
                     onToggle: (val) async {
                       await taskProvider.toggleTaskStatus(task);

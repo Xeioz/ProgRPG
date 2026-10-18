@@ -60,7 +60,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     final accent = t.questType == QuestType.main
         ? PixelColors.gold
         : PixelColors.xpBlueBright;
-    final title = Text(t.title,
+    final titleText = Text(t.title,
         maxLines: widget.compact ? 2 : 3,
         overflow: TextOverflow.ellipsis,
         style: PixelFonts.body(
@@ -72,29 +72,52 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                     done ? TextDecoration.lineThrough : TextDecoration.none,
                 decorationColor: PixelColors.emerald,
                 decorationThickness: 2));
+    final title = t.isQuantity
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            titleText,
+            const SizedBox(height: 10),
+            Text(t.progressLabel,
+                style: PixelFonts.body(size: 16, color: accent)),
+            const SizedBox(height: 8),
+            Semantics(
+                label: 'Quantity progress',
+                value: '${(t.fraction * 100).round()} percent',
+                child: PixelProgressBar(
+                    value: t.fraction, fillColor: accent, height: 10)),
+            const SizedBox(height: 8),
+          ])
+        : titleText;
     final check = IconButton(
-        tooltip: done ? 'Reopen ${t.title}' : 'Complete ${t.title}',
+        tooltip: t.isQuantity
+            ? 'Log progress for ${t.title}'
+            : done
+                ? 'Reopen ${t.title}'
+                : 'Complete ${t.title}',
         onPressed: widget.busy ? null : widget.onToggle,
-        icon: AnimatedSwitcher(
-            duration: Duration(milliseconds: reduce ? 0 : 300),
-            transitionBuilder: (child, a) =>
-                ScaleTransition(scale: a, child: child),
-            child: Container(
-                key: ValueKey(done),
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                    color: done ? PixelColors.emerald : const Color(0xff171522),
-                    border: Border.all(
+        icon: t.isQuantity
+            ? const Icon(Icons.add, color: PixelColors.gold, size: 28)
+            : AnimatedSwitcher(
+                duration: Duration(milliseconds: reduce ? 0 : 300),
+                transitionBuilder: (child, a) =>
+                    ScaleTransition(scale: a, child: child),
+                child: Container(
+                    key: ValueKey(done),
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
                         color: done
                             ? PixelColors.emerald
-                            : const Color(0xffded8c2),
-                        width: 2),
-                    borderRadius: BorderRadius.circular(2)),
-                child: done
-                    ? const Icon(Icons.check,
-                        color: PixelColors.bgCanvas, size: 23)
-                    : null)));
+                            : const Color(0xff171522),
+                        border: Border.all(
+                            color: done
+                                ? PixelColors.emerald
+                                : const Color(0xffded8c2),
+                            width: 2),
+                        borderRadius: BorderRadius.circular(2)),
+                    child: done
+                        ? const Icon(Icons.check,
+                            color: PixelColors.bgCanvas, size: 23)
+                        : null)));
     return RpgFrame(
         trim: done
             ? const Color(0xff7fa98b)

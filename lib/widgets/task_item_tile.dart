@@ -1,8 +1,10 @@
+import '../screens/tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import 'urgency_badge.dart';
 
 class TaskItemTile extends StatelessWidget {
+  final Future<void> Function()? onProgressChanged;
   final Task task;
   final ValueChanged<bool?> onToggle;
   final VoidCallback? onDelete;
@@ -10,11 +12,18 @@ class TaskItemTile extends StatelessWidget {
 
   const TaskItemTile({
     super.key,
+    this.onProgressChanged,
     required this.task,
     required this.onToggle,
     this.onDelete,
     this.onEdit,
   });
+
+  Future<void> _progress(BuildContext context) async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => QuestProgressScreen(task: task)));
+    await onProgressChanged?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,20 +46,26 @@ class TaskItemTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: onEdit,
+        onTap: task.isQuantity ? () => _progress(context) : onEdit,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Checkbox(
-                value: isDone,
-                onChanged: onToggle,
-                activeColor: const Color(0xFF22C55E),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4)),
-              ),
+              if (task.isQuantity)
+                IconButton(
+                    tooltip: 'Log progress',
+                    onPressed: () => _progress(context),
+                    icon: const Icon(Icons.add))
+              else
+                Checkbox(
+                  value: isDone,
+                  onChanged: onToggle,
+                  activeColor: const Color(0xFF22C55E),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4)),
+                ),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,6 +81,7 @@ class TaskItemTile extends StatelessWidget {
                         decoration: isDone ? TextDecoration.lineThrough : null,
                       ),
                     ),
+                    if (task.isQuantity) Text(task.progressLabel),
                     if (task.description != null &&
                         task.description!.isNotEmpty) ...[
                       const SizedBox(height: 2),

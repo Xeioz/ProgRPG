@@ -79,7 +79,8 @@ class PixelFonts {
   static TextStyle label(
           {double size = 14, Color color = PixelColors.textBright}) =>
       TextStyle(
-          fontFamily: 'AppSans',
+          fontFamily: 'Monocraft',
+          fontFamilyFallback: const ['AppSans'],
           fontSize: size < 14 ? 14 : size,
           fontWeight: FontWeight.w600,
           color: color,
@@ -89,7 +90,8 @@ class PixelFonts {
   static TextStyle body(
           {double size = 16, Color color = PixelColors.textBright}) =>
       TextStyle(
-          fontFamily: 'AppSans',
+          fontFamily: 'Monocraft',
+          fontFamilyFallback: const ['AppSans'],
           fontSize: size < 16 ? 16 : size,
           color: color,
           height: 1.4);
@@ -192,7 +194,8 @@ class PixelTheme {
           error: PixelColors.crimsonBright,
         ),
         textTheme: ThemeData.dark().textTheme.apply(
-              fontFamily: 'AppSans',
+              fontFamily: 'Monocraft',
+              fontFamilyFallback: const ['AppSans'],
               bodyColor: PixelColors.textBright,
               displayColor: PixelColors.textBright,
             ),
@@ -216,12 +219,14 @@ class PixelTheme {
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
               return const TextStyle(
-                  fontFamily: 'AppSans',
+                  fontFamily: 'Monocraft',
+                  fontFamilyFallback: ['AppSans'],
                   color: PixelColors.navActive,
                   fontSize: 14);
             }
             return const TextStyle(
-                fontFamily: 'AppSans',
+                fontFamily: 'Monocraft',
+                fontFamilyFallback: ['AppSans'],
                 color: PixelColors.navInactive,
                 fontSize: 14);
           }),
@@ -241,11 +246,13 @@ class PixelTheme {
           filled: true,
           fillColor: PixelColors.bgCanvas,
           labelStyle: const TextStyle(
-              fontFamily: 'AppSans',
+              fontFamily: 'Monocraft',
+              fontFamilyFallback: ['AppSans'],
               color: PixelColors.textMuted,
               fontSize: 16),
           hintStyle: const TextStyle(
-              fontFamily: 'AppSans',
+              fontFamily: 'Monocraft',
+              fontFamilyFallback: ['AppSans'],
               color: PixelColors.textMuted,
               fontSize: 16),
           border: OutlineInputBorder(
@@ -326,7 +333,8 @@ class PixelTheme {
         snackBarTheme: const SnackBarThemeData(
           backgroundColor: PixelColors.bgCard,
           contentTextStyle: TextStyle(
-              fontFamily: 'AppSans',
+              fontFamily: 'Monocraft',
+              fontFamilyFallback: ['AppSans'],
               color: PixelColors.textBright,
               fontSize: 16),
         ),

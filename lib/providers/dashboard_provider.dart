@@ -58,6 +58,13 @@ class DashboardProvider extends ChangeNotifier {
       final List rawUpcoming = data['upcoming_tasks'] ?? [];
       _upcomingTasks = rawUpcoming.map((item) {
         return Task(
+          tracking: item['tracking'] == 'quantity'
+              ? TrackingMethod.quantity
+              : TrackingMethod.checkbox,
+          target: (item['target'] as num?)?.toDouble() ?? 1,
+          quantity: (item['quantity'] as num?)?.toDouble() ?? 0,
+          unit: item['unit'] as String? ?? '',
+          createdAt: DateTime.tryParse(item['created_at']?.toString() ?? ''),
           questType: QuestType.values.firstWhere(
               (t) => t.name == item['quest_type'],
               orElse: () => QuestType.main),

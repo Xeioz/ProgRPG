@@ -38,7 +38,7 @@ class QuietGame extends GamificationProvider {
 }
 
 void main() {
-  testWidgets('first Board quest uses saved goal ID and posts one notification',
+  testWidgets('first Daily quest uses saved goal ID without notification spam',
       (tester) async {
     final db = EmptyQuestDatabase();
     final game = QuietGame(db);
@@ -57,10 +57,20 @@ void main() {
           ChangeNotifierProvider<TaskProvider>.value(value: tasks),
         ],
         child: MaterialApp(
-            theme: PixelTheme.theme, home: Builder(builder: (context) => Scaffold(body: TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuestBoardScreen())), child: const Text('Open creator')))))));
+            theme: PixelTheme.theme,
+            home: Builder(
+                builder: (context) => Scaffold(
+                    body: TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const QuestBoardScreen())),
+                        child: const Text('Open creator')))))));
     await tester.tap(find.text('Open creator'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'My first quest');
+    await tester.ensureVisible(find.text('Create quest'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Create quest'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create quest'));
@@ -68,7 +78,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(db.saved?.goalId, 42);
     expect(db.saved?.title, 'My first quest');
-    expect(notices, [73]);
+    expect(notices, isEmpty);
     expect(reminders,
         isEmpty); // Daily quests reset; timed reminders are main/side.
     expect(find.text('Quest created.'), findsOneWidget);

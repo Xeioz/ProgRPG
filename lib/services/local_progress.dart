@@ -178,6 +178,9 @@ extension LocalProgress on DatabaseService {
       );
       if (rows.isEmpty) throw DatabaseException('Task no longer exists.');
       final row = rows.single;
+      if (row['tracking'] == 'quantity') {
+        throw DatabaseException('Use Log progress to update this quest.');
+      }
       if (row['quest_type'] == 'daily' &&
           row['occurrence_day'] != localDay(clock())) {
         throw DatabaseException('A new day has started. Refresh this quest.');
@@ -314,7 +317,12 @@ extension LocalProgress on DatabaseService {
           "user_id = ? AND status = 'completed' AND completed_at IS NOT NULL",
       whereArgs: [currentUserId],
     );
+    final quantityRewards = await (await database).query('progress_rewards',
+        columns: ['earned_at'],
+        where: 'user_id = ? AND active = 1',
+        whereArgs: [currentUserId]);
     final allRows = [
+      ...quantityRewards,
       ...rows,
       ...archived.map((r) => {'earned_at': r['completed_at']}),
     ];

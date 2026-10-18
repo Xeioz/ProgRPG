@@ -192,6 +192,8 @@ void main() {
         expect(tester.takeException(), isNull, reason: entry.key);
         if (entry.key == 'task' || entry.key == 'setup') {
           tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+          await tester.ensureVisible(find.byType(TextFormField).first);
+          await tester.pumpAndSettle();
           await tester.tap(find.byType(TextFormField).first);
           await tester.pumpAndSettle();
           final submit =

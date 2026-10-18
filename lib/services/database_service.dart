@@ -21,6 +21,7 @@ part 'daily_progress.dart';
 part 'quest_statistics.dart';
 part 'timer_storage.dart';
 part 'backup_storage.dart';
+part 'quantity_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -67,13 +68,14 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
         if (oldVersion < 4) await _createQuestStatistics(db);
         if (oldVersion < 5) await _createTimerTables(db);
         if (oldVersion < 6) await _upgradePhaseTwo(db);
+        if (oldVersion < 7) await _createQuantityTables(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -159,6 +161,7 @@ class DatabaseService {
     await _createQuestStatistics(db);
     await _createTimerTables(db);
     await _upgradePhaseTwo(db);
+    await _createQuantityTables(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
@@ -473,6 +476,7 @@ class DatabaseService {
   }
 
   Future<Task> createTask(Task task) async {
+    _validateTracking(task);
     await reconcileDailyQuests();
     final db = await database;
     return db.transaction((txn) async {
@@ -484,8 +488,12 @@ class DatabaseService {
       if (goals.isEmpty) {
         throw DatabaseException('Please choose an existing goal.');
       }
-      final now = DateTime.now().toIso8601String();
+      final now = clock().toIso8601String();
       final row = <String, Object?>{
+        'tracking': task.tracking.name,
+        'target': task.target,
+        'unit': task.unit.trim(),
+        'quantity': 0.0,
         'quest_type': task.questType.name,
         'occurrence_day':
             task.questType == QuestType.daily ? localDay(clock()) : null,
@@ -518,6 +526,8 @@ class DatabaseService {
   }
 
   Future<Task> updateTask(int id, Task task) async {
+    _validateTracking(task);
+    await ensurePlayerState();
     await reconcileDailyQuests();
     final db = await database;
     return db.transaction((txn) async {
@@ -540,7 +550,22 @@ class DatabaseService {
         throw DatabaseException(
             'A new daily quest has started. Reopen it before editing.');
       }
+      final previous = rows.single;
+      final hasEntries = Sqflite.firstIntValue(await txn.rawQuery(
+              'SELECT COUNT(*) FROM progress_entries WHERE task_id = ? AND user_id = ?',
+              [id, currentUserId]))! >
+          0;
+      if ((hasEntries || previous['status'] == 'completed') &&
+          (previous['tracking'] != task.tracking.name ||
+              previous['unit'] != task.unit.trim() ||
+              previous['quest_type'] != task.questType.name)) {
+        throw DatabaseException(
+            'Tracking, unit and recurrence cannot change after progress. Create a new quest instead.');
+      }
       final changes = <String, Object?>{
+        'tracking': task.tracking.name,
+        'target': task.target,
+        'unit': task.unit.trim(),
         'goal_id': task.goalId,
         'title': task.title,
         'description': task.description,
@@ -577,14 +602,21 @@ class DatabaseService {
         where: 'id = ? AND user_id = ?',
         whereArgs: [id, currentUserId],
       );
+      if (task.isQuantity) {
+        await _refreshQuantity(
+            this,
+            txn,
+            id,
+            task.questType == QuestType.daily ? localDay(clock()) : '',
+            clock());
+      }
       await _recalculateAndRecordGoalProgress(txn, task.goalId);
       final oldGoalId = rows.single['goal_id'] as int;
       if (oldGoalId != task.goalId) {
         await _recalculateAndRecordGoalProgress(txn, oldGoalId);
       }
       return _taskFromRow({
-        ...rows.single,
-        ...changes,
+        ...(await txn.query('tasks', where: 'id = ?', whereArgs: [id])).single,
         'goal_title': goals.single['title'],
       });
     });
@@ -713,6 +745,11 @@ class DatabaseService {
 
     final upcomingTasks = upcomingRows.map((r) {
       return {
+        'tracking': r['tracking'],
+        'target': r['target'],
+        'quantity': r['quantity'],
+        'unit': r['unit'],
+        'created_at': r['created_at'],
         'quest_type': r['quest_type'],
         'occurrence_day': r['occurrence_day'],
         'reminder_at': r['reminder_at'],
@@ -863,6 +900,13 @@ class DatabaseService {
     if (r['priority'] == 'low') priority = TaskPriority.low;
 
     return Task(
+      createdAt: DateTime.tryParse(r['created_at']?.toString() ?? ''),
+      tracking: r['tracking'] == 'quantity'
+          ? TrackingMethod.quantity
+          : TrackingMethod.checkbox,
+      target: (r['target'] as num?)?.toDouble() ?? 1,
+      quantity: (r['quantity'] as num?)?.toDouble() ?? 0,
+      unit: r['unit'] as String? ?? '',
       questType: QuestType.values.firstWhere((t) => t.name == r['quest_type'],
           orElse: () => QuestType.main),
       occurrenceDay: r['occurrence_day'] as String?,

@@ -1,3 +1,4 @@
+import 'tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,6 +48,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final gam = context.read<GamificationProvider>();
     final total = dash.pendingTasksCount + dash.completedTasksCount;
     gam.setDailyTaskCount(total, dash.completedTasksCount);
+  }
+
+  Future<void> _openProgress(Task task) async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => QuestProgressScreen(task: task)));
+    if (!mounted) return;
+    await context.read<DashboardProvider>().fetchDashboard(quietly: true);
+    if (mounted) _syncGamification();
   }
 
   Future<void> _toggleTask(Task task, bool completed) async {
@@ -503,8 +512,10 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         compact: compact,
         expanded: expanded,
         busy: _saving.contains(t.id),
-        onDetails: details,
-        onToggle: () => _toggleTask(t, t.status == TaskStatus.completed),
+        onDetails: t.isQuantity ? () => _openProgress(t) : details,
+        onToggle: t.isQuantity
+            ? () => _openProgress(t)
+            : () => _toggleTask(t, t.status == TaskStatus.completed),
       );
 
   Widget _buildDailyQuestsSection(DashboardProvider dash) {

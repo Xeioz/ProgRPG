@@ -32,6 +32,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
+  int _statsRevision = 0;
   int _currentIndex = 0;
   final Set<int> _visited = {0};
   bool _navigating = false;
@@ -164,7 +165,12 @@ class _DashboardScreenState extends State<DashboardScreen>
         }
       }
     } finally {
-      if (mounted) setState(() => _navigating = false);
+      if (mounted) {
+        setState(() {
+          _navigating = false;
+          if (index == 2) _statsRevision++;
+        });
+      }
     }
   }
 
@@ -197,7 +203,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox.shrink(),
             const SizedBox.shrink(),
             if (_visited.contains(3))
-              StatsScreen(active: _currentIndex == 3 && !_navigating)
+              StatsScreen(
+                  active: _currentIndex == 3 && !_navigating,
+                  revision: _statsRevision)
             else
               const SizedBox.shrink(),
             if (_visited.contains(4))
@@ -308,7 +316,10 @@ class PixelNavBar extends StatelessWidget {
                                                     .toLowerCase(),
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                                fontFamily: 'AppSans',
+                                                fontFamily: 'Monocraft',
+                                                fontFamilyFallback: const [
+                                                  'AppSans'
+                                                ],
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,
                                                 height: 1.2,

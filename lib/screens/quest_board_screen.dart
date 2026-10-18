@@ -1,3 +1,4 @@
+import 'tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -86,8 +87,9 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                 child: ListTile(
                                     title: Text(task.title,
                                         style: PixelFonts.body(size: 19)),
-                                    subtitle: Text(
-                                        task.status == TaskStatus.completed
+                                    subtitle: Text(task.isQuantity
+                                        ? task.progressLabel
+                                        : task.status == TaskStatus.completed
                                             ? 'Completed'
                                             : 'Pending'),
                                     trailing: const Icon(Icons.edit_outlined,
@@ -96,8 +98,11 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                       await Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                              builder: (_) => TaskFormScreen(
-                                                  existingTask: task)));
+                                              builder: (_) => task.isQuantity
+                                                  ? QuestProgressScreen(
+                                                      task: task)
+                                                  : TaskFormScreen(
+                                                      existingTask: task)));
                                       if (mounted) provider.fetchTasks();
                                     }));
                           }))),

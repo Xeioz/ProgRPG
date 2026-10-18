@@ -158,7 +158,8 @@ class PixelButton extends StatelessWidget {
                       child: Text(label,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontFamily: 'AppSans',
+                              fontFamily: 'Monocraft',
+                              fontFamilyFallback: const ['AppSans'],
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: foreground))),

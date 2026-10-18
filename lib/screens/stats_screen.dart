@@ -17,7 +17,9 @@ import 'history_screen.dart';
 class StatsScreen extends StatefulWidget {
   final Future<ProgressStats> Function()? load;
   final bool active;
-  const StatsScreen({super.key, this.load, this.active = true});
+  final int revision;
+  const StatsScreen(
+      {super.key, this.load, this.active = true, this.revision = 0});
   @override
   State<StatsScreen> createState() => _StatsScreenState();
 }
@@ -78,7 +80,10 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant StatsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) _load();
+    if (widget.active &&
+        (!oldWidget.active || widget.revision != oldWidget.revision)) {
+      _load();
+    }
   }
 
   @override

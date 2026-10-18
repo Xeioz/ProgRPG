@@ -99,6 +99,13 @@ void main() {
           await tester.pump();
         }
         await tester.pumpAndSettle();
+        // Returning routes can start database reads during their final rebuild.
+        for (var i = 0; i < 12; i++) {
+          await tester.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
 

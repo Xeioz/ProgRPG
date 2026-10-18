@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
-import 'potion_tube.dart';
 import 'rpg_frame.dart';
 
 /// Decorative motion only; the status describes actual initialization.
@@ -47,12 +46,13 @@ class _RealmIntroState extends State<RealmIntro>
                         builder: (_, __) => Transform.translate(
                             offset: Offset(
                                 0, math.sin(_motion.value * math.pi * 2) * 7),
-                            child: const RpgFrame(
-                                padding: EdgeInsets.all(24),
-                                child: PotionTube(
-                                    height: 150,
-                                    fractions: [.7],
-                                    colors: [Color(0xffc44ee9)])))),
+                            child: RpgFrame(
+                                padding: const EdgeInsets.all(24),
+                                child: Image.asset(
+                                    'assets/branding/progrpg-icon.png',
+                                    width: 144,
+                                    height: 144,
+                                    filterQuality: FilterQuality.none)))),
                     const SizedBox(height: 28),
                     Text('ProgRPG',
                         style: PixelFonts.title(

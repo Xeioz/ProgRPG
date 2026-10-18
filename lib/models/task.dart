@@ -1,5 +1,14 @@
 enum QuestType { daily, main, side }
 
+enum TrackingMethod { checkbox, quantity }
+
+String formatQuantity(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value
+        .toStringAsFixed(2)
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+
 enum TaskPriority { low, medium, high }
 
 enum TaskStatus { pending, completed }
@@ -9,6 +18,14 @@ enum TaskUrgency { overdue, dueSoon, dueToday, upcoming, none }
 const _unchanged = Object();
 
 class Task {
+  final DateTime? createdAt;
+  final TrackingMethod tracking;
+  final double target, quantity;
+  final String unit;
+  bool get isQuantity => tracking == TrackingMethod.quantity;
+  String get progressLabel =>
+      '${formatQuantity(quantity)} / ${formatQuantity(target)} $unit';
+  double get fraction => target <= 0 ? 0 : (quantity / target).clamp(0, 1);
   final QuestType questType;
   final String? occurrenceDay;
   final DateTime? reminderAt;
@@ -25,6 +42,11 @@ class Task {
   final String? goalTitle;
 
   Task({
+    this.createdAt,
+    this.tracking = TrackingMethod.checkbox,
+    this.target = 1,
+    this.quantity = 0,
+    this.unit = '',
     this.questType = QuestType.main,
     this.occurrenceDay,
     this.reminderAt,
@@ -48,6 +70,13 @@ class Task {
     }
 
     return Task(
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+      tracking: json['tracking'] == 'quantity'
+          ? TrackingMethod.quantity
+          : TrackingMethod.checkbox,
+      target: (json['target'] as num?)?.toDouble() ?? 1,
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 0,
+      unit: json['unit'] as String? ?? '',
       id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
       goalId: json['goal_id'] is int
           ? json['goal_id']
@@ -78,6 +107,9 @@ class Task {
 
   Map<String, dynamic> toJson() {
     return {
+      'tracking': tracking.name,
+      'target': target,
+      'unit': unit,
       'quest_type': questType.name,
       'goal_id': goalId,
       'title': title,
@@ -126,6 +158,10 @@ class Task {
   }
 
   Task copyWith({
+    TrackingMethod? tracking,
+    double? target,
+    double? quantity,
+    String? unit,
     QuestType? questType,
     int? goalId,
     String? title,
@@ -138,6 +174,11 @@ class Task {
     String? goalTitle,
   }) {
     return Task(
+      createdAt: createdAt,
+      tracking: tracking ?? this.tracking,
+      target: target ?? this.target,
+      quantity: quantity ?? this.quantity,
+      unit: unit ?? this.unit,
       questType: questType ?? this.questType,
       occurrenceDay: occurrenceDay,
       reminderAt: reminderAt,

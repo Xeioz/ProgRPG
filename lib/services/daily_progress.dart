@@ -63,7 +63,9 @@ Future<void> _createDailyTables(DatabaseExecutor db, DateTime now) async {
           where: 'id = ?',
           whereArgs: [row['id']]);
       await _syncDailyEntry(db, {
-        ...row,
+        for (final entry in row.entries)
+          if (!['tracking', 'target', 'unit', 'quantity'].contains(entry.key))
+            entry.key: entry.value,
         'status': status,
         'completed_at': status == 'completed' ? row['completed_at'] : null
       });
@@ -108,7 +110,11 @@ Future<void> _syncDailyEntry(
         'day': row['occurrence_day'],
         'title': row['title'],
         'status': row['status'],
-        'completed_at': row['completed_at']
+        'completed_at': row['completed_at'],
+        if (row.containsKey('tracking')) 'tracking': row['tracking'],
+        if (row.containsKey('target')) 'target': row['target'],
+        if (row.containsKey('unit')) 'unit': row['unit'],
+        if (row.containsKey('quantity')) 'quantity': row['quantity'],
       },
       conflictAlgorithm: ConflictAlgorithm.replace);
 }
@@ -187,6 +193,10 @@ extension DailyProgress on DatabaseService {
                 'user_id': currentUserId,
                 'day': localDay(day),
                 'title': row['title'],
+                'tracking': row['tracking'],
+                'target': row['target'],
+                'unit': row['unit'],
+                'quantity': first ? row['quantity'] : 0.0,
                 'status': first && row['status'] == 'completed'
                     ? 'completed'
                     : 'missed',
@@ -202,6 +212,7 @@ extension DailyProgress on DatabaseService {
         await batch.commit(noResult: true);
         final reset = {
           ...row,
+          'quantity': 0.0,
           'status': 'pending',
           'completed_at': null,
           'occurrence_day': today,
@@ -212,6 +223,7 @@ extension DailyProgress on DatabaseService {
         await txn.update(
             'tasks',
             {
+              'quantity': 0.0,
               'status': 'pending',
               'completed_at': null,
               'occurrence_day': today,

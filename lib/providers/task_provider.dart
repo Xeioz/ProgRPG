@@ -91,6 +91,9 @@ class TaskProvider extends ChangeNotifier {
     QuestType questType = QuestType.main,
     TaskPriority priority = TaskPriority.medium,
     DateTime? dueDate,
+    TrackingMethod tracking = TrackingMethod.checkbox,
+    double target = 1,
+    String unit = '',
   }) async {
     if (_creating) return false;
     _creating = true;
@@ -100,6 +103,9 @@ class TaskProvider extends ChangeNotifier {
 
     try {
       final taskToCreate = Task(
+        tracking: tracking,
+        target: target,
+        unit: unit,
         questType: questType,
         id: 0,
         goalId: goalId,
@@ -117,7 +123,9 @@ class TaskProvider extends ChangeNotifier {
       // Schedule reminder if due date is set
       await _updateReminder(created, allowImmediate: true);
       try {
-        await _notifyTaskCreated(created);
+        if (created.questType != QuestType.daily) {
+          await _notifyTaskCreated(created);
+        }
       } catch (_) {
         _errorMessage = 'Task saved. Its notification could not be shown.';
       }
@@ -222,6 +230,66 @@ class TaskProvider extends ChangeNotifier {
     } catch (_) {
       _errorMessage = 'Task saved. Its reminder could not be updated.';
     }
+  }
+
+  Future<int?> saveProgress(Task task,
+      {required double amount,
+      required DateTime date,
+      required String requestKey,
+      String note = '',
+      int? entryId,
+      int? expectedRevision}) async {
+    if (!_updatingTaskIds.add(task.id)) return null;
+    _invalidateReads();
+    _errorMessage = null;
+    _notify();
+    try {
+      final id = await _dbService.saveProgress(
+          taskId: task.id,
+          amount: amount,
+          date: date,
+          requestKey: requestKey,
+          note: note,
+          entryId: entryId,
+          expectedDay: task.occurrenceDay,
+          expectedRevision: expectedRevision);
+      await _publishProgress(task.id);
+      return id;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return null;
+    } finally {
+      _updatingTaskIds.remove(task.id);
+      _notify();
+    }
+  }
+
+  Future<bool> deleteProgress(Task task, int id) async {
+    if (!_updatingTaskIds.add(task.id)) return false;
+    _invalidateReads();
+    _errorMessage = null;
+    _notify();
+    try {
+      await _dbService.deleteProgress(task.id, id);
+      await _publishProgress(task.id);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return false;
+    } finally {
+      _updatingTaskIds.remove(task.id);
+      _notify();
+    }
+  }
+
+  Future<void> _publishProgress(int id) async {
+    final updated = await _dbService.getTask(id);
+    if (updated != null) {
+      final index = _tasks.indexWhere((t) => t.id == id);
+      if (index >= 0) _tasks[index] = updated;
+      await _updateReminder(updated);
+    }
+    await _gamification.reload();
   }
 
   Future<bool> toggleTaskStatus(Task task) async {

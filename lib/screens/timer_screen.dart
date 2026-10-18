@@ -62,8 +62,7 @@ class _TimerScreenState extends State<TimerScreen> {
           sound: _sound,
           strict: !_background);
       if (mounted && started && !notificationsAllowed) {
-        _message(
-            'Timer started. Allow notifications in phone settings to hear timer alerts.');
+        _message('Timer started. Alerts are disabled.');
       }
     } finally {
       if (mounted) setState(() => _working = false);
