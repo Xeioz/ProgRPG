@@ -87,7 +87,7 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                 child: ListTile(
                                     title: Text(task.title,
                                         style: PixelFonts.body(size: 19)),
-                                    subtitle: Text(task.isQuantity
+                                    subtitle: Text(task.hasProgressTracking
                                         ? task.progressLabel
                                         : task.status == TaskStatus.completed
                                             ? 'Completed'
@@ -98,11 +98,12 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                       await Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                              builder: (_) => task.isQuantity
-                                                  ? QuestProgressScreen(
-                                                      task: task)
-                                                  : TaskFormScreen(
-                                                      existingTask: task)));
+                                              builder: (_) =>
+                                                  task.hasProgressTracking
+                                                      ? QuestProgressScreen(
+                                                          task: task)
+                                                      : TaskFormScreen(
+                                                          existingTask: task)));
                                       if (mounted) provider.fetchTasks();
                                     }));
                           }))),

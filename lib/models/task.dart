@@ -1,6 +1,6 @@
 enum QuestType { daily, main, side }
 
-enum TrackingMethod { checkbox, quantity }
+enum TrackingMethod { checkbox, quantity, milestones }
 
 String formatQuantity(double value) => value == value.roundToDouble()
     ? value.toInt().toString()
@@ -22,9 +22,14 @@ class Task {
   final TrackingMethod tracking;
   final double target, quantity;
   final String unit;
+  bool get isMilestone => tracking == TrackingMethod.milestones;
+  bool get hasProgressTracking => tracking != TrackingMethod.checkbox;
   bool get isQuantity => tracking == TrackingMethod.quantity;
-  String get progressLabel =>
-      '${formatQuantity(quantity)} / ${formatQuantity(target)} $unit';
+  String get progressLabel => isMilestone
+      ? (target == 0
+          ? 'No milestones yet'
+          : '${quantity.toInt()} of ${target.toInt()} milestones completed')
+      : '${formatQuantity(quantity)} / ${formatQuantity(target)} $unit';
   double get fraction => target <= 0 ? 0 : (quantity / target).clamp(0, 1);
   final QuestType questType;
   final String? occurrenceDay;
@@ -71,9 +76,9 @@ class Task {
 
     return Task(
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
-      tracking: json['tracking'] == 'quantity'
-          ? TrackingMethod.quantity
-          : TrackingMethod.checkbox,
+      tracking: TrackingMethod.values.firstWhere(
+          (t) => t.name == json['tracking'],
+          orElse: () => TrackingMethod.checkbox),
       target: (json['target'] as num?)?.toDouble() ?? 1,
       quantity: (json['quantity'] as num?)?.toDouble() ?? 0,
       unit: json['unit'] as String? ?? '',

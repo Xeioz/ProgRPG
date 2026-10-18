@@ -181,6 +181,20 @@ class PixelDecor {
 // ──────────────────────────────────────────────────────────────────────────────
 // FLUTTER THEME DATA
 // ──────────────────────────────────────────────────────────────────────────────
+/// Material 2 date headers use TextTheme rather than DatePickerTheme's headline.
+/// Keep the selected date readable without truncating the bundled pixel font.
+Widget pixelDatePickerBuilder(BuildContext context, Widget? child) {
+  final theme = Theme.of(context);
+  final large = MediaQuery.textScalerOf(context).scale(16) > 24;
+  return Theme(
+      data: theme.copyWith(
+          textTheme: theme.textTheme.copyWith(
+        headlineMedium: PixelFonts.title(size: large ? 18 : 22),
+        headlineSmall: PixelFonts.title(size: 20),
+      )),
+      child: child!);
+}
+
 class PixelTheme {
   PixelTheme._();
 
@@ -199,6 +213,42 @@ class PixelTheme {
               bodyColor: PixelColors.textBright,
               displayColor: PixelColors.textBright,
             ),
+        datePickerTheme: DatePickerThemeData(
+          backgroundColor: PixelColors.bgCard,
+          shape: const RpgBorder(
+              side: BorderSide(color: PixelColors.gold, width: 3)),
+          headerBackgroundColor: PixelColors.navBg,
+          headerForegroundColor: PixelColors.gold,
+          headerHeadlineStyle: PixelFonts.title(size: 24),
+          headerHelpStyle: PixelFonts.label(),
+          weekdayStyle: PixelFonts.label(color: PixelColors.textMuted),
+          dayStyle: PixelFonts.label(),
+          yearStyle: PixelFonts.label(),
+          dayShape: WidgetStateProperty.resolveWith((states) => RpgBorder(
+              side: states.contains(WidgetState.selected)
+                  ? const BorderSide(color: PixelColors.gold)
+                  : BorderSide.none)),
+          dayForegroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? PixelColors.textMuted.withValues(alpha: .45)
+                  : states.contains(WidgetState.selected)
+                      ? PixelColors.bgCanvas
+                      : PixelColors.textBright),
+          dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? PixelColors.gold
+                  : Colors.transparent),
+          todayBorder:
+              const BorderSide(color: PixelColors.xpBlueBright, width: 2),
+          todayForegroundColor: WidgetStateProperty.resolveWith((states) =>
+              states.contains(WidgetState.selected)
+                  ? PixelColors.bgCanvas
+                  : PixelColors.xpBlueBright),
+          confirmButtonStyle: TextButton.styleFrom(
+              textStyle: PixelFonts.label(), shape: const RpgBorder()),
+          cancelButtonStyle: TextButton.styleFrom(
+              textStyle: PixelFonts.label(), shape: const RpgBorder()),
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: PixelColors.navBg,
           shape: RpgBorder(),

@@ -22,6 +22,7 @@ part 'quest_statistics.dart';
 part 'timer_storage.dart';
 part 'backup_storage.dart';
 part 'quantity_storage.dart';
+part 'milestone_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -68,7 +69,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 7,
+      version: 8,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
@@ -76,6 +77,7 @@ class DatabaseService {
         if (oldVersion < 5) await _createTimerTables(db);
         if (oldVersion < 6) await _upgradePhaseTwo(db);
         if (oldVersion < 7) await _createQuantityTables(db);
+        if (oldVersion < 8) await _createMilestoneTables(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -162,6 +164,7 @@ class DatabaseService {
     await _createTimerTables(db);
     await _upgradePhaseTwo(db);
     await _createQuantityTables(db);
+    await _createMilestoneTables(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
@@ -491,8 +494,8 @@ class DatabaseService {
       final now = clock().toIso8601String();
       final row = <String, Object?>{
         'tracking': task.tracking.name,
-        'target': task.target,
-        'unit': task.unit.trim(),
+        'target': task.isMilestone ? 0 : task.target,
+        'unit': task.isMilestone ? 'milestones' : task.unit.trim(),
         'quantity': 0.0,
         'quest_type': task.questType.name,
         'occurrence_day':
@@ -514,6 +517,8 @@ class DatabaseService {
         row['due_date'] = _dailyEnd(clock()).toIso8601String();
       }
       final id = await txn.insert('tasks', row);
+      await _appendQuestEvent(
+          txn, {...row, 'id': id}, 'created', 'Quest created', clock());
       await _syncDailyEntry(txn, {...row, 'id': id});
       await _syncNotice(txn, {...row, 'id': id}, clock());
       await _recalculateAndRecordGoalProgress(txn, task.goalId);
@@ -555,17 +560,22 @@ class DatabaseService {
               'SELECT COUNT(*) FROM progress_entries WHERE task_id = ? AND user_id = ?',
               [id, currentUserId]))! >
           0;
-      if ((hasEntries || previous['status'] == 'completed') &&
+      final hasMilestones = Sqflite.firstIntValue(await txn.rawQuery(
+              'SELECT COUNT(*) FROM task_milestones WHERE task_id = ?',
+              [id]))! >
+          0;
+      if ((hasEntries || hasMilestones || previous['status'] == 'completed') &&
           (previous['tracking'] != task.tracking.name ||
-              previous['unit'] != task.unit.trim() ||
+              previous['unit'] !=
+                  (task.isMilestone ? 'milestones' : task.unit.trim()) ||
               previous['quest_type'] != task.questType.name)) {
         throw DatabaseException(
             'Tracking, unit and recurrence cannot change after progress. Create a new quest instead.');
       }
       final changes = <String, Object?>{
         'tracking': task.tracking.name,
-        'target': task.target,
-        'unit': task.unit.trim(),
+        'target': task.isMilestone ? 0 : task.target,
+        'unit': task.isMilestone ? 'milestones' : task.unit.trim(),
         'goal_id': task.goalId,
         'title': task.title,
         'description': task.description,
@@ -602,6 +612,11 @@ class DatabaseService {
         where: 'id = ? AND user_id = ?',
         whereArgs: [id, currentUserId],
       );
+      if (task.isMilestone) {
+        await _refreshMilestones(this, txn, id, clock());
+      }
+      await _appendQuestEvent(txn, {...rows.single, ...changes}, 'edited',
+          'Quest details updated', clock());
       if (task.isQuantity) {
         await _refreshQuantity(
             this,
@@ -901,9 +916,8 @@ class DatabaseService {
 
     return Task(
       createdAt: DateTime.tryParse(r['created_at']?.toString() ?? ''),
-      tracking: r['tracking'] == 'quantity'
-          ? TrackingMethod.quantity
-          : TrackingMethod.checkbox,
+      tracking: TrackingMethod.values.firstWhere((t) => t.name == r['tracking'],
+          orElse: () => TrackingMethod.checkbox),
       target: (r['target'] as num?)?.toDouble() ?? 1,
       quantity: (r['quantity'] as num?)?.toDouble() ?? 0,
       unit: r['unit'] as String? ?? '',

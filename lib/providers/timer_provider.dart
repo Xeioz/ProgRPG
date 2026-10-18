@@ -182,7 +182,9 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
         } else {
           _focusClock.stop();
         }
-        if (current.isActive && !updated.isActive) await game.reload();
+        if (current.isActive && !updated.isActive) {
+          await game.reloadWithCelebration();
+        }
         if (action != 'tick' || current.state != updated.state) {
           await _syncNotices();
         }

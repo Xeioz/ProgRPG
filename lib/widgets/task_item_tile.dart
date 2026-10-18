@@ -46,14 +46,14 @@ class TaskItemTile extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: task.isQuantity ? () => _progress(context) : onEdit,
+        onTap: task.hasProgressTracking ? () => _progress(context) : onEdit,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              if (task.isQuantity)
+              if (task.hasProgressTracking)
                 IconButton(
                     tooltip: 'Log progress',
                     onPressed: () => _progress(context),
@@ -81,7 +81,7 @@ class TaskItemTile extends StatelessWidget {
                         decoration: isDone ? TextDecoration.lineThrough : null,
                       ),
                     ),
-                    if (task.isQuantity) Text(task.progressLabel),
+                    if (task.hasProgressTracking) Text(task.progressLabel),
                     if (task.description != null &&
                         task.description!.isNotEmpty) ...[
                       const SizedBox(height: 2),

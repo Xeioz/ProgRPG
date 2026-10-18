@@ -12,6 +12,9 @@ void _validateAmount(double value) {
 }
 
 void _validateTracking(Task task) {
+  if (task.isMilestone && task.questType != QuestType.main) {
+    throw DatabaseException('Milestones are available for Main quests.');
+  }
   if (task.isQuantity) {
     _validateAmount(task.target);
     if (task.unit.trim().isEmpty || task.unit.trim().length > 24) {

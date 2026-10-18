@@ -116,7 +116,8 @@ void main() {
           MaterialPageRoute(builder: (_) => QuestProgressScreen(task: task)));
       await drain();
       await capture(tester, key, 'quantity-empty', config.$1);
-      await tester.ensureVisible(find.text('Log progress'));
+      await tester.scrollUntilVisible(find.text('Log progress'), 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log progress'));
       await drain();
@@ -130,11 +131,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save progress'));
       await drain();
+      await tester.scrollUntilVisible(find.text('4 / 10 pages'), -200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('4 / 10 pages'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('+4 pages'), 200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('+4 pages'), findsOneWidget);
       await capture(tester, key, 'quantity-partial', config.$1);
       await tester.tap(find.text('Undo'));
       await drain();
+      await tester.scrollUntilVisible(find.text('0 / 10 pages'), -200,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('0 / 10 pages'), findsOneWidget);
       expect(find.text('+4 pages'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());

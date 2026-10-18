@@ -165,6 +165,7 @@ class TaskProvider extends ChangeNotifier {
 
       await _updateReminder(updated,
           allowImmediate: previous.reminderAt != updated.reminderAt);
+      await _gamification.reloadWithCelebration();
 
       _isLoading = false;
       _notify();
@@ -282,6 +283,11 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshTrackedTask(int id) async {
+    await _publishProgress(id);
+    _notify();
+  }
+
   Future<void> _publishProgress(int id) async {
     final updated = await _dbService.getTask(id);
     if (updated != null) {
@@ -289,7 +295,7 @@ class TaskProvider extends ChangeNotifier {
       if (index >= 0) _tasks[index] = updated;
       await _updateReminder(updated);
     }
-    await _gamification.reload();
+    await _gamification.reloadWithCelebration();
   }
 
   Future<bool> toggleTaskStatus(Task task) async {
@@ -319,7 +325,7 @@ class TaskProvider extends ChangeNotifier {
       final index = _tasks.indexWhere((item) => item.id == updated.id);
       if (index != -1) _tasks[index] = updated;
 
-      await _gamification.reload();
+      await _gamification.reloadWithCelebration();
 
       await _updateReminder(updated);
       _notify();

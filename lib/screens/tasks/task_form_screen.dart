@@ -49,6 +49,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       _target.text = formatQuantity(task!.target);
       _unit.text = task.unit;
     }
+    if (task?.isMilestone ?? false) {
+      _unit.text = 'milestones';
+    }
     _type = task?.questType ?? widget.initialType;
     _priority = task?.priority ?? TaskPriority.medium;
     _goal = task?.goalId ?? widget.initialGoalId;
@@ -72,6 +75,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   Future<void> _date() async {
     final now = DateTime.now();
     final chosen = await showDatePicker(
+        builder: pixelDatePickerBuilder,
         context: context,
         initialDate: _due != null && _due!.isAfter(now) ? _due! : now,
         firstDate: DateTime(now.year, now.month, now.day),
@@ -110,8 +114,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               target: _tracking == TrackingMethod.quantity
                   ? double.parse(_target.text.trim())
                   : 1,
-              unit:
-                  _tracking == TrackingMethod.quantity ? _unit.text.trim() : '',
+              unit: _tracking == TrackingMethod.quantity
+                  ? _unit.text.trim()
+                  : _tracking == TrackingMethod.milestones
+                      ? 'milestones'
+                      : '',
               goalId: _goal!,
               title: _title.text.trim(),
               description: _description.text.trim(),
@@ -123,8 +130,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               target: _tracking == TrackingMethod.quantity
                   ? double.parse(_target.text.trim())
                   : 1,
-              unit:
-                  _tracking == TrackingMethod.quantity ? _unit.text.trim() : '',
+              unit: _tracking == TrackingMethod.quantity
+                  ? _unit.text.trim()
+                  : _tracking == TrackingMethod.milestones
+                      ? 'milestones'
+                      : '',
               goalId: _goal!,
               title: _title.text.trim(),
               description: _description.text.trim(),
@@ -184,6 +194,11 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                       _due = null;
                                     }
                                     _type = v;
+                                    if (_type != QuestType.main &&
+                                        _tracking ==
+                                            TrackingMethod.milestones) {
+                                      _tracking = TrackingMethod.checkbox;
+                                    }
                                   })),
                           const SizedBox(height: 20),
                           Text(
@@ -306,18 +321,32 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                               spacing: 12,
                               runSpacing: 12,
                               children: [
-                                for (final method in TrackingMethod.values)
+                                for (final method in TrackingMethod.values
+                                    .where((m) =>
+                                        m != TrackingMethod.milestones ||
+                                        _type == QuestType.main))
                                   ChoiceChip(
-                                      label: Text(
-                                          method == TrackingMethod.checkbox
-                                              ? 'Checkbox'
-                                              : 'Quantity'),
+                                      label: Text(method ==
+                                              TrackingMethod.checkbox
+                                          ? 'Checkbox'
+                                          : method == TrackingMethod.quantity
+                                              ? 'Quantity'
+                                              : 'Milestones'),
                                       selected: method == _tracking,
-                                      onSelected: widget.isEditing
+                                      onSelected: widget.isEditing &&
+                                              !(widget.existingTask!.tracking ==
+                                                      TrackingMethod.checkbox &&
+                                                  widget.existingTask!.status ==
+                                                      TaskStatus.pending)
                                           ? null
                                           : (_) => setState(
                                               () => _tracking = method)),
                               ]),
+                          if (_tracking == TrackingMethod.milestones) ...[
+                            const SizedBox(height: 16),
+                            const Text(
+                                'Create the quest, then add ordered stages. Stages count completed items; effort may differ.'),
+                          ],
                           if (_tracking == TrackingMethod.quantity) ...[
                             const SizedBox(height: 20),
                             PixelCard(

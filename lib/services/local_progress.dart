@@ -178,8 +178,10 @@ extension LocalProgress on DatabaseService {
       );
       if (rows.isEmpty) throw DatabaseException('Task no longer exists.');
       final row = rows.single;
-      if (row['tracking'] == 'quantity') {
-        throw DatabaseException('Use Log progress to update this quest.');
+      if (row['tracking'] != 'checkbox') {
+        throw DatabaseException(row['tracking'] == 'milestones'
+            ? 'Update the milestones to complete this quest.'
+            : 'Use Log progress to update this quest.');
       }
       if (row['quest_type'] == 'daily' &&
           row['occurrence_day'] != localDay(clock())) {
@@ -244,6 +246,12 @@ extension LocalProgress on DatabaseService {
         'status': completed ? 'completed' : 'pending',
         'completed_at': completed ? now : null,
       };
+      await _appendQuestEvent(
+          txn,
+          changed,
+          completed ? 'completed' : 'reopened',
+          completed ? 'Quest completed' : 'Quest reopened',
+          clock());
       await _syncDailyEntry(txn, changed);
       if (row['quest_type'] != 'daily') {
         await txn.insert(

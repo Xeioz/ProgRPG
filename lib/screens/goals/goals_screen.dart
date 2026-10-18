@@ -1,3 +1,4 @@
+import '../../theme/pixel_theme.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -92,6 +93,7 @@ class _GoalsScreenState extends State<GoalsScreen>
                     ),
                     onPressed: () async {
                       final picked = await showDatePicker(
+                        builder: pixelDatePickerBuilder,
                         context: context,
                         initialDate:
                             DateTime.now().add(const Duration(days: 14)),

@@ -1,3 +1,4 @@
+import '../../widgets/pixel/rpg_frame.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,8 @@ import '../../services/database_service.dart';
 import '../../theme/pixel_theme.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
+import '../../widgets/quest_details_panel.dart';
+import '../../widgets/milestone_section.dart';
 import 'task_form_screen.dart';
 
 class QuestProgressScreen extends StatefulWidget {
@@ -18,7 +21,7 @@ class QuestProgressScreen extends StatefulWidget {
 
 class _QuestProgressScreenState extends State<QuestProgressScreen> {
   late Task _task = widget.task;
-  List<Map<String, Object?>> _entries = [];
+  List<Map<String, Object?>> _entries = [], _milestones = [];
   final Map<String, Map<String, Object?>> _summaries = {};
   int _loadRequest = 0;
   bool _loading = true, _working = false, _more = false;
@@ -40,10 +43,16 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
       final task = await db.getTask(widget.task.id);
       if (task == null) throw StateError('This quest no longer exists.');
       final entries =
-          await db.progressEntries(task.id, offset: more ? _entries.length : 0);
+          await db.questTimeline(task.id, offset: more ? _entries.length : 0);
+      final milestones = task.isMilestone
+          ? await db.milestones(task.id)
+          : <Map<String, Object?>>[];
       final summaries = task.questType == QuestType.daily
           ? await db.progressDaySummaries(
-              task.id, entries.map((e) => e['day'] as String))
+              task.id,
+              entries
+                  .where((e) => e['kind'] == 'progress')
+                  .map((e) => e['day'] as String))
           : <Map<String, Object?>>[];
       if (!mounted || request != _loadRequest) return;
       setState(() {
@@ -52,6 +61,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
           _summaries[summary['day'] as String] = summary;
         }
         _task = task;
+        _milestones = milestones;
         _entries = more ? [..._entries, ...entries] : entries;
         _more = entries.length == 200;
       });
@@ -66,22 +76,24 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
   }
 
   Future<void> _log([Map<String, Object?>? entry]) async {
-    final savedId = await showModalBottomSheet<int>(
+    final id = await showModalBottomSheet<int>(
         context: context,
         isScrollControlled: true,
         isDismissible: false,
         enableDrag: false,
         builder: (_) => ProgressEntrySheet(task: _task, entry: entry));
-    if (!mounted || savedId == null) return;
+    if (!mounted || id == null) return;
     await _load();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content:
-            Text(entry == null ? 'Progress recorded.' : 'Progress corrected.'),
-        action: entry == null
-            ? SnackBarAction(label: 'Undo', onPressed: () => _delete(savedId))
-            : null));
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 10),
+          content: Text(
+              entry == null ? 'Progress recorded.' : 'Progress corrected.'),
+          action: entry == null
+              ? SnackBarAction(label: 'Undo', onPressed: () => _delete(id))
+              : null));
   }
 
   Future<void> _delete(int id) async {
@@ -100,16 +112,58 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
     }
   }
 
+  Future<void> _edit() async {
+    await Navigator.push(context,
+        MaterialPageRoute(builder: (_) => TaskFormScreen(existingTask: _task)));
+    if (mounted) await _load();
+  }
+
+  Future<void> _toggle() async {
+    if (_working) return;
+    setState(() => _working = true);
+    final provider = context.read<TaskProvider>();
+    final saved = await provider.toggleTaskStatus(_task);
+    if (!mounted) return;
+    setState(() => _working = false);
+    if (saved) {
+      await _load();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(provider.errorMessage ?? 'Could not save quest.')));
+    }
+  }
+
+  Future<void> _note() async {
+    final note = await showDialog<String>(
+        context: context, builder: (_) => const _QuestNoteEditor());
+    if (note == null || !mounted) return;
+    setState(() => _working = true);
+    try {
+      await context.read<DatabaseService>().addQuestNote(_task.id, note,
+          '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}');
+      await _load();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save note. Refresh and retry.');
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar:
-            RpgAppBar.adaptive(context, title: const Text('QUEST PROGRESS')),
-        body: RefreshIndicator(
-            onRefresh: _load,
-            child: ListView(padding: const EdgeInsets.all(18), children: [
-              Text(_task.title,
-                  style: PixelFonts.title(size: 23, color: PixelColors.gold)),
-              const SizedBox(height: 16),
+      appBar: RpgAppBar.adaptive(context, title: const Text('QUEST PROGRESS')),
+      body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(padding: const EdgeInsets.all(18), children: [
+            Text(_task.title,
+                style: PixelFonts.title(size: 23, color: PixelColors.gold)),
+            const SizedBox(height: 20),
+            if (_loading) const LinearProgressIndicator(),
+            if (_error != null)
+              TextButton(onPressed: () => _load(), child: Text(_error!)),
+            if (_task.isQuantity) ...[
               PixelCard(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,9 +173,9 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
                         textAlign: TextAlign.center),
                     const SizedBox(height: 18),
                     Semantics(
+                        label: 'Quest progress',
                         value:
                             '${(_task.fraction * 100).round()} percent complete',
-                        label: 'Quest progress',
                         child: PixelProgressBar(
                             value: _task.fraction,
                             fillColor: PixelColors.xpBlueBright)),
@@ -129,61 +183,72 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
                     Text(
                         '${(_task.fraction * 100).round()}% complete${_task.questType == QuestType.daily ? ' today' : ''}',
                         textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     PixelButton(
                         label: 'Log progress',
                         onPressed: _loading || _working || _error != null
                             ? null
                             : () => _log()),
                   ])),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Text(_task.questType == QuestType.daily
                   ? 'Each day starts at zero. Earlier amounts and targets remain in history.'
                   : 'Every entry contributes to this quest’s total.'),
-              TextButton.icon(
-                  onPressed: _working || _loading
-                      ? null
-                      : () async {
-                          await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      TaskFormScreen(existingTask: _task)));
-                          if (mounted) await _load();
-                        },
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit quest and target')),
-              const SizedBox(height: 20),
-              Text('PROGRESS HISTORY', style: PixelFonts.title()),
-              const SizedBox(height: 12),
-              if (_loading) const LinearProgressIndicator(),
-              if (_error != null)
-                TextButton(onPressed: () => _load(), child: Text(_error!)),
-              if (!_loading && _entries.isEmpty && _error == null)
-                const Text('No entries yet. Record your first step above.'),
-              for (final entry in _entries)
-                Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: PixelCard(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+              const SizedBox(height: 24),
+            ],
+            if (_task.isMilestone)
+              MilestoneSection(
+                  task: _task,
+                  milestones: _milestones,
+                  onChanged: _load,
+                  disabled: _loading || _working || _error != null),
+            if (!_task.hasProgressTracking) ...[
+              PixelButton(
+                  label: _task.status == TaskStatus.completed
+                      ? 'Reopen quest'
+                      : 'Complete quest',
+                  isLoading: _working,
+                  onPressed:
+                      _working || _loading || _error != null ? null : _toggle),
+              const SizedBox(height: 24)
+            ],
+            QuestDetailsPanel(
+                task: _task, onEdit: _working || _loading ? null : _edit),
+            const SizedBox(height: 24),
+            Text('PROGRESS HISTORY', style: PixelFonts.title()),
+            const SizedBox(height: 12),
+            TextButton.icon(
+                onPressed: _loading || _working ? null : _note,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Add journal note')),
+            const SizedBox(height: 16),
+            if (!_loading && _entries.isEmpty && _error == null)
+              const Text('No history yet. Take your first step above.'),
+            for (final entry in _entries)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: PixelCard(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                        if (entry['kind'] == 'progress') ...[
                           Text(
                               '+${formatQuantity((entry['amount'] as num).toDouble())} ${_task.unit}',
                               style: PixelFonts.body(
                                   color: PixelColors.xpBlueBright)),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           Text(entry['day'] as String),
                           if (_summaries[entry['day']] case final summary?) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 12),
                             Text(
-                                'Day total: ${formatQuantity((summary['quantity'] as num).toDouble())} / ${formatQuantity((summary['target'] as num).toDouble())} ${summary['unit']}'),
+                                'Day total: ${formatQuantity((summary['quantity'] as num).toDouble())} / ${formatQuantity((summary['target'] as num).toDouble())} ${summary['unit']}')
                           ],
                           if ((entry['note'] as String).isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 16),
                             Text(entry['note'] as String)
                           ],
-                          Wrap(spacing: 12, runSpacing: 8, children: [
+                          const SizedBox(height: 20),
+                          Wrap(spacing: 12, runSpacing: 12, children: [
                             TextButton(
                                 onPressed: _working || _loading
                                     ? null
@@ -219,16 +284,73 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
                                         }
                                       },
                                 child: const Text('Delete')),
-                          ]),
-                        ]))),
-              if (_more)
-                TextButton(
-                    onPressed:
-                        _loading || _working ? null : () => _load(more: true),
-                    child: const Text('Load older entries')),
-              const SizedBox(height: 24),
-            ])),
-      );
+                          ])
+                        ] else ...[
+                          Text(
+                              entry['kind'] == 'note'
+                                  ? 'JOURNAL NOTE'
+                                  : 'QUEST UPDATE',
+                              style: PixelFonts.label(color: PixelColors.gold)),
+                          const SizedBox(height: 12),
+                          Text(entry['day'] as String),
+                          const SizedBox(height: 16),
+                          Text(entry['note'] as String,
+                              style: PixelFonts.body().copyWith(height: 1.6)),
+                        ],
+                      ]))),
+            if (_more)
+              TextButton(
+                  onPressed:
+                      _loading || _working ? null : () => _load(more: true),
+                  child: const Text('Load older entries')),
+            const SizedBox(height: 24),
+          ])));
+}
+
+class _QuestNoteEditor extends StatefulWidget {
+  const _QuestNoteEditor();
+  @override
+  State<_QuestNoteEditor> createState() => _QuestNoteEditorState();
+}
+
+class _QuestNoteEditorState extends State<_QuestNoteEditor> {
+  final _note = TextEditingController();
+  final _form = GlobalKey<FormState>();
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+          shape: const RpgBorder(),
+          title: const Text('JOURNAL NOTE'),
+          content: SingleChildScrollView(
+              child: Form(
+                  key: _form,
+                  child: TextFormField(
+                      controller: _note,
+                      minLines: 3,
+                      maxLines: 7,
+                      maxLength: 1000,
+                      decoration:
+                          const InputDecoration(labelText: 'What changed?'),
+                      validator: (s) => s == null || s.trim().isEmpty
+                          ? 'Enter a note.'
+                          : null))),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel')),
+            TextButton(
+                onPressed: () {
+                  if (_form.currentState!.validate()) {
+                    Navigator.pop(context, _note.text.trim());
+                  }
+                },
+                child: const Text('Save note'))
+          ]);
 }
 
 class ProgressEntrySheet extends StatefulWidget {
@@ -343,6 +465,7 @@ class _ProgressEntrySheetState extends State<ProgressEntrySheet> {
                                   final first =
                                       created.isAfter(now) ? now : created;
                                   final date = await showDatePicker(
+                                      builder: pixelDatePickerBuilder,
                                       context: context,
                                       initialDate: _date,
                                       firstDate: DateTime(

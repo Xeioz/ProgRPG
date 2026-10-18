@@ -15,6 +15,8 @@ const _backupTables = [
   'timer_daily',
   'progress_entries',
   'progress_rewards',
+  'task_milestones',
+  'quest_events',
 ];
 const maxBackupBytes = 20 * 1024 * 1024;
 
@@ -41,7 +43,7 @@ extension BackupStorage on DatabaseService {
       tables[table] = await db.query(table);
     }
     final payload = jsonEncode({
-      'schema': 7,
+      'schema': 8,
       'profileId': currentUserId,
       'createdAt': clock().toUtc().toIso8601String(),
       'tables': tables,
@@ -82,7 +84,7 @@ extension BackupStorage on DatabaseService {
         throw const FormatException();
       }
       final data = jsonDecode(payload) as Map<String, dynamic>;
-      if (![5, 6, 7].contains(data['schema']) ||
+      if (![5, 6, 7, 8].contains(data['schema']) ||
           data['profileId'] is! int ||
           DateTime.tryParse(data['createdAt'] as String) == null) {
         throw const FormatException();
@@ -106,6 +108,10 @@ extension BackupStorage on DatabaseService {
             row['quantity'] = 0.0;
           }
         }
+      }
+      if ((data['schema'] as int) < 8) {
+        tables['task_milestones'] = <dynamic>[];
+        tables['quest_events'] = <dynamic>[];
       }
       if (tables.length != _backupTables.length ||
           !_backupTables.every(tables.containsKey)) {
@@ -179,8 +185,10 @@ extension BackupStorage on DatabaseService {
             throw const FormatException();
           }
           if (['tasks', 'daily_entries'].contains(table)) {
-            if (!['checkbox', 'quantity'].contains(row['tracking']) ||
-                (row['target'] as num) <= 0 ||
+            if (!['checkbox', 'quantity', 'milestones']
+                    .contains(row['tracking']) ||
+                (row['target'] as num) <
+                    (row['tracking'] == 'milestones' ? 0 : .000001) ||
                 (row['target'] as num) > maxProgressAmount ||
                 (row['quantity'] as num) < 0 ||
                 (row['unit'] as String).length > 24 ||
@@ -188,6 +196,17 @@ extension BackupStorage on DatabaseService {
                     (row['unit'] as String).trim().isEmpty)) {
               throw const FormatException();
             }
+          }
+          if (table == 'task_milestones' &&
+              ((row['revision'] as int) < 1 ||
+                  ![0, 1].contains(row['done']) ||
+                  (row['title'] as String).trim().isEmpty ||
+                  (row['title'] as String).length > 100 ||
+                  (row['note'] as String).length > 1000 ||
+                  (row['position'] as int) < 0 ||
+                  (row['request_key'] as String).isEmpty ||
+                  (row['request_key'] as String).length > 100)) {
+            throw const FormatException();
           }
           if (table == 'progress_entries') {
             _validateAmount((row['amount'] as num).toDouble());
@@ -248,6 +267,37 @@ extension BackupStorage on DatabaseService {
           }
         }
       }
+      for (final milestone in tables['task_milestones'] as List) {
+        final parents = (tables['tasks'] as List).where((t) =>
+            t['id'] == milestone['task_id'] &&
+            t['user_id'] == milestone['user_id'] &&
+            t['tracking'] == 'milestones' &&
+            t['quest_type'] == 'main');
+        if (parents.length != 1 ||
+            ((milestone['done'] == 1) != (milestone['completed_at'] != null))) {
+          throw const FormatException();
+        }
+      }
+      for (final row in tables['tasks'] as List) {
+        if (row['tracking'] != 'milestones') continue;
+        final milestones = (tables['task_milestones'] as List)
+            .where((m) =>
+                m['task_id'] == row['id'] && m['user_id'] == row['user_id'])
+            .toList();
+        if (milestones.map((m) => m['position']).toSet().length !=
+            milestones.length) {
+          throw const FormatException();
+        }
+        final done = milestones.where((m) => m['done'] == 1).length;
+        if (row['quest_type'] != 'main' ||
+            milestones.length > 50 ||
+            row['target'] != milestones.length ||
+            row['quantity'] != done ||
+            ((row['status'] == 'completed') !=
+                (milestones.isNotEmpty && done == milestones.length))) {
+          throw const FormatException();
+        }
+      }
       if (!userIds.contains(data['profileId']) ||
           !(tables['player_state'] as List)
               .any((r) => r['user_id'] == data['profileId'])) {
@@ -295,7 +345,7 @@ extension BackupStorage on DatabaseService {
           (await txn.rawQuery('''SELECT MAX(task_id) AS highest FROM (
         SELECT id AS task_id FROM tasks UNION ALL SELECT task_id FROM task_rewards
         UNION ALL SELECT task_id FROM daily_entries UNION ALL SELECT task_id FROM quest_completions
-        UNION ALL SELECT task_id FROM reminder_notices UNION ALL SELECT task_id FROM progress_entries UNION ALL SELECT task_id FROM progress_rewards)'''))
+        UNION ALL SELECT task_id FROM reminder_notices UNION ALL SELECT task_id FROM progress_entries UNION ALL SELECT task_id FROM progress_rewards UNION ALL SELECT task_id FROM quest_events)'''))
                   .single['highest'] as int? ??
               0;
       await txn.rawInsert('''INSERT INTO sqlite_sequence(name, seq)

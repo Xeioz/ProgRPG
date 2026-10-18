@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [PHASE_FOUR.md](PHASE_FOUR.md) for the 1.5.0 test release: Main quest milestones, journal/timeline, deadline calendar and themed level-up feedback. Phases 5–6 await device testing.
+
 See [PHASES_ONE_TO_THREE_PROGRESS.md](PHASES_ONE_TO_THREE_PROGRESS.md) for the 1.4.0 test release: measurable quests, Daily templates, app-wide Monocraft typography, launcher identity and audio testing.
 
 See [UI_AUDIO_POLISH.md](UI_AUDIO_POLISH.md) for the latest layout, fonts, potion charts, opening animation and bundled audio.

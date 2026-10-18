@@ -1,3 +1,6 @@
+import '../widgets/level_celebration.dart';
+import '../widgets/quest_details_panel.dart';
+import 'quest_calendar_screen.dart';
 import 'tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -32,9 +35,7 @@ class QuestsHomeScreen extends StatefulWidget {
 
 class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   int? _expandedMain, _expandedDaily;
-  int _lastCelebratedLevel = 0;
   final Set<int> _saving = {};
-  Future<void> _celebrations = Future.value();
   @override
   void initState() {
     super.initState();
@@ -62,15 +63,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     if (!_saving.add(task.id)) return;
     setState(() {});
     final tasks = context.read<TaskProvider>();
-    final game = context.read<GamificationProvider>();
     final dash = context.read<DashboardProvider>();
-    final oldLevel = game.level;
-    final previousAvatars = game.ownedItems.toSet();
     final saved = await tasks.toggleTaskStatus(task);
-    final newLevel = game.level;
-    final unlocked = game.unlockedAvatars
-        .where((reward) => !previousAvatars.contains(reward.id))
-        .toList();
     if (!mounted) return;
     if (!saved) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -86,69 +80,6 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     if (!mounted) return;
     setState(() => _saving.remove(task.id));
     _syncGamification();
-    if (saved &&
-        !completed &&
-        newLevel > oldLevel &&
-        newLevel > _lastCelebratedLevel) {
-      _lastCelebratedLevel = newLevel;
-      _celebrations = _celebrations.then((_) async {
-        await Future<void>.delayed(const Duration(milliseconds: 1100));
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: PixelColors.bgCard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-              side: const BorderSide(color: PixelColors.gold, width: 2),
-            ),
-            title: Text(
-              'LEVEL UP!',
-              style: PixelFonts.title(size: 14, color: PixelColors.gold),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0.85, end: 1),
-                  duration: const Duration(milliseconds: 400),
-                  builder: (_, v, __) => Transform.scale(
-                    scale: v,
-                    child: const Icon(
-                      Icons.stars,
-                      size: 64,
-                      color: PixelColors.gold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Level $oldLevel → Level $newLevel',
-                  style: PixelFonts.body(size: 22),
-                ),
-                if (unlocked.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  PlayerAvatar(id: unlocked.first.id, size: 90),
-                  const SizedBox(height: 8),
-                  Text('${unlocked.first.name} unlocked!',
-                      textAlign: TextAlign.center,
-                      style:
-                          PixelFonts.body(size: 18, color: PixelColors.gold)),
-                  Text('Equip it from Rewards.',
-                      style: PixelFonts.body(size: 16)),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Continue'),
-              ),
-            ],
-          ),
-        );
-      });
-    }
   }
 
   Future<void> _openBoard(QuestType type) async {
@@ -169,7 +100,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final auth = context.watch<AuthProvider>();
     final gam = context.watch<GamificationProvider>();
 
-    return Scaffold(
+    return LevelCelebrationHost(
+        child: Scaffold(
       backgroundColor: const Color(0xff181825),
       appBar: PreferredSize(
           preferredSize: Size.fromHeight(_topBarHeight(context)),
@@ -209,7 +141,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                           child: Text(
                             'QUESTS',
                             style: TextStyle(
-                              fontFamily: 'PressStart2P',
+                              fontFamily: 'Monocraft',
                               fontSize: 14,
                               color: PixelColors.textBright,
                               letterSpacing: 1,
@@ -244,7 +176,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                 ),
               ),
       ),
-    );
+    ));
   }
 
   // ── Top Status Bar ─────────────────────────────────────────────────────────
@@ -468,37 +400,11 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       );
 
   Widget _details(Task t, {VoidCallback? edit}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: PixelCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t.title,
-                style: PixelFonts.body(size: 21, color: PixelColors.gold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                (t.description ?? '').isEmpty
-                    ? 'No description added.'
-                    : t.description!,
-                style: PixelFonts.body(size: 17),
-              ),
-              const SizedBox(height: 8),
-              Text(questDeadline(t), style: PixelFonts.body(size: 16)),
-              Text(
-                '${questXp(t)} XP',
-                style: PixelFonts.body(size: 16, color: PixelColors.emerald),
-              ),
-              TextButton.icon(
-                onPressed: edit ?? () => _edit(t),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit quest'),
-              ),
-            ],
-          ),
-        ),
-      );
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: QuestDetailsPanel(
+          task: t,
+          onEdit: edit ?? () => _edit(t),
+          onOpen: () => _openProgress(t)));
 
   Widget _card(
     Task t, {
@@ -512,8 +418,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         compact: compact,
         expanded: expanded,
         busy: _saving.contains(t.id),
-        onDetails: t.isQuantity ? () => _openProgress(t) : details,
-        onToggle: t.isQuantity
+        onDetails: t.hasProgressTracking ? () => _openProgress(t) : details,
+        onToggle: t.hasProgressTracking
             ? () => _openProgress(t)
             : () => _toggleTask(t, t.status == TaskStatus.completed),
       );
@@ -525,6 +431,22 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+                onPressed: () async {
+                  await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const QuestCalendarScreen()));
+                  if (mounted) {
+                    await context
+                        .read<DashboardProvider>()
+                        .fetchDashboard(quietly: true);
+                  }
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: const Text('Quest calendar'))),
         _sectionTitle('DAILY QUESTS', QuestType.daily),
         const SizedBox(height: 10),
         if (tasks.isEmpty)
@@ -681,7 +603,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             Text(
               'LOADING QUEST LOG...',
               style: TextStyle(
-                fontFamily: 'PressStart2P',
+                fontFamily: 'Monocraft',
                 fontSize: 10,
                 color: PixelColors.textMuted,
               ),

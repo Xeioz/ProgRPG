@@ -1,3 +1,4 @@
+import '../models/level_gain.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,32 @@ class GamificationProvider extends ChangeNotifier {
     ready = reload();
   }
   late final Future<void> ready;
+  LevelGain? levelGain;
+  int _gainRevision = 0, _rewardRefreshes = 0;
+  bool get isRewardRefresh => _rewardRefreshes > 0;
+  Future<void> reloadWithCelebration() async {
+    await ready;
+    final before = _xp;
+    final owned = _owned.toSet();
+    _rewardRefreshes++;
+    try {
+      await reload();
+    } finally {
+      _rewardRefreshes--;
+    }
+    if (level > (before ~/ 500) + 1) {
+      levelGain = LevelGain(
+          ++_gainRevision,
+          before,
+          _xp,
+          _avatar,
+          avatarRewards
+              .where((r) => _owned.contains(r.id) && !owned.contains(r.id))
+              .toList());
+      notifyListeners();
+    }
+  }
+
   int _xp = 0, _gold = 0, _streak = 0;
   List<String> _owned = [];
   String _avatar = 'default', _theme = 'midnight_rpg';

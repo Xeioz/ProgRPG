@@ -72,7 +72,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                     done ? TextDecoration.lineThrough : TextDecoration.none,
                 decorationColor: PixelColors.emerald,
                 decorationThickness: 2));
-    final title = t.isQuantity
+    final title = t.hasProgressTracking
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             titleText,
             const SizedBox(height: 10),
@@ -80,21 +80,26 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                 style: PixelFonts.body(size: 16, color: accent)),
             const SizedBox(height: 8),
             Semantics(
-                label: 'Quantity progress',
-                value: '${(t.fraction * 100).round()} percent',
-                child: PixelProgressBar(
-                    value: t.fraction, fillColor: accent, height: 10)),
+                label: t.isMilestone
+                    ? 'Milestone completion'
+                    : 'Quantity progress',
+                value: t.isMilestone
+                    ? t.progressLabel
+                    : '${(t.fraction * 100).round()} percent',
+                child: ExcludeSemantics(
+                    child: PixelProgressBar(
+                        value: t.fraction, fillColor: accent, height: 10))),
             const SizedBox(height: 8),
           ])
         : titleText;
     final check = IconButton(
-        tooltip: t.isQuantity
-            ? 'Log progress for ${t.title}'
+        tooltip: t.hasProgressTracking
+            ? 'View progress for ${t.title}'
             : done
                 ? 'Reopen ${t.title}'
                 : 'Complete ${t.title}',
         onPressed: widget.busy ? null : widget.onToggle,
-        icon: t.isQuantity
+        icon: t.hasProgressTracking
             ? const Icon(Icons.add, color: PixelColors.gold, size: 28)
             : AnimatedSwitcher(
                 duration: Duration(milliseconds: reduce ? 0 : 300),

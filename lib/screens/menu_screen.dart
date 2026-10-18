@@ -1,3 +1,4 @@
+import 'quest_calendar_screen.dart';
 import '../services/notification_service.dart';
 import 'package:flutter/material.dart';
 import '../services/app_sounds.dart';
@@ -105,6 +106,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     child: Column(
                       children: [
+                        _menuRow(
+                            'QUEST CALENDAR',
+                            PixelColors.xpBlueBright,
+                            () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const QuestCalendarScreen()))),
                         _menuRow('AVATAR REWARDS', PixelColors.gold, () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
