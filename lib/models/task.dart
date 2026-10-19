@@ -24,6 +24,13 @@ class Task {
   final String unit;
   bool get isMilestone => tracking == TrackingMethod.milestones;
   bool get hasProgressTracking => tracking != TrackingMethod.checkbox;
+  static double? timeUnitMilliseconds(String unit) =>
+      switch (unit.trim().toLowerCase()) {
+        'minute' || 'minutes' || 'min' || 'mins' => 60000,
+        'hour' || 'hours' || 'hr' || 'hrs' => 3600000,
+        _ => null,
+      };
+  bool get isTimerDriven => isQuantity && timeUnitMilliseconds(unit) != null;
   bool get isQuantity => tracking == TrackingMethod.quantity;
   String get progressLabel => isMilestone
       ? (target == 0

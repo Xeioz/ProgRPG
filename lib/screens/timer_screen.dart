@@ -19,8 +19,15 @@ String timerDuration(int milliseconds) {
 
 class TimerScreen extends StatefulWidget {
   final bool embedded;
+  final bool visible;
   final Task? initialTask;
-  const TimerScreen({super.key, this.embedded = false, this.initialTask});
+  final Future<void> Function(int)? onNavigate;
+  const TimerScreen(
+      {super.key,
+      this.embedded = false,
+      this.visible = true,
+      this.initialTask,
+      this.onNavigate});
   @override
   State<TimerScreen> createState() => _TimerScreenState();
 }
@@ -37,6 +44,7 @@ class _TimerScreenState extends State<TimerScreen> {
   final _minutes = TextEditingController(text: '30');
   final _label = TextEditingController();
   bool _background = false;
+  bool _alertsDisabled = false;
   bool _immersive = false;
   bool _sound = true, _working = false, _allowPop = false, _confirming = false;
   TimerProvider? _routeTimer;
@@ -85,7 +93,7 @@ class _TimerScreenState extends State<TimerScreen> {
           strict: !_background,
           taskId: _linked?.id);
       if (mounted && started && !notificationsAllowed) {
-        _message('Timer started. Alerts are disabled.');
+        setState(() => _alertsDisabled = true);
       }
     } finally {
       if (mounted) setState(() => _working = false);
@@ -167,6 +175,28 @@ class _TimerScreenState extends State<TimerScreen> {
     }
   }
 
+  Future<void> _pages() async {
+    final destination = await showModalBottomSheet<int>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+                child: SingleChildScrollView(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final item in [
+                (0, 'Quests'),
+                (2, 'Create quest'),
+                (3, 'Stats'),
+                (4, 'Menu')
+              ])
+                ListTile(
+                    title: Text(item.$2),
+                    onTap: () => Navigator.pop(context, item.$1)),
+            ]))));
+    if (mounted && destination != null) {
+      await widget.onNavigate?.call(destination);
+    }
+  }
+
   void _presentation(bool immersive) {
     if (_immersive == immersive) return;
     _immersive = immersive;
@@ -187,7 +217,7 @@ class _TimerScreenState extends State<TimerScreen> {
     final running = active && session!.isRunning;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    _presentation(running && landscape);
+    _presentation(active && landscape && widget.visible);
     return PopScope(
         canPop: widget.embedded || _allowPop || !active,
         onPopInvokedWithResult: (didPop, result) {
@@ -200,30 +230,32 @@ class _TimerScreenState extends State<TimerScreen> {
           }
         },
         child: Scaffold(
-          appBar: running
+          appBar: running || (active && landscape)
               ? null
               : RpgAppBar.adaptive(context,
                   title: Text('TIMER', style: PixelFonts.title(size: 12))),
           body: SafeArea(
-              top: running,
-              bottom: running,
-              child: Padding(
-                  padding: EdgeInsets.only(
-                      bottom:
-                          running ? 0 : MediaQuery.paddingOf(context).bottom),
-                  child: timer.loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : active
-                          ? _sessionView(timer, session!, landscape)
-                          : _setup(timer, session))),
+              top: running || (active && landscape),
+              bottom: true,
+              child: timer.loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : active
+                      ? _sessionView(timer, session!, landscape)
+                      : _setup(timer, session)),
         ));
   }
 
   Widget _setup(TimerProvider timer, TimerSession? last) =>
       ListView(padding: const EdgeInsets.all(18), children: [
         if (timer.error != null) _feedback(timer.error!, PixelColors.fire),
+        if (timer.screenAwakeWarning != null)
+          _feedback(timer.screenAwakeWarning!, PixelColors.gold),
         if (timer.notificationWarning != null)
           _feedback(timer.notificationWarning!, PixelColors.gold),
+        if (_alertsDisabled)
+          _feedback(
+              'Phone alerts are disabled. Enable notifications in phone settings to receive background alerts.',
+              PixelColors.gold),
         if (last != null)
           Padding(
               padding: const EdgeInsets.only(bottom: 20),
@@ -340,7 +372,7 @@ class _TimerScreenState extends State<TimerScreen> {
               const SizedBox(height: 12),
               Text(_linked?.isQuantity == true &&
                       timerUnitMilliseconds(_linked!.unit) != null
-                  ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Do not log the same work manually.'
+                  ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Time is recorded by linked timers only.'
                   : 'Linking records effort. Checkbox quests and milestones still need your completion action.'),
               const SizedBox(height: 12),
               Wrap(spacing: 12, runSpacing: 12, children: [
@@ -357,6 +389,14 @@ class _TimerScreenState extends State<TimerScreen> {
               ]),
             ])),
         const SizedBox(height: 16),
+        if (_mode == TimerMode.focus)
+          SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Keep screen awake during Focus'),
+              subtitle: const Text(
+                  'Prevents automatic screen timeout while Focus runs on this page. Manual lock still works. Uses more battery.'),
+              value: timer.keepScreenAwake,
+              onChanged: timer.setKeepScreenAwake),
         if (_mode == TimerMode.focus)
           SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -468,6 +508,8 @@ class _TimerScreenState extends State<TimerScreen> {
                 _feedback(timer.error!, PixelColors.fire),
               if (timer.notificationWarning != null)
                 _feedback(timer.notificationWarning!, PixelColors.gold),
+              if (timer.screenAwakeWarning != null)
+                _feedback(timer.screenAwakeWarning!, PixelColors.gold),
               if (!running) ...[
                 Text(
                     'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
@@ -477,6 +519,13 @@ class _TimerScreenState extends State<TimerScreen> {
                   Text('Pending: ${s.pendingReward.xp} XP',
                       textAlign: TextAlign.center,
                       style: PixelFonts.body(color: PixelColors.gold)),
+                const SizedBox(height: 12),
+              ],
+              if (landscape && !running && widget.onNavigate != null) ...[
+                TextButton.icon(
+                    onPressed: _working ? null : _pages,
+                    icon: const Icon(Icons.apps),
+                    label: const Text('Pages')),
                 const SizedBox(height: 12),
               ],
               PixelButton(
@@ -497,12 +546,24 @@ class _TimerScreenState extends State<TimerScreen> {
                   label: 'END SESSION',
                   color: PixelColors.crimsonBright,
                   onPressed: _working ? null : () => _end(timer)),
+              if (!running && _alertsDisabled) ...[
+                const SizedBox(height: 12),
+                const Text('Phone alerts are disabled.',
+                    textAlign: TextAlign.center),
+              ],
             ]);
-        if (landscape && running && !largeText && c.maxHeight >= 260) {
+        if (landscape && c.maxWidth >= 560) {
           return Padding(
               padding: const EdgeInsets.all(18),
               child: Row(children: [
-                Expanded(flex: 3, child: clock),
+                Expanded(
+                    flex: 3,
+                    child: LayoutBuilder(builder: (context, panel) {
+                      final minimum = largeText ? 360.0 : 240.0;
+                      if (panel.maxHeight >= minimum) return clock;
+                      return SingleChildScrollView(
+                          child: SizedBox(height: minimum, child: clock));
+                    })),
                 const SizedBox(width: 28),
                 Expanded(
                     flex: 2, child: SingleChildScrollView(child: controls)),

@@ -44,43 +44,49 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             ? const BackButton()
             : null);
     final items = actions ?? const <Widget>[];
-    return SafeArea(
-        bottom: false,
-        child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            child: RpgFrame(
-                trim: const Color(0xffc99d63),
-                background: PixelColors.navBg,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Column(children: [
-                  SizedBox(
-                      height: height - 20,
-                      child: LayoutBuilder(builder: (context, c) {
-                        final reserve = math.max(
-                            back == null ? 0.0 : 48.0, items.length * 48.0);
-                        return Stack(alignment: Alignment.center, children: [
-                          Row(children: [
-                            if (back != null) back,
-                            const Spacer(),
-                            ...items
-                          ]),
-                          Padding(
-                              padding:
-                                  EdgeInsets.symmetric(horizontal: reserve + 4),
-                              child: Semantics(
-                                  header: true,
-                                  child: DefaultTextStyle(
-                                      style: PixelFonts.title(
-                                          size: 14,
-                                          color: const Color(0xffe8c895)),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      child:
-                                          title ?? const SizedBox.shrink()))),
-                        ]);
-                      })),
-                  if (bottom != null) bottom!,
-                ]))));
+    return ColoredBox(
+        color: PixelColors.bgCanvas,
+        child: SafeArea(
+            bottom: false,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                child: RpgFrame(
+                    trim: const Color(0xffc99d63),
+                    background: PixelColors.navBg,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Column(children: [
+                      SizedBox(
+                          height: height - 20,
+                          child: LayoutBuilder(builder: (context, c) {
+                            final reserve = math.max(
+                                back == null ? 0.0 : 48.0, items.length * 48.0);
+                            return Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Row(children: [
+                                    if (back != null) back,
+                                    const Spacer(),
+                                    ...items
+                                  ]),
+                                  Padding(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: reserve + 4),
+                                      child: Semantics(
+                                          header: true,
+                                          child: DefaultTextStyle(
+                                              style: PixelFonts.title(
+                                                  size: 14,
+                                                  color:
+                                                      const Color(0xffe8c895)),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              child: title ??
+                                                  const SizedBox.shrink()))),
+                                ]);
+                          })),
+                      if (bottom != null) bottom!,
+                    ])))));
   }
 }

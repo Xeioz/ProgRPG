@@ -100,7 +100,8 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                 : 'Complete ${t.title}',
         onPressed: widget.busy ? null : widget.onToggle,
         icon: t.hasProgressTracking
-            ? const Icon(Icons.add, color: PixelColors.gold, size: 28)
+            ? Icon(t.isTimerDriven ? Icons.timer_outlined : Icons.add,
+                color: PixelColors.gold, size: 28)
             : AnimatedSwitcher(
                 duration: Duration(milliseconds: reduce ? 0 : 300),
                 transitionBuilder: (child, a) =>

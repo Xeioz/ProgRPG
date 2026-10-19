@@ -28,7 +28,7 @@ class QuestDetailsPanel extends StatelessWidget {
             task.isMilestone
                 ? 'Ordered milestones'
                 : task.isQuantity
-                    ? 'Quantity • Target: ${task.target.toStringAsFixed(task.target % 1 == 0 ? 0 : 2)} ${task.unit}'
+                    ? '${task.isTimerDriven ? 'Timer-driven' : 'Quantity'} • Target: ${task.target.toStringAsFixed(task.target % 1 == 0 ? 0 : 2)} ${task.unit}'
                     : 'Checkbox completion'),
         const SizedBox(height: 16),
         _info('Reward', '${questXp(task)} XP on completion',

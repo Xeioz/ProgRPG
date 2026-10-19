@@ -192,9 +192,14 @@ void main() {
         expect(tester.takeException(), isNull, reason: entry.key);
         if (entry.key == 'task' || entry.key == 'setup') {
           tester.view.viewInsets = const FakeViewPadding(bottom: 250);
-          await tester.ensureVisible(find.byType(TextFormField).first);
+          final input = find
+              .descendant(
+                  of: find.byType(TextFormField).first,
+                  matching: find.byType(EditableText))
+              .first;
+          await tester.ensureVisible(input);
           await tester.pumpAndSettle();
-          await tester.tap(find.byType(TextFormField).first);
+          await tester.showKeyboard(input);
           await tester.pumpAndSettle();
           final submit =
               find.text(entry.key == 'task' ? 'Create quest' : 'Get started');

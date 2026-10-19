@@ -178,12 +178,17 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     final running = context
         .select<TimerProvider, bool>((p) => p.session?.isRunning == true);
-    final timerOnly = _currentIndex == 1 && running;
+    final active =
+        context.select<TimerProvider, bool>((p) => p.session?.isActive == true);
+    final timerOnly = _currentIndex == 1 &&
+        (running ||
+            (active &&
+                MediaQuery.orientationOf(context) == Orientation.landscape));
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          if (timerOnly) {
+          if (timerOnly && running) {
             context.read<TimerProvider>().command('pause');
           } else {
             _navigate(0);
@@ -191,14 +196,17 @@ class _DashboardScreenState extends State<DashboardScreen>
         }
       },
       child: Scaffold(
-        extendBody: true,
+        extendBody: false,
         backgroundColor: PixelColors.bgCanvas,
         body: IndexedStack(
           index: _currentIndex,
           children: [
             const QuestsHomeScreen(),
             if (_visited.contains(1))
-              const TimerScreen(embedded: true)
+              TimerScreen(
+                  embedded: true,
+                  visible: _currentIndex == 1 && !_navigating,
+                  onNavigate: _navigate)
             else
               const SizedBox.shrink(),
             const SizedBox.shrink(),

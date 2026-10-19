@@ -212,6 +212,10 @@ extension QuantityStorage on DatabaseService {
     if (note.length > 1000 || requestKey.isEmpty || requestKey.length > 100) {
       throw DatabaseException('Progress note or request is invalid.');
     }
+    if (requestKey.startsWith('timer:')) {
+      throw DatabaseException(
+          'Timer request keys are reserved for recorded sessions.');
+    }
     await reconcileDailyQuests();
     await ensurePlayerState();
     final now = clock();
@@ -260,6 +264,17 @@ extension QuantityStorage on DatabaseService {
           existing.single['revision'] != expectedRevision) {
         throw DatabaseException(
             'This entry changed. Close and reopen it before correcting.');
+      }
+      if (Task.fromJson(task).isTimerDriven) {
+        if (entryId == null) {
+          throw DatabaseException(
+              'Use a linked timer to record time for this quest.');
+        }
+        if (day != existing.single['day'] ||
+            amount > (existing.single['amount'] as num).toDouble()) {
+          throw DatabaseException(
+              'Recorded time can only be reduced on its original date.');
+        }
       }
       final changes = <String, Object?>{
         'revision':

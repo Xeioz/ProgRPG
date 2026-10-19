@@ -28,21 +28,17 @@ Future<void> _createPlanningTables(DatabaseExecutor db) async {
     earned_at TEXT NOT NULL, PRIMARY KEY(user_id, badge))''');
 }
 
-double? timerUnitMilliseconds(String unit) =>
-    switch (unit.trim().toLowerCase()) {
-      'minute' || 'minutes' || 'min' || 'mins' => 60000,
-      'hour' || 'hours' || 'hr' || 'hrs' => 3600000,
-      _ => null,
-    };
+double? timerUnitMilliseconds(String unit) => Task.timeUnitMilliseconds(unit);
 
 Future<void> _linkTimerQuest(DatabaseExecutor txn, int session, int user,
     int taskId, DateTime now) async {
   final tasks = await txn.query('tasks',
-      where: "id = ? AND user_id = ? AND status = 'pending'",
-      whereArgs: [taskId, user]);
-  if (tasks.isEmpty) {
+      where: "id = ? AND user_id = ?", whereArgs: [taskId, user]);
+  if (tasks.isEmpty ||
+      (tasks.single['status'] != 'pending' &&
+          !Task.fromJson(tasks.single).isTimerDriven)) {
     throw DatabaseException(
-        'Choose a pending quest before starting this linked session.');
+        'Choose a pending quest or a timer-driven target before starting.');
   }
   final task = tasks.single;
   await txn.insert('timer_quest_links', {
@@ -155,7 +151,7 @@ extension LinkedProgressStorage on DatabaseService {
     await reconcileDailyQuests();
     return (await (await database).query('tasks',
             where:
-                "user_id = ? AND ${quantityOnly ? "tracking = 'quantity'" : "status = 'pending'"} AND instr(lower(title), lower(?)) > 0",
+                "user_id = ? AND ${quantityOnly ? "tracking = 'quantity'" : "(status = 'pending' OR (tracking = 'quantity' AND lower(trim(unit)) IN ('minute','minutes','min','mins','hour','hours','hr','hrs')))"} AND instr(lower(title), lower(?)) > 0",
             whereArgs: [currentUserId, search.trim()],
             orderBy: 'id DESC',
             limit: 100,

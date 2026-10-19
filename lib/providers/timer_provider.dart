@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/screen_awake.dart';
 import 'package:flutter/widgets.dart';
 import '../models/timer_session.dart';
 import '../services/database_service.dart';
@@ -6,6 +8,44 @@ import '../services/notification_service.dart';
 import 'gamification_provider.dart';
 
 class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
+  final Future<void> Function(bool) _screenAwake;
+  bool keepScreenAwake = true;
+  bool _awakeRequested = false;
+  Future<void> _awakeTail = Future.value();
+  String? screenAwakeWarning;
+  Future<void> setKeepScreenAwake(bool enabled) async {
+    keepScreenAwake = enabled;
+    _notify();
+    try {
+      await (await SharedPreferences.getInstance())
+          .setBool('focus_keep_screen_awake', enabled);
+    } catch (_) {
+      screenAwakeWarning =
+          'Screen-awake preference could not be saved. It applies for this launch.';
+      _notify();
+    }
+  }
+
+  void _updateAwake() {
+    final enabled = !_disposed &&
+        keepScreenAwake &&
+        _foreground &&
+        _focusPageVisible &&
+        _stored?.mode == TimerMode.focus &&
+        _stored?.isRunning == true;
+    if (enabled == _awakeRequested) return;
+    _awakeRequested = enabled;
+    _awakeTail = _awakeTail.then((_) async {
+      try {
+        await _screenAwake(enabled);
+      } catch (_) {
+        screenAwakeWarning =
+            'Could not keep the screen awake. Your screen timeout still applies.';
+        if (!_disposed) notifyListeners();
+      }
+    });
+  }
+
   final DatabaseService db;
   final GamificationProvider game;
   final Future<void> Function(TimerSession?) _notices;
@@ -33,8 +73,10 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   TimerProvider(this.db, this.game,
       {Future<void> Function(TimerSession?)? notices,
       this.questChanged,
+      Future<void> Function(bool)? screenAwake,
       bool ticking = true})
-      : _notices = notices ?? NotificationService().updateTimerNotifications {
+      : _screenAwake = screenAwake ?? ScreenAwake.setEnabled,
+        _notices = notices ?? NotificationService().updateTimerNotifications {
     WidgetsBinding.instance.addObserver(this);
     ready = _restore();
     if (ticking) {
@@ -64,6 +106,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> setFocusPageVisible(bool visible) async {
     _embeddedFocusVisible = visible;
+    _updateAwake();
     if (!_focusPageVisible &&
         _stored?.mode == TimerMode.focus &&
         _stored?.strict == true &&
@@ -75,10 +118,12 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void retainFocusRoute() {
     _focusRoutes++;
+    _updateAwake();
   }
 
   Future<bool> releaseFocusRoute() async {
     if (_focusRoutes > 0) _focusRoutes--;
+    _updateAwake();
     if (!_focusPageVisible &&
         _stored?.mode == TimerMode.focus &&
         _stored?.strict == true &&
@@ -90,6 +135,11 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _restore() async {
     try {
+      try {
+        keepScreenAwake = (await SharedPreferences.getInstance())
+                .getBool('focus_keep_screen_awake') ??
+            true;
+      } catch (_) {/* Default applies when preferences are unavailable. */}
       final stored = await db.activeTimer();
       if (stored != null) _stored = await db.timerCommand(stored.id, 'recover');
       if (_stored != null) questLink = await db.timerQuestLink(_stored!.id);
@@ -104,6 +154,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _notify() {
+    _updateAwake();
     if (!_disposed) notifyListeners();
   }
 
@@ -234,6 +285,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    _updateAwake();
     if (!_foreground &&
         _stored?.mode == TimerMode.focus &&
         _stored?.strict == true &&
@@ -247,6 +299,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     _disposed = true;
+    _updateAwake();
     _ticker?.cancel();
     _focusClock.stop();
     WidgetsBinding.instance.removeObserver(this);

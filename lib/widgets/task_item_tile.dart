@@ -55,9 +55,12 @@ class TaskItemTile extends StatelessWidget {
             children: [
               if (task.hasProgressTracking)
                 IconButton(
-                    tooltip: 'Log progress',
+                    tooltip: task.isTimerDriven
+                        ? 'View timer progress'
+                        : 'Log progress',
                     onPressed: () => _progress(context),
-                    icon: const Icon(Icons.add))
+                    icon: Icon(
+                        task.isTimerDriven ? Icons.timer_outlined : Icons.add))
               else
                 Checkbox(
                   value: isDone,

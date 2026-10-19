@@ -3,6 +3,7 @@ package com.example.progress_tracker
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import android.view.WindowManager
 import android.app.Activity
 import android.content.Intent
 import android.media.AudioAttributes
@@ -14,6 +15,15 @@ import android.net.Uri
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    private var keepScreenRequested = false
+    override fun onPause() {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        super.onPause()
+    }
+    override fun onResume() {
+        super.onResume()
+        if (keepScreenRequested) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
     private var previewPlayer: MediaPlayer? = null
     private var sounds: SoundPool? = null
     private var clickId = 0
@@ -33,6 +43,12 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "setKeepScreenOn" -> {
+                        keepScreenRequested = call.arguments == true
+                        if (keepScreenRequested) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        result.success(null)
+                    }
                     "playClick" -> {
                         if (!loadedSounds.contains(clickId)) {
                             result.error("AUDIO_LOADING", "Click audio is still loading.", null)

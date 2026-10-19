@@ -109,6 +109,25 @@ void main() {
         expect(tester.takeException(), isNull);
       }
 
+      Future<void> navigate(String page) async {
+        final button = find.byKey(ValueKey('nav-$page'));
+        if (button.evaluate().isNotEmpty) {
+          await tester.tap(button);
+        } else {
+          final pages = find.text('Pages');
+          if (pages.hitTestable().evaluate().isEmpty) {
+            await tester.scrollUntilVisible(pages, 150,
+                scrollable: scrollIn(TimerScreen).last);
+          }
+          await tester.tap(pages);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(page == 'create'
+              ? 'Create quest'
+              : page[0].toUpperCase() + page.substring(1)));
+        }
+        await drain();
+      }
+
       await tester.pumpWidget(MultiProvider(
           providers: [
             Provider<DatabaseService>.value(value: db),
@@ -179,9 +198,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PAUSE'));
       await drain();
-      expect(find.byType(PixelNavBar), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('nav-stats')));
-      await drain();
+      expect(find.byType(PixelNavBar),
+          config.width > config.height ? findsNothing : findsOneWidget);
+      await navigate('stats');
       expect(timer.session!.state, 'paused');
       expect(timer.session!.id, focusId);
       expect(find.text('PLAYER STATS'), findsOneWidget);
@@ -216,8 +235,10 @@ void main() {
       expect(find.text('4575 TOTAL XP'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('nav-timer')));
       await drain();
-      await tester.scrollUntilVisible(find.text('RESUME'), 150,
-          scrollable: scrollIn(TimerScreen));
+      if (find.text('RESUME').hitTestable().evaluate().isEmpty) {
+        await tester.scrollUntilVisible(find.text('RESUME'), 150,
+            scrollable: scrollIn(TimerScreen).last);
+      }
       await tester.pumpAndSettle();
       expect(find.text('RESUME').hitTestable(), findsOneWidget);
       expect(timer.session!.state, 'paused');
@@ -233,16 +254,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('5-minute break'));
       await drain();
-      expect(find.byType(PixelNavBar), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('nav-create')));
-      await drain();
+      expect(find.byType(PixelNavBar),
+          config.width > config.height ? findsNothing : findsOneWidget);
+      await navigate('create');
       expect(find.text('CREATE QUEST'), findsOneWidget);
       expect(timer.session!.state, 'break');
       expect(timer.session!.id, busyId);
       await tester.pageBack();
       await drain();
-      await tester.tap(find.byKey(const ValueKey('nav-menu')));
-      await drain();
+      await navigate('menu');
       await tester.scrollUntilVisible(find.text('AVATAR REWARDS'), 150,
           scrollable: scrollIn(MenuScreen));
       await tester.pumpAndSettle();

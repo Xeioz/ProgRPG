@@ -13,7 +13,7 @@ const dailyQuestTemplates = [
   DailyQuestTemplate(
       'Read', 'Read a little', 'pages', 10, 'Make time for a book.'),
   DailyQuestTemplate('Study', 'Study session', 'minutes', 25,
-      'Record the minutes you studied.'),
+      'Use a linked timer while you study.'),
   DailyQuestTemplate('Exercise', 'Move your body', 'minutes', 20,
       'Choose an activity and target that suit you.'),
   DailyQuestTemplate('Practice', 'Practice a skill', 'minutes', 15,

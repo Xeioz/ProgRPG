@@ -296,9 +296,9 @@ extension MilestoneStorage on DatabaseService {
   Future<List<Map<String, Object?>>> questTimeline(int taskId,
           {int offset = 0}) async =>
       (await database).rawQuery('''
-    SELECT id, 'progress' AS kind, day || 'T12:00:00.000' AS occurred_at, day, amount, note, revision, updated_at
+    SELECT id, 'progress' AS kind, day || 'T12:00:00.000' AS occurred_at, day, amount, note, revision, updated_at, request_key
     FROM progress_entries WHERE user_id = ? AND task_id = ?
-    UNION ALL SELECT id, kind, occurred_at, substr(occurred_at,1,10) AS day, NULL AS amount, note, NULL AS revision, NULL AS updated_at
+    UNION ALL SELECT id, kind, occurred_at, substr(occurred_at,1,10) AS day, NULL AS amount, note, NULL AS revision, NULL AS updated_at, request_key
     FROM quest_events WHERE user_id = ? AND task_id = ?
     ORDER BY occurred_at DESC, id DESC LIMIT 200 OFFSET ?''',
           [currentUserId, taskId, currentUserId, taskId, offset]);

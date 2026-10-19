@@ -105,11 +105,15 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       backgroundColor: const Color(0xff181825),
       appBar: PreferredSize(
           preferredSize: Size.fromHeight(_topBarHeight(context)),
-          child: SafeArea(
-              bottom: false,
-              child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                  child: _buildTopBar(context, auth, gam)))),
+          child: ColoredBox(
+              color: PixelColors.bgCanvas,
+              child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                      child: SizedBox(
+                          height: _topBarHeight(context) - 8,
+                          child: _buildTopBar(context, auth, gam)))))),
       body: SafeArea(
         bottom: false,
         child: dashboard.isLoading
@@ -206,6 +210,16 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               child: const Icon(Icons.notifications_outlined,
                   color: PixelColors.gold))),
       IconButton(
+          tooltip: 'Quest calendar',
+          icon: const Icon(Icons.calendar_month, color: PixelColors.gold),
+          onPressed: () async {
+            await Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const QuestCalendarScreen()));
+            if (context.mounted) {
+              context.read<DashboardProvider>().fetchDashboard(quietly: true);
+            }
+          }),
+      IconButton(
           tooltip: 'Avatar rewards',
           onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const RewardsScreen())),
@@ -237,9 +251,10 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             : Stack(alignment: Alignment.center, children: [
                 Row(children: [
                   actions[0],
-                  const Spacer(),
                   actions[1],
-                  actions[2]
+                  const Spacer(),
+                  actions[2],
+                  actions[3]
                 ]),
                 IgnorePointer(child: brand),
               ]));
@@ -431,22 +446,6 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-                onPressed: () async {
-                  await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const QuestCalendarScreen()));
-                  if (mounted) {
-                    await context
-                        .read<DashboardProvider>()
-                        .fetchDashboard(quietly: true);
-                  }
-                },
-                icon: const Icon(Icons.calendar_month),
-                label: const Text('Quest calendar'))),
         _sectionTitle('DAILY QUESTS', QuestType.daily),
         const SizedBox(height: 10),
         if (tasks.isEmpty)

@@ -376,6 +376,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                               const SizedBox(height: 28),
                               TextFormField(
                                   controller: _unit,
+                                  onChanged: (_) => setState(() {}),
                                   maxLength: 24,
                                   readOnly: widget.isEditing,
                                   decoration: const InputDecoration(
@@ -385,10 +386,16 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                       v == null || v.trim().isEmpty
                                           ? 'Enter a unit.'
                                           : null),
+                              if (Task.timeUnitMilliseconds(_unit.text) !=
+                                  null) ...[
+                                const SizedBox(height: 12),
+                                const Text(
+                                    'Timer-driven target: linked sessions add active time. Manual time logging is unavailable.'),
+                              ],
                               const SizedBox(height: 12),
                               Text(widget.isEditing
                                   ? 'Units stay fixed to protect recorded history. Changing the target can reopen a quest and reconcile its XP.'
-                                  : 'Progress starts at zero. Log existing progress after creating the quest.'),
+                                  : 'Progress starts at zero. Record progress after creating the quest.'),
                             ])),
                           ],
                           const SizedBox(height: 24),
