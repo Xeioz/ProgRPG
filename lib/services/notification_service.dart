@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'app_sounds.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -31,6 +32,14 @@ class NotificationService {
   NotificationService._internal();
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  final Set<int> _completedTimers = {};
+  void _rememberCompletion(int id) {
+    _completedTimers.add(id);
+    if (_completedTimers.length > 256) {
+      _completedTimers.remove(_completedTimers.first);
+    }
+  }
+
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   Future<void> init() async {
@@ -211,6 +220,7 @@ class NotificationService {
     if (!_supported) return;
     await init();
     await _plugin.cancelAll();
+    _completedTimers.clear();
     await reconcile(tasks);
   }
 
@@ -227,9 +237,14 @@ class NotificationService {
     }
   }
 
-  Future<void> updateTimerNotifications(TimerSession? session) async {
+  Future<void> updateTimerNotifications(TimerSession? session,
+      {bool foreground = false, bool allowCompletionSound = true}) async {
     if (!_supported) return;
     await init();
+    if (session?.state == 'completed' &&
+        _completedTimers.contains(session!.id)) {
+      return;
+    }
     // A background Busy alarm may already have replaced the status notice.
     // Preserve it instead of playing the same completion sound on app resume.
     if (session?.state == 'completed' &&
@@ -239,6 +254,7 @@ class NotificationService {
       if (delivered.any((n) =>
           n.id == timerStatusId &&
           ['Busy timer complete', 'Focus timer complete'].contains(n.title))) {
+        _rememberCompletion(session!.id);
         return;
       }
     }
@@ -256,7 +272,10 @@ class NotificationService {
             s.mode == TimerMode.focus
                 ? 'Earned ${s.xp} XP.'
                 : 'Your timed session has finished.',
-            _timerAlert(s.sound));
+            timerCompletionDetails(s,
+                foreground: foreground,
+                allowCompletionSound: allowCompletionSound));
+        _rememberCompletion(s.id);
       }
       return;
     }
@@ -314,22 +333,39 @@ class NotificationService {
             ? 'Resume when you are ready. Your session is still on break.'
             : 'Your timed session has finished.',
         tz.TZDateTime.from(alarm.toUtc(), tz.UTC),
-        _timerAlert(s.sound),
+        timerAlertDetails(s.sound,
+            focus: s.mode == TimerMode.focus && s.state != 'break'),
         androidScheduleMode: precise
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime);
   }
+}
 
-  NotificationDetails _timerAlert(bool sound) => NotificationDetails(
+NotificationDetails timerCompletionDetails(TimerSession session,
+        {required bool foreground, bool allowCompletionSound = true}) =>
+    timerAlertDetails(
+        session.sound &&
+            allowCompletionSound &&
+            !(foreground && session.usesForegroundCompletionCue),
+        focus: session.mode == TimerMode.focus);
+
+NotificationDetails timerAlertDetails(bool sound, {bool focus = false}) {
+  sound = sound && (!focus || AppSounds.focusCompletion.value);
+  return NotificationDetails(
       android: AndroidNotificationDetails(
-          sound ? 'progrpg_timer_chime_v2' : 'timer_alerts_silent',
-          sound ? 'Timer alarms' : 'Silent timer alarms',
+          sound
+              ? (focus ? 'progrpg_focus_chime_v3' : 'progrpg_timer_chime_v2')
+              : 'timer_alerts_silent',
+          sound
+              ? (focus ? 'Focus completion' : 'Timer alarms')
+              : 'Silent timer alarms',
           importance: Importance.high,
           priority: Priority.high,
           sound: sound
-              ? const RawResourceAndroidNotificationSound('timer_chime')
+              ? RawResourceAndroidNotificationSound(
+                  focus ? 'focus_complete' : 'timer_chime')
               : null,
           playSound: sound,
           enableVibration: sound),

@@ -224,6 +224,10 @@ extension LocalProgress on DatabaseService {
           whereArgs: [id],
         );
       }
+      if (completed && previous == null) {
+        await _queueQuestFeedback(
+            txn, row, row['quest_type'] == 'daily' ? localDay(clock()) : '');
+      }
       // A negative gold balance is repaid by future rewards; clamping would let
       // users keep purchased items and farm gold by undoing and redoing tasks.
       await txn.rawUpdate(

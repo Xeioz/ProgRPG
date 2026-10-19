@@ -18,6 +18,7 @@ import '../models/weekly_progress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'local_progress.dart';
+part 'reward_feedback_storage.dart';
 part 'daily_progress.dart';
 part 'quest_statistics.dart';
 part 'timer_storage.dart';

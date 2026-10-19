@@ -1,4 +1,6 @@
 import '../models/level_gain.dart';
+import 'dart:async';
+import '../services/app_sounds.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -20,14 +22,20 @@ class GamificationProvider extends ChangeNotifier {
   }
 
   final DatabaseService _db;
-  GamificationProvider(this._db) {
+  final Future<void> Function(FeedbackCue) _feedback;
+  GamificationProvider(this._db, {Future<void> Function(FeedbackCue)? feedback})
+      : _feedback = feedback ??
+            ((cue) async {
+              await AppSounds.playEvent(cue);
+            }) {
     ready = reload();
   }
   late final Future<void> ready;
   LevelGain? levelGain;
   int _gainRevision = 0, _rewardRefreshes = 0;
   bool get isRewardRefresh => _rewardRefreshes > 0;
-  Future<void> reloadWithCelebration() async {
+  Future<void> reloadWithCelebration(
+      {FeedbackCue? preferredCue, bool playSounds = true}) async {
     await ready;
     final before = _xp;
     final owned = _owned.toSet();
@@ -47,6 +55,25 @@ class GamificationProvider extends ChangeNotifier {
               .where((r) => _owned.contains(r.id) && !owned.contains(r.id))
               .toList());
       notifyListeners();
+    }
+    try {
+      final events = await _db.claimRewardFeedback();
+      final candidates = [
+        if (events.level) FeedbackCue.level,
+        if (preferredCue != null) preferredCue,
+        if (events.quest) FeedbackCue.quest,
+      ];
+      if (playSounds && !_disposed && AppSounds.foreground) {
+        for (final cue in candidates) {
+          if (AppSounds.enabled(cue)) {
+            unawaited(Future<void>.sync(() => _feedback(cue))
+                .catchError((Object _) {}));
+            break;
+          }
+        }
+      }
+    } catch (_) {
+      /* Audio feedback must never turn saved progress into a failed action. */
     }
   }
 
@@ -95,6 +122,11 @@ class GamificationProvider extends ChangeNotifier {
   Set<String> progressBadgeIds = {};
   Future<void> reload() async {
     final state = await _db.getPlayerState();
+    if (!isRewardRefresh) {
+      try {
+        await _db.claimRewardFeedback(quiet: true);
+      } catch (_) {/* Best-effort audio baseline. */}
+    }
     await _db.refreshProgressBadges();
     progressBadgeIds = await _db.earnedProgressBadges();
     _xp = state['xp'] as int;

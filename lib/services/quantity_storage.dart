@@ -124,6 +124,9 @@ Future<void> _refreshQuantity(DatabaseService service, DatabaseExecutor db,
           'earned_at': earnedAt
         },
         conflictAlgorithm: ConflictAlgorithm.replace);
+    if (done && old == null) {
+      await _queueQuestFeedback(db, row, daily ? day : '');
+    }
     await _unlockLevelRewards(db, user);
   }
   if (done && active) {

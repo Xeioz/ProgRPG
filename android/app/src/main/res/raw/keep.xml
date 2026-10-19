@@ -1,1 +1,1 @@
-<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/ui_click,@raw/reminder_chime,@raw/timer_chime,@drawable/ic_notification" />
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/ui_click,@raw/reminder_chime,@raw/timer_chime,@raw/quest_complete,@raw/focus_complete,@raw/level_up,@drawable/ic_notification" />

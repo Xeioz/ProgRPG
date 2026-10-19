@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/app_sounds.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/screen_awake.dart';
 import 'package:flutter/widgets.dart';
@@ -48,7 +49,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   final DatabaseService db;
   final GamificationProvider game;
-  final Future<void> Function(TimerSession?) _notices;
+  late final Future<void> Function(TimerSession?) _notices;
   final Future<void> Function(int)? questChanged;
   Map<String, Object?>? questLink;
   Map<String, Object?>? contributionSummary;
@@ -65,7 +66,8 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   int _focusRoutes = 0;
   bool get _focusPageVisible => _embeddedFocusVisible || _focusRoutes > 0;
   bool _tickQueued = false, _strictRequested = false;
-  DateTime? _checkpointAt;
+  DateTime? _checkpointAt, _resumedAt;
+  bool _completionSoundSuppressed = false;
   Timer? _ticker;
   Future<void> _tail = Future.value();
   late final Future<void> ready;
@@ -75,8 +77,11 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
       this.questChanged,
       Future<void> Function(bool)? screenAwake,
       bool ticking = true})
-      : _screenAwake = screenAwake ?? ScreenAwake.setEnabled,
-        _notices = notices ?? NotificationService().updateTimerNotifications {
+      : _screenAwake = screenAwake ?? ScreenAwake.setEnabled {
+    _notices = notices ??
+        (session) => NotificationService().updateTimerNotifications(session,
+            foreground: _foreground,
+            allowCompletionSound: !loading && !_completionSoundSuppressed);
     WidgetsBinding.instance.addObserver(this);
     ready = _restore();
     if (ticking) {
@@ -158,6 +163,8 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_disposed) notifyListeners();
   }
 
+  Future<bool> refreshNotificationPreferences() => _enqueue(_syncNotices);
+
   Future<void> _syncNotices() async {
     try {
       if (_stored?.isActive == false && questLink != null) {
@@ -218,6 +225,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
         questLink =
             taskId == null ? null : await db.timerQuestLink(_stored!.id);
         contributionSummary = null;
+        _completionSoundSuppressed = false;
         _strictRequested = mode == TimerMode.focus &&
             strict &&
             _foreground &&
@@ -259,6 +267,10 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
             focusDeltaMs: delta, breakTarget: breakTarget);
         _pendingStrictMs -= delta;
         _stored = updated;
+        if (updated.state == 'completed') {
+          _completionSoundSuppressed =
+              completedBeforeResume(current, _resumedAt);
+        }
         _checkpointAt = db.clock();
         if (updated.mode == TimerMode.focus &&
             updated.strict &&
@@ -271,7 +283,19 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
           _focusClock.stop();
         }
         if (current.isActive && !updated.isActive) {
-          await game.reloadWithCelebration();
+          // Android owns scheduled background/non-strict countdown alerts.
+          // Foreground strict Focus uses one direct cue, even without notification permission.
+          final notificationOwnsCue = updated.state == 'completed' &&
+              !updated.usesForegroundCompletionCue;
+          await game.reloadWithCelebration(
+              preferredCue: _foreground &&
+                      updated.state == 'completed' &&
+                      updated.mode == TimerMode.focus &&
+                      updated.strict &&
+                      updated.sound
+                  ? FeedbackCue.focus
+                  : null,
+              playSounds: _foreground && !notificationOwnsCue);
         }
         if (action != 'tick' || current.state != updated.state) {
           await _syncNotices();
@@ -285,6 +309,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _foreground = state == AppLifecycleState.resumed;
+    if (_foreground) _resumedAt = db.clock();
     _updateAwake();
     if (!_foreground &&
         _stored?.mode == TimerMode.focus &&

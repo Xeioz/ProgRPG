@@ -67,6 +67,7 @@ Future<void> _refreshMilestones(DatabaseService service, DatabaseExecutor db,
           'earned_at': earned
         },
         conflictAlgorithm: ConflictAlgorithm.replace);
+    if (done && old == null) await _queueQuestFeedback(db, task, '');
     await _unlockLevelRewards(db, user);
   }
   if (done) {

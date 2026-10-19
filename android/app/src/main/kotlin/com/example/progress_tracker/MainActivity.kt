@@ -6,9 +6,6 @@ import io.flutter.plugin.common.MethodChannel
 import android.view.WindowManager
 import android.app.Activity
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.SoundPool
-import android.media.MediaPlayer
 import android.provider.Settings
 import android.os.Build
 import android.net.Uri
@@ -17,29 +14,23 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private var keepScreenRequested = false
     override fun onPause() {
+        audio?.setForeground(false)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()
     }
     override fun onResume() {
         super.onResume()
+        audio?.setForeground(true)
         if (keepScreenRequested) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
-    private var previewPlayer: MediaPlayer? = null
-    private var sounds: SoundPool? = null
-    private var clickId = 0
-    private val loadedSounds = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    private var audio: RpgAudio? = null
     private var pending: MethodChannel.Result? = null
     private var exportData: String? = null
     private val io = Executors.newSingleThreadExecutor()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        sounds = SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build().also { pool ->
-            pool.setOnLoadCompleteListener { _, sample, status -> if (status == 0) loadedSounds.add(sample) }
-            clickId = pool.load(this, R.raw.ui_click, 1)
-        }
+        audio = RpgAudio(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -49,35 +40,13 @@ class MainActivity : FlutterActivity() {
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                         result.success(null)
                     }
-                    "playClick" -> {
-                        if (!loadedSounds.contains(clickId)) {
-                            result.error("AUDIO_LOADING", "Click audio is still loading.", null)
-                        } else {
-                            val stream = sounds?.play(clickId, 1f, 1f, 1, 0, 1f) ?: 0
-                            if (stream > 0) result.success(true)
-                            else result.error("AUDIO_PLAYBACK", "Android could not start click playback.", null)
+                    "playClick", "playChime", "playFeedback" -> {
+                        val cue = when (call.method) {
+                            "playClick" -> "click"
+                            "playChime" -> "reminder"
+                            else -> call.arguments as? String ?: ""
                         }
-                    }
-                    "playChime" -> {
-                        if (previewPlayer != null) {
-                            result.error("AUDIO_BUSY", "A preview is already playing.", null)
-                        } else {
-                            try {
-                                val player = MediaPlayer.create(this, R.raw.reminder_chime,
-                                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(), 0)
-                                    ?: throw IllegalStateException("Could not open bundled chime")
-                                previewPlayer = player
-                                player.setOnCompletionListener { it.release(); previewPlayer = null }
-                                player.setOnErrorListener { mp, _, _ -> mp.release(); previewPlayer = null; true }
-                                player.setVolume(1f, 1f)
-                                player.start()
-                                result.success(player.isPlaying)
-                            } catch (e: Exception) {
-                                previewPlayer?.release(); previewPlayer = null
-                                result.error("AUDIO_PLAYBACK", "Android could not play the bundled chime.", null)
-                            }
-                        }
+                        audio?.play(cue, result) ?: result.error("AUDIO_UNAVAILABLE", "Audio is not ready.", null)
                     }
                     "notificationSettings" -> {
                         val intent = if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -167,11 +136,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        previewPlayer?.release()
-        previewPlayer = null
-        sounds?.release()
-        sounds = null
-        loadedSounds.clear()
+        audio?.release()
+        audio = null
         super.onDestroy()
     }
 

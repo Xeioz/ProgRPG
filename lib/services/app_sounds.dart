@@ -1,20 +1,71 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+enum FeedbackCue { quest, focus, level }
 
 class AppSounds {
   AppSounds._();
   static const channel = MethodChannel('progrpg/device');
   static final clicks = ValueNotifier<bool>(false);
+  static final questCompletion = ValueNotifier<bool>(true);
+  static final focusCompletion = ValueNotifier<bool>(true);
+  static final levelUp = ValueNotifier<bool>(true);
+  static ValueNotifier<bool> preference(FeedbackCue cue) => switch (cue) {
+        FeedbackCue.quest => questCompletion,
+        FeedbackCue.focus => focusCompletion,
+        FeedbackCue.level => levelUp,
+      };
+  static bool enabled(FeedbackCue cue) => preference(cue).value;
+  static bool get foreground =>
+      WidgetsBinding.instance.lifecycleState == null ||
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  static Future<void> setFeedback(FeedbackCue cue, bool enabled) async {
+    await (await SharedPreferences.getInstance())
+        .setBool('feedback_${cue.name}', enabled);
+    preference(cue).value = enabled;
+  }
+
+  static Future<bool> playEvent(FeedbackCue cue) async {
+    if (!enabled(cue) ||
+        !foreground ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return false;
+    }
+    try {
+      return await channel.invokeMethod<bool>('playFeedback', cue.name) ??
+          false;
+    } catch (_) {
+      lastError.value =
+          'Completion audio is unavailable. Progress is saved. Try a preview in App Audio.';
+      return false;
+    }
+  }
+
+  static Future<bool> previewFeedback(FeedbackCue cue) async {
+    if (!enabled(cue)) {
+      lastError.value = 'Enable this sound first.';
+      return false;
+    }
+    return _preview('playFeedback', cue.name);
+  }
+
   static final lastError = ValueNotifier<String?>(null);
   static Future<void> initialize() async {
     try {
-      clicks.value =
-          (await SharedPreferences.getInstance()).getBool('ui_click_sounds') ??
-              false;
+      final prefs = await SharedPreferences.getInstance();
+      clicks.value = prefs.getBool('ui_click_sounds') ?? false;
+      for (final cue in FeedbackCue.values) {
+        preference(cue).value = prefs.getBool('feedback_${cue.name}') ?? true;
+      }
     } catch (_) {
       clicks.value = false;
+      for (final cue in FeedbackCue.values) {
+        preference(cue).value = true;
+      }
     }
   }
 
@@ -27,6 +78,7 @@ class AppSounds {
 
   static void click() {
     if (!clicks.value ||
+        !foreground ||
         kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android) {
       return;
@@ -47,11 +99,12 @@ class AppSounds {
     return _preview('playClick');
   }
 
-  static Future<bool> _preview(String method) async {
+  static Future<bool> _preview(String method, [String? cue]) async {
     try {
-      final played = await channel.invokeMethod<bool>(method) ?? false;
-      lastError.value =
-          played ? null : 'Android could not start audio playback.';
+      final played = await channel.invokeMethod<bool>(method, cue) ?? false;
+      lastError.value = played
+          ? null
+          : 'No sound played. Check media volume, silent mode and Do Not Disturb, then retry after the current cue ends.';
       return played;
     } catch (error) {
       lastError.value = error is PlatformException

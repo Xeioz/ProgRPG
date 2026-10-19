@@ -48,6 +48,7 @@ class TimerSession {
   bool get isActive =>
       state == 'running' || state == 'paused' || state == 'break';
   bool get isRunning => state == 'running';
+  bool get usesForegroundCompletionCue => mode == TimerMode.focus && strict;
   int get remainingMs =>
       ((targetMs ?? activeMs) - activeMs).clamp(0, targetMs ?? activeMs);
   int get breakRemainingMs => breakUntil == null
@@ -99,3 +100,14 @@ class TimerSession {
         rewardVersion: rewardVersion);
   }
 }
+
+/// A wall-clock countdown discovered after returning is visual feedback only;
+/// Android already owned its deadline notification, which may have been dismissed.
+bool completedBeforeResume(TimerSession previous, DateTime? resumedAt) =>
+    resumedAt != null &&
+    previous.isRunning &&
+    previous.targetMs != null &&
+    !previous.usesForegroundCompletionCue &&
+    !previous.anchor
+        .add(Duration(milliseconds: previous.remainingMs))
+        .isAfter(resumedAt);
