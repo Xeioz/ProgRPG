@@ -28,7 +28,7 @@ Focused tests cover deletion for all supported category/tracking combinations; r
 
 Validation: all **185 automated tests passed**, including 16 new deletion/editing tests. Flutter static analysis reports no issues. The portrait deletion confirmation preview was inspected, and widget tests exercise narrow/enlarged-text and landscape variants. A desktop test cannot establish physical-device notification cancellation, actual Android Back gestures, or an in-place phone upgrade. Those remain acceptance checks for the APK.
 
-Release packaging was attempted on October 21, 2026, but Windows Application Control blocked the official Flutter ARM64 `gen_snapshot.exe` compiler. The Code Integrity log confirms that the executable did not meet the enforced signing policy. No Windows security settings or SDK binaries were modified. No new release APK was produced; the older APKs in releases are not this update. The existing application ID and private signing configuration remain in place for a future successful build.
+Release packaging succeeded on October 21, 2026, after the user changed Smart App Control settings. APK: `releases/ProgRPG-1.8.1-final-quest-management.apk` (version 1.8.1, build 18). Package ID `com.example.progress_tracker` and the preserved signing certificate were verified. The universal APK includes arm64-v8a, armeabi-v7a and x86_64. SHA-256: `030cf9434cf7cb5f2257c4b0b2e41ccd2b6fed81939ffc89ffcf023c4eefbf9d`. The APK and its checksum remain local release artifacts and are excluded from Git. Physical-device upgrade and acceptance checks remain pending.
 
 ### Phone acceptance
 
