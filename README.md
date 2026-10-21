@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [FINAL_QUEST_MANAGEMENT.md](FINAL_QUEST_MANAGEMENT.md) for 1.8.1: confirmed deletion from Edit Quest, unsaved-edit protection, safe return navigation and final acceptance checks.
+
 See [PHASES_FIVE_SIX.md](PHASES_FIVE_SIX.md) for the 1.6.0 test release: linked timer contributions, weekly targets, reflections and permanent cosmetic progress badges.
 
 See [PHASE_FOUR.md](PHASE_FOUR.md) for the 1.5.0 test release: Main quest milestones, journal/timeline, deadline calendar and themed level-up feedback.

@@ -389,6 +389,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         MaterialPageRoute(builder: (_) => TaskFormScreen(existingTask: task)));
     if (mounted) {
       await context.read<DashboardProvider>().fetchDashboard(quietly: true);
+      if (mounted) _syncGamification();
     }
   }
 
@@ -448,8 +449,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       children: [
         _sectionTitle('DAILY QUESTS', QuestType.daily),
         const SizedBox(height: 10),
-        if (tasks.isEmpty)
-          _emptyState('No daily habits yet. Tap Create to add one.'),
+        if (tasks.isEmpty) _emptyState('No daily habits yet.', QuestType.daily),
         for (final t in tasks)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -480,8 +480,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       children: [
         _sectionTitle('MAIN QUESTS', QuestType.main),
         const SizedBox(height: 10),
-        if (tasks.isEmpty)
-          _emptyState('No project tasks yet. Tap Create to add one.'),
+        if (tasks.isEmpty) _emptyState('No project tasks yet.', QuestType.main),
         LayoutBuilder(builder: (context, c) {
           Widget card(Task t) => _card(t,
               compact: true,
@@ -528,7 +527,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         _sectionTitle('SIDE QUESTS', QuestType.side),
         const SizedBox(height: 10),
         if (tasks.isEmpty)
-          _emptyState('No personal goals yet. Tap Create to add one.')
+          _emptyState('No personal goals yet.', QuestType.side)
         else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -577,7 +576,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     );
   }
 
-  Widget _emptyState(String msg) => Container(
+  Widget _emptyState(String msg, QuestType type) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         margin: const EdgeInsets.only(bottom: 10),
@@ -586,11 +585,28 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: PixelColors.bevelDark, width: 1.5),
         ),
-        child: Text(
-          msg,
-          style: PixelFonts.body(size: 16, color: PixelColors.textMuted),
-          textAlign: TextAlign.center,
-        ),
+        child: Column(children: [
+          Text(
+            msg,
+            style: PixelFonts.body(size: 16, color: PixelColors.textMuted),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          PixelButton(
+              label: 'Create quest',
+              icon: const Icon(Icons.add),
+              onPressed: () async {
+                await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => TaskFormScreen(initialType: type)));
+                if (!mounted) return;
+                await context
+                    .read<DashboardProvider>()
+                    .fetchDashboard(quietly: true);
+                if (mounted) _syncGamification();
+              })
+        ]),
       );
 
   Widget _buildPixelLoader() => const Center(

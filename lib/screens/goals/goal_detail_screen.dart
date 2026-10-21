@@ -511,10 +511,6 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                           )
                           .then((_) => _refresh());
                     },
-                    onDelete: () async {
-                      await taskProvider.deleteTask(task.id);
-                      await goalProvider.fetchGoals();
-                    },
                   );
                 }),
               const SizedBox(height: 80),

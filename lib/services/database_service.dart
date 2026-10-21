@@ -661,6 +661,18 @@ class DatabaseService {
         whereArgs: [id, currentUserId],
       );
       if (rows.isEmpty) return;
+      final activeLinks = await txn.rawQuery('''
+        SELECT 1 FROM timer_quest_links link
+        JOIN timer_sessions session ON session.id = link.session_id
+          AND session.user_id = link.user_id
+        WHERE link.task_id = ? AND link.user_id = ? AND session.active = 1
+        LIMIT 1
+      ''', [id, currentUserId]);
+      if (activeLinks.isNotEmpty) {
+        throw DatabaseException(
+            'End the active timer linked to this quest before deleting it. '
+            'Paused sessions and breaks must also be ended.');
+      }
       await _cancelDailyEntry(txn, id, currentUserId, clock());
       await _cancelFutureNotices(txn, id, currentUserId, clock());
       await txn.delete(

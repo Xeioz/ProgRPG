@@ -57,7 +57,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
     _load();
   }
 
-  Future<void> _load({bool more = false}) async {
+  Future<void> _load({bool more = false, String? missingMessage}) async {
     final request = ++_loadRequest;
     setState(() {
       _loading = true;
@@ -66,7 +66,15 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
     try {
       final db = context.read<DatabaseService>();
       final task = await db.getTask(widget.task.id);
-      if (task == null) throw StateError('This quest no longer exists.');
+      if (task == null) {
+        if (mounted && request == _loadRequest && Navigator.canPop(context)) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(missingMessage ?? 'This quest no longer exists.')));
+          Navigator.pop(context, true);
+          return;
+        }
+        throw StateError('This quest no longer exists.');
+      }
       final entries =
           await db.questTimeline(task.id, offset: more ? _entries.length : 0);
       final effort = await db.questEffortSummary(task.id);
@@ -141,9 +149,14 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
 
   Future<void> _edit() async {
     _clearMessages();
-    await Navigator.push(context,
+    final changed = await Navigator.push<bool>(context,
         MaterialPageRoute(builder: (_) => TaskFormScreen(existingTask: _task)));
-    if (mounted) await _load();
+    if (mounted) {
+      await _load(
+          missingMessage: changed == true
+              ? context.read<TaskProvider>().errorMessage ?? 'Quest deleted.'
+              : null);
+    }
   }
 
   Future<void> _toggle() async {
