@@ -132,7 +132,11 @@ void main() {
     expect((await db.getTask(task.id))!.quantity, 0);
     task = await create();
     session = await db.startTimer(TimerMode.open, taskId: task.id);
-    await db.deleteTask(task.id);
+    await expectLater(
+        db.deleteTask(task.id), throwsA(isA<DatabaseException>()));
+    // Recovery must still tolerate missing quests from legacy data/imports.
+    await (await db.database)
+        .delete('tasks', where: 'id = ?', whereArgs: [task.id]);
     now = now.add(const Duration(minutes: 5));
     await db.timerCommand(session.id, 'end');
     expect((await db.questTimerContributions(task.id)).length, 1);

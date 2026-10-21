@@ -6,11 +6,12 @@ import '../../models/task.dart';
 import '../../models/progression_policy.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import '../../theme/pixel_theme.dart';
 import '../../widgets/quest_type_selector.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 
-/// Shared create/edit flow. Returns true after the saved quest is persisted.
+/// Shared create/edit flow. Returns true after a save or confirmed deletion.
 class TaskFormScreen extends StatefulWidget {
   final int? initialGoalId;
   final Task? existingTask;
@@ -38,7 +39,21 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   late TaskPriority _priority;
   DateTime? _due;
   int? _goal;
-  bool _saving = false;
+  bool _saving = false, _deleting = false;
+  bool _confirming = false;
+  bool get _busy => _saving || _deleting;
+  late List<Object?> _initialDraft;
+  List<Object?> get _draft => [
+        _title.text,
+        _description.text,
+        _type,
+        _priority,
+        _goal,
+        _type == QuestType.daily ? null : _due,
+        _tracking,
+        if (_tracking == TrackingMethod.quantity) ...[_target.text, _unit.text],
+      ];
+  bool get _dirty => !listEquals(_initialDraft, _draft);
   String? _error;
   @override
   void initState() {
@@ -58,9 +73,113 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     _due = task?.dueDate;
     _title.text = task?.title ?? '';
     _description.text = task?.description ?? '';
+    _initialDraft = _draft;
+    for (final controller in [_title, _description, _target, _unit]) {
+      controller.addListener(_draftChanged);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<GoalProvider>().fetchGoals();
     });
+  }
+
+  void _draftChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _confirmDiscard() async {
+    if (_busy || _confirming) return false;
+    if (!_dirty) return true;
+    _confirming = true;
+    try {
+      return await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                      scrollable: true,
+                      title: const Text('Discard changes?'),
+                      content: const Text('Your changes have not been saved.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Keep editing')),
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            child: const Text('Discard changes')),
+                      ])) ==
+          true;
+    } finally {
+      _confirming = false;
+    }
+  }
+
+  void _finish([bool? changed]) {
+    // Explicit exit follows a completed write or confirmed discard. System Back
+    // uses PopScope instead, so it cannot skip the draft/write checks.
+    Navigator.pop(context, changed);
+  }
+
+  Future<void> _requestExit() async {
+    if (await _confirmDiscard() && mounted) _finish();
+  }
+
+  Future<void> _deleteQuest() async {
+    if (_busy || _confirming || !widget.isEditing) return;
+    FocusScope.of(context).unfocus();
+    final task = widget.existingTask!;
+    _confirming = true;
+    bool confirmed;
+    try {
+      confirmed = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                      scrollable: true,
+                      title: const Text('Delete quest?'),
+                      content: Text('Delete “${task.title}”?\n\n'
+                          'This permanently removes the quest from your active lists '
+                          'and cancels future reminders. '
+                          '${task.questType == QuestType.daily ? 'This Daily quest will stop repeating. ' : ''}'
+                          '${task.isMilestone ? 'Its milestone list will be removed. ' : ''}'
+                          '\n\nEarned XP, unlocked rewards and recorded past activity remain. '
+                          'Deleted quests cannot be reopened from an archive.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: const Text('Cancel')),
+                        TextButton(
+                            onPressed: () => Navigator.pop(ctx, true),
+                            style: TextButton.styleFrom(
+                                foregroundColor: PixelColors.fire),
+                            child: const Text('Delete quest')),
+                      ])) ==
+          true;
+    } finally {
+      _confirming = false;
+    }
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      final tasks = context.read<TaskProvider>();
+      final deleted = await tasks.deleteTask(task.id);
+      if (!mounted) return;
+      if (!deleted) {
+        setState(() => _error =
+            tasks.errorMessage ?? 'Could not delete your quest. Please retry.');
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tasks.errorMessage ?? 'Quest deleted.')));
+      await context.read<GoalProvider>().fetchGoals();
+      if (!mounted) return;
+      _finish(true);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not delete your quest. Please retry.');
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
   }
 
   @override
@@ -90,7 +209,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.currentState!.validate()) return;
+    if (_busy || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
       _error = null;
@@ -150,7 +270,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(tasks.errorMessage ??
               (widget.isEditing ? 'Quest updated.' : 'Quest created.'))));
-      Navigator.pop(context, true);
+      _finish(true);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not save your quest. Please retry.');
@@ -164,21 +284,33 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   Widget build(BuildContext context) {
     final goals = context.watch<GoalProvider>().goals;
     return PopScope(
-        canPop: !_saving,
+        canPop: !_busy && !_dirty,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) _requestExit();
+        },
         child: Scaffold(
           appBar: RpgAppBar.adaptive(context,
               title: Text(widget.isEditing ? 'EDIT QUEST' : 'CREATE QUEST',
                   style: PixelFonts.title(size: 12)),
-              automaticallyImplyLeading: !_saving,
+              leading: Navigator.canPop(context)
+                  ? BackButton(onPressed: _busy ? null : _requestExit)
+                  : null,
+              automaticallyImplyLeading: false,
               actions: [
                 if (widget.onManage != null)
                   IconButton(
                       tooltip: 'Manage quests',
-                      onPressed: _saving ? null : widget.onManage,
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              if (await _confirmDiscard() && mounted) {
+                                widget.onManage!();
+                              }
+                            },
                       icon: const Icon(Icons.list_alt))
               ]),
           body: AbsorbPointer(
-              absorbing: _saving,
+              absorbing: _busy,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(16),
                 child: Form(
@@ -315,6 +447,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                           Text('Tracking',
                               textAlign: TextAlign.center,
                               style: PixelFonts.title()),
+                          if (widget.isEditing)
+                            const Padding(
+                                padding: EdgeInsets.only(top: 12),
+                                child: Text(
+                                    'Tracking changes may be restricted once progress or weekly targets exist. Units stay fixed to protect history.',
+                                    textAlign: TextAlign.center)),
                           const SizedBox(height: 12),
                           Wrap(
                               alignment: WrapAlignment.center,
@@ -464,7 +602,23 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                   ? 'Save changes'
                                   : 'Create quest',
                               isLoading: _saving,
-                              onPressed: _saving ? null : _save),
+                              onPressed: _busy ? null : _save),
+                          if (widget.isEditing) ...[
+                            const SizedBox(height: 32),
+                            const Divider(),
+                            const SizedBox(height: 16),
+                            PixelButton(
+                                label: _deleting
+                                    ? 'Deleting quest…'
+                                    : 'Delete quest',
+                                color: PixelColors.fire,
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: _busy ? null : _deleteQuest),
+                            const SizedBox(height: 12),
+                            const Text(
+                                'Permanently remove this quest. End any active linked timer first.',
+                                textAlign: TextAlign.center),
+                          ],
                           const SizedBox(height: 24),
                         ])),
               )),

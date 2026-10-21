@@ -185,12 +185,18 @@ class TaskProvider extends ChangeNotifier {
   Future<bool> deleteTask(int id) async {
     if (!_updatingTaskIds.add(id)) return false;
     _invalidateReads();
+    _errorMessage = null;
     _notify();
     try {
       await _dbService.deleteTask(id);
       _invalidateReads();
       _tasks.removeWhere((t) => t.id == id);
       await _updateReminder(null, deletedId: id);
+      if (_errorMessage != null) {
+        _errorMessage =
+            'Quest deleted. Its phone reminder could not be cancelled. '
+            'Check Android notification settings.';
+      }
       _notify();
       return true;
     } catch (e) {
