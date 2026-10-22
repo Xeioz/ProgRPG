@@ -9,8 +9,12 @@ import 'pixel/pixel_widgets.dart';
 class QuestLinkPicker extends StatefulWidget {
   final DatabaseService db;
   final bool quantityOnly;
+  final bool priorityOnly;
   const QuestLinkPicker(
-      {super.key, required this.db, this.quantityOnly = false});
+      {super.key,
+      required this.db,
+      this.quantityOnly = false,
+      this.priorityOnly = false});
   @override
   State<QuestLinkPicker> createState() => _QuestLinkPickerState();
 }
@@ -46,7 +50,8 @@ class _QuestLinkPickerState extends State<QuestLinkPicker> {
       final rows = await widget.db.linkableQuests(
           search: _search.text,
           offset: more ? _tasks.length : 0,
-          quantityOnly: widget.quantityOnly);
+          quantityOnly: widget.quantityOnly,
+          pendingOnly: widget.priorityOnly);
       if (mounted && request == _request) {
         setState(() {
           _tasks = more ? [..._tasks, ...rows] : rows;

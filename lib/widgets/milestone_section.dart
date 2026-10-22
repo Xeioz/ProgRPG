@@ -7,6 +7,7 @@ import '../providers/task_provider.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_widgets.dart';
+import 'priority_quest_card.dart';
 
 class MilestoneSection extends StatefulWidget {
   final Task task;
@@ -122,6 +123,12 @@ class _MilestoneSectionState extends State<MilestoneSection> {
                     ],
                     const SizedBox(height: 16),
                     Wrap(spacing: 8, runSpacing: 8, children: [
+                      if (widget.milestones[index]['done'] == 0)
+                        PinPriorityButton(
+                            task: widget.task,
+                            milestoneId: widget.milestones[index]['id'] as int,
+                            milestoneTitle:
+                                widget.milestones[index]['title'] as String),
                       TextButton(
                           onPressed: _working || widget.disabled
                               ? null

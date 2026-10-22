@@ -3,6 +3,7 @@ import '../models/task.dart';
 import '../theme/pixel_theme.dart';
 import 'dashboard_quest_card.dart';
 import 'pixel/pixel_widgets.dart';
+import 'priority_quest_card.dart';
 
 class QuestDetailsPanel extends StatelessWidget {
   final Task task;
@@ -22,6 +23,14 @@ class QuestDetailsPanel extends StatelessWidget {
         ],
         const SizedBox(height: 24),
         _info('Schedule', questDeadline(task)),
+        if (task.questType != QuestType.daily &&
+            task.dueDate != null &&
+            task.status == TaskStatus.pending) ...[
+          const SizedBox(height: 12),
+          Text(
+              'Phone reminder: 15 minutes before the deadline. Check Reminders for permissions and scheduling status.',
+              style: PixelFonts.body(size: 14, color: PixelColors.textMuted)),
+        ],
         const SizedBox(height: 16),
         _info(
             'Tracking',
@@ -33,6 +42,10 @@ class QuestDetailsPanel extends StatelessWidget {
         const SizedBox(height: 16),
         _info('Reward', '${questXp(task)} XP on completion',
             color: PixelColors.emerald),
+        if (task.status == TaskStatus.pending) ...[
+          const SizedBox(height: 16),
+          PinPriorityButton(task: task)
+        ],
         if (onEdit != null || onOpen != null) ...[
           const SizedBox(height: 24),
           Wrap(spacing: 12, runSpacing: 12, children: [

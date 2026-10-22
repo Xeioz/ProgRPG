@@ -147,11 +147,14 @@ extension LinkedProgressStorage on DatabaseService {
           [currentUserId, taskId]);
 
   Future<List<Task>> linkableQuests(
-      {String search = '', int offset = 0, bool quantityOnly = false}) async {
+      {String search = '',
+      int offset = 0,
+      bool quantityOnly = false,
+      bool pendingOnly = false}) async {
     await reconcileDailyQuests();
     return (await (await database).query('tasks',
             where:
-                "user_id = ? AND ${quantityOnly ? "tracking = 'quantity'" : "(status = 'pending' OR (tracking = 'quantity' AND lower(trim(unit)) IN ('minute','minutes','min','mins','hour','hours','hr','hrs')))"} AND instr(lower(title), lower(?)) > 0",
+                "user_id = ? AND ${pendingOnly ? "status = 'pending'" : quantityOnly ? "tracking = 'quantity'" : "(status = 'pending' OR (tracking = 'quantity' AND lower(trim(unit)) IN ('minute','minutes','min','mins','hour','hours','hr','hrs')))"} AND instr(lower(title), lower(?)) > 0",
             whereArgs: [currentUserId, search.trim()],
             orderBy: 'id DESC',
             limit: 100,

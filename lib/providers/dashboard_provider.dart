@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
+import '../models/priority_quest.dart';
 
 class DashboardProvider extends ChangeNotifier {
   bool _disposed = false;
@@ -18,6 +19,7 @@ class DashboardProvider extends ChangeNotifier {
   final DatabaseService _dbService;
 
   int unreadReminders = 0;
+  PriorityQuest? priority;
   int _activeGoalsCount = 0;
   int _pendingTasksCount = 0;
   int _completedTasksCount = 0;
@@ -45,6 +47,7 @@ class DashboardProvider extends ChangeNotifier {
 
     try {
       final data = await _dbService.getDashboard();
+      priority = data['priority_quest'] as PriorityQuest?;
       unreadReminders = data['unread_reminders'] ?? 0;
       _activeGoalsCount = data['active_goals_count'] ?? 0;
       _pendingTasksCount = data['pending_tasks_count'] ?? 0;

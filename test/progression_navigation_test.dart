@@ -150,7 +150,14 @@ void main() {
       await drain();
       expect(find.text('SHOP'), findsNothing);
       // Only today's daily quests contribute to the daily completion display.
+      expect(find.text('0/1'), findsOneWidget);
+      await tester.ensureVisible(find.text('Player stats'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Player stats'));
+      await drain();
       expect(find.text('0/1'), findsNWidgets(2));
+      await tester.tap(find.text('Hide player stats'));
+      await drain();
       final brand = find.byKey(const ValueKey('app-brand'));
       final brandY = tester.getCenter(brand).dy;
       expect(tester.getCenter(brand).dx, closeTo(width / 2, 1));

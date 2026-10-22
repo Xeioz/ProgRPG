@@ -202,16 +202,29 @@ void main() {
                   appBar: AppBar(title: const Text('PLAYER STATS')),
                   body: TimerStatsView(load: () async => stats)))));
       await tester.pumpAndSettle();
-      expect(find.text('3h 0m'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('Focus: 3h 0m'), 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Focus: 3h 0m'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await capture(tester, key, 'time-stats', width);
+      await tester.scrollUntilVisible(find.text('DAY'), -200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('DAY'));
       await tester.pumpAndSettle();
-      expect(find.text('1h 10m'), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('Focus: 1h 10m'), 150,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Focus: 1h 10m'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('MONTH'), -200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('MONTH'));
       await tester.pumpAndSettle();
       expect(find.text('October 2026'), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, -550));
+      await tester.scrollUntilVisible(find.text('37 XP earned'), 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       await capture(tester, key, 'time-results', width);
       expect(find.text('37 XP earned'), findsOneWidget);

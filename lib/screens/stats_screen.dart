@@ -1,6 +1,6 @@
+import '../widgets/pixel/compass_chart.dart';
 import 'weekly_progress_screen.dart';
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../widgets/pixel/potion_tube.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -283,60 +283,34 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 'Streak: consecutive days with a quest completed. Streak and level always show your current totals.',
                 style: PixelFonts.body(size: 16, color: PixelColors.textMuted)),
             const SizedBox(height: 18),
-            PixelCard(
-                goldBorder: true,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('DAILY QUEST RESULTS',
-                          style: PixelFonts.label(
-                              size: 14, color: PixelColors.gold)),
-                      const SizedBox(height: 18),
-                      Center(
-                          child: Semantics(
-                        label:
-                            '${summary.completed} completed, ${summary.pending} pending, ${summary.missed} missed daily quests',
-                        child: SizedBox(
-                            width: 190,
-                            height: 190,
-                            child: CustomPaint(
-                              painter: _QuestRing(summary.completed,
-                                  summary.pending, summary.missed),
-                              child: Center(
-                                  child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                    Text(
-                                        summary.score == null
-                                            ? '—'
-                                            : '${summary.score!.round()}%',
-                                        style: PixelFonts.stat(
-                                            size: 21,
-                                            color: PixelColors.xpBlueBright)),
-                                    const SizedBox(height: 8),
-                                    Text('COMPLETED',
-                                        style: PixelFonts.label(size: 14)),
-                                  ])),
-                            )),
-                      )),
-                      const SizedBox(height: 18),
-                      Wrap(spacing: 14, runSpacing: 10, children: [
-                        _legend('Completed', summary.completed,
-                            PixelColors.emerald),
-                        _legend('Pending', summary.pending, PixelColors.gold),
-                        _legend('Missed', summary.missed, PixelColors.fire),
-                      ]),
-                      const SizedBox(height: 12),
-                      Text(
-                          summary.scheduled == 0
-                              ? 'No scheduled daily quests. No score for this period.'
-                              : '${summary.completed}/${summary.scheduled} daily occurrences completed',
-                          style: PixelFonts.body(size: 16)),
-                      if (summary.inProgress)
-                        Text('Current period • still in progress',
-                            style: PixelFonts.body(
-                                size: 16, color: PixelColors.textMuted)),
-                    ])),
+            CompassChart(
+                key: ValueKey('quest-compass-${range.start}-${_period.name}'),
+                title: 'QUEST COMPLETION COMPASS',
+                totalLabel: 'Completed quests',
+                totalValue:
+                    '${summary.completed + summary.mainCompleted + summary.sideCompleted}',
+                emptyLabel: 'No completed quests in this period.',
+                explanation:
+                    'Daily counts completed occurrences; Main and Side count completed quests. This is a share of completions, not effort or an overall completion rate.',
+                slices: [
+                  CompassSlice('Daily', summary.completed.toDouble(),
+                      TrackerColors.blue, '${summary.completed} occurrences'),
+                  CompassSlice('Main', summary.mainCompleted.toDouble(),
+                      TrackerColors.red, '${summary.mainCompleted} quests'),
+                  CompassSlice('Side', summary.sideCompleted.toDouble(),
+                      TrackerColors.yellow, '${summary.sideCompleted} quests')
+                ]),
+            const SizedBox(height: 16),
+            Text('DAILY QUEST RESULTS',
+                style: PixelFonts.label(color: PixelColors.gold)),
+            const SizedBox(height: 8),
+            Text(
+                '${summary.completed} completed · ${summary.pending} pending · ${summary.missed} missed'),
+            Text(summary.scheduled == 0
+                ? 'No scheduled daily quests. No score for this period.'
+                : '${summary.completed}/${summary.scheduled} daily occurrences completed'),
+            if (summary.inProgress)
+              const Text('Current period • still in progress'),
             const SizedBox(height: 24),
             PixelCard(
                 child: Column(
@@ -442,12 +416,6 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                         size: 14, color: PixelColors.textMuted),
                     textAlign: TextAlign.center),
               ])));
-  Widget _legend(String label, int value, Color color) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 9, height: 9, color: color),
-        const SizedBox(width: 5),
-        Text('$label $value', style: PixelFonts.body(size: 16)),
-      ]);
   Widget _number(String label, int value, Color color) =>
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('$value', style: PixelFonts.stat(size: 17, color: color)),
@@ -491,36 +459,4 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               ])),
         ));
   }
-}
-
-class _QuestRing extends CustomPainter {
-  final int completed, pending, missed;
-  _QuestRing(this.completed, this.pending, this.missed);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(14, 14, size.width - 28, size.height - 28);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 24;
-    canvas.drawArc(
-        rect, 0, math.pi * 2, false, paint..color = PixelColors.bgCanvas);
-    final total = completed + pending + missed;
-    if (total == 0) return;
-    var start = -math.pi / 2;
-    final values = [completed, pending, missed];
-    final colors = [PixelColors.emerald, PixelColors.gold, PixelColors.fire];
-    for (var i = 0; i < values.length; i++) {
-      final angle = values[i] / total * math.pi * 2;
-      if (angle > 0) {
-        canvas.drawArc(rect, start, angle, false, paint..color = colors[i]);
-      }
-      start += angle;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _QuestRing oldDelegate) =>
-      completed != oldDelegate.completed ||
-      pending != oldDelegate.pending ||
-      missed != oldDelegate.missed;
 }

@@ -1,3 +1,5 @@
+import '../widgets/priority_quest_card.dart';
+import '../services/notification_service.dart';
 import '../widgets/level_celebration.dart';
 import '../widgets/quest_details_panel.dart';
 import 'quest_calendar_screen.dart';
@@ -35,6 +37,7 @@ class QuestsHomeScreen extends StatefulWidget {
 
 class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   int? _expandedMain, _expandedDaily;
+  bool _playerExpanded = false;
   final Set<int> _saving = {};
   @override
   void initState() {
@@ -133,10 +136,33 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     // ── Player Header Card ─────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                         child: _buildPlayerCard(auth, gam, dashboard),
                       ),
                     ),
+                    SliverToBoxAdapter(
+                        child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                            child: ValueListenableBuilder<String?>(
+                                valueListenable:
+                                    NotificationService().reminderWarning,
+                                builder: (context, warning, _) => Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (warning != null)
+                                            TextButton.icon(
+                                                onPressed: () => Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                        builder: (_) =>
+                                                            const ReminderInboxScreen())),
+                                                icon: const Icon(Icons
+                                                    .notifications_off_outlined),
+                                                label: const Text(
+                                                    'Phone reminders need attention')),
+                                          const PriorityQuestCard(),
+                                        ])))),
                     // ── Quests Title ──────────────────────────────────────
                     const SliverToBoxAdapter(
                       child: Padding(
@@ -157,14 +183,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     // ── Daily Quests ──────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _buildDailyQuestsSection(dashboard),
                       ),
                     ),
                     // ── Main Quests ───────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: _buildMainQuestsSection(context, dashboard),
                       ),
                     ),
@@ -270,11 +296,11 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     return RpgFrame(
         ornate: true,
         trim: const Color(0xffc99d63),
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            PlayerAvatar(id: gam.equippedAvatar, size: 68),
+            PlayerAvatar(id: gam.equippedAvatar, size: 56),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(
@@ -303,54 +329,65 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           _statusBar('XP', gam.levelProgress, '${gam.xpInCurrentLevel}/500',
               PixelColors.xpBlueBright),
           const SizedBox(height: 14),
-          LayoutBuilder(builder: (context, constraints) {
-            final columns = constraints.maxWidth < 300 ||
-                    MediaQuery.textScalerOf(context).scale(14) > 18
-                ? 2
-                : 4;
-            final stats = [
-              ('STREAK', '${gam.streak}', 'sword'),
-              ('DAILY DONE', '$done/$total', 'book'),
-              ('TOTAL XP', '${gam.xp}', 'crystal'),
-              ('AVATARS', '${gam.unlockedAvatars.length}/5', 'stats'),
-            ];
-            return Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final stat in stats)
-                SizedBox(
-                    width: (constraints.maxWidth - (columns - 1) * 6) / columns,
-                    child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 8),
-                        decoration: BoxDecoration(
-                            color: const Color(0xff1b182b),
-                            border: Border.all(color: const Color(0xff806446)),
-                            borderRadius: BorderRadius.circular(4)),
-                        child: Column(children: [
-                          SizedBox(
-                              height:
-                                  MediaQuery.textScalerOf(context).scale(14) *
-                                      2.8,
-                              child: Center(
-                                  child: Text(stat.$1,
-                                      textAlign: TextAlign.center,
-                                      style: PixelFonts.label(
-                                          color: const Color(0xffc4b6cd))))),
-                          const SizedBox(height: 5),
-                          Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 4,
-                              children: [
-                                RpgIcon(stat.$3, size: 16),
-                                Text(stat.$2,
-                                    style: PixelFonts.body(
-                                            size: 18,
-                                            color: const Color(0xffe8c895))
-                                        .copyWith(fontWeight: FontWeight.w800))
-                              ]),
-                        ]))),
-            ]);
-          }),
+          TextButton.icon(
+              onPressed: () =>
+                  setState(() => _playerExpanded = !_playerExpanded),
+              icon:
+                  Icon(_playerExpanded ? Icons.expand_less : Icons.expand_more),
+              label:
+                  Text(_playerExpanded ? 'Hide player stats' : 'Player stats')),
+          if (_playerExpanded)
+            LayoutBuilder(builder: (context, constraints) {
+              final columns = constraints.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 18
+                  ? 2
+                  : 4;
+              final stats = [
+                ('STREAK', '${gam.streak}', 'sword'),
+                ('DAILY DONE', '$done/$total', 'book'),
+                ('TOTAL XP', '${gam.xp}', 'crystal'),
+                ('AVATARS', '${gam.unlockedAvatars.length}/5', 'stats'),
+              ];
+              return Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final stat in stats)
+                  SizedBox(
+                      width:
+                          (constraints.maxWidth - (columns - 1) * 6) / columns,
+                      child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 8),
+                          decoration: BoxDecoration(
+                              color: const Color(0xff1b182b),
+                              border:
+                                  Border.all(color: const Color(0xff806446)),
+                              borderRadius: BorderRadius.circular(4)),
+                          child: Column(children: [
+                            SizedBox(
+                                height:
+                                    MediaQuery.textScalerOf(context).scale(14) *
+                                        2.8,
+                                child: Center(
+                                    child: Text(stat.$1,
+                                        textAlign: TextAlign.center,
+                                        style: PixelFonts.label(
+                                            color: const Color(0xffc4b6cd))))),
+                            const SizedBox(height: 5),
+                            Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 4,
+                                children: [
+                                  RpgIcon(stat.$3, size: 16),
+                                  Text(stat.$2,
+                                      style: PixelFonts.body(
+                                              size: 18,
+                                              color: const Color(0xffe8c895))
+                                          .copyWith(
+                                              fontWeight: FontWeight.w800))
+                                ]),
+                          ]))),
+              ]);
+            }),
         ]));
   }
 

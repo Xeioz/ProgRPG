@@ -14,6 +14,7 @@ import '../models/task.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';
 import '../models/weekly_progress.dart';
+import '../models/priority_quest.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -27,6 +28,7 @@ part 'quantity_storage.dart';
 part 'milestone_storage.dart';
 part 'linked_progress_storage.dart';
 part 'weekly_progress_storage.dart';
+part 'priority_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -718,6 +720,7 @@ class DatabaseService {
     await reconcileDailyQuests();
     final db = await database;
 
+    final selectedPriority = await priorityQuest();
     // 1. Active goals count
     final activeGoalsCountRes = Sqflite.firstIntValue(
           await db.rawQuery(
@@ -806,6 +809,7 @@ class DatabaseService {
     }).toList();
 
     return {
+      'priority_quest': selectedPriority,
       'unread_reminders':
           (await reminderInbox()).where((n) => n['read_at'] == null).length,
       'active_goals_count': activeGoalsCountRes,
@@ -882,6 +886,7 @@ class DatabaseService {
     DatabaseExecutor db,
     int goalId,
   ) async {
+    await _reconcilePriority(db, currentUserId, clock());
     final counts = await _getTaskCountsForGoal(db, goalId);
     final total = counts['total'] ?? 0;
     final completed = counts['completed'] ?? 0;

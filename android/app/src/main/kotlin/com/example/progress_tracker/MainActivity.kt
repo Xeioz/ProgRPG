@@ -48,6 +48,14 @@ class MainActivity : FlutterActivity() {
                         }
                         audio?.play(cue, result) ?: result.error("AUDIO_UNAVAILABLE", "Audio is not ready.", null)
                     }
+                    "reminderSettings" -> {
+                        val intent = if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, "progrpg_reminders_chime_v2")
+                        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                        startActivity(intent)
+                        result.success(true)
+                    }
                     "notificationSettings" -> {
                         val intent = if (Build.VERSION.SDK_INT >= 26) Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)

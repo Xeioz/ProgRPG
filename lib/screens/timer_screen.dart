@@ -245,189 +245,194 @@ class _TimerScreenState extends State<TimerScreen> {
         ));
   }
 
-  Widget _setup(TimerProvider timer, TimerSession? last) =>
-      ListView(padding: const EdgeInsets.all(18), children: [
-        if (timer.error != null) _feedback(timer.error!, PixelColors.fire),
-        if (timer.screenAwakeWarning != null)
-          _feedback(timer.screenAwakeWarning!, PixelColors.gold),
-        if (timer.notificationWarning != null)
-          _feedback(timer.notificationWarning!, PixelColors.gold),
-        if (_alertsDisabled)
-          _feedback(
-              'Phone alerts are disabled. Enable notifications in phone settings to receive background alerts.',
-              PixelColors.gold),
-        if (last != null)
-          Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: PixelCard(
-                  goldBorder: true,
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Text(
-                            last.state == 'completed'
-                                ? 'TARGET COMPLETE'
-                                : 'SESSION SAVED',
-                            style: PixelFonts.label(color: PixelColors.gold)),
-                        const SizedBox(height: 10),
-                        Text(
-                            '${timerDuration(last.activeMs)} active • ${timerDuration(last.breakMs)} break',
-                            style: PixelFonts.body()),
-                        if (timer.questLink != null) ...[
-                          const SizedBox(height: 16),
-                          Text('Linked: ${timer.questLink!['title']}',
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.body()),
-                          const SizedBox(height: 12),
-                          Text(
-                              'Recorded ${formatQuantity((timer.contributionSummary?['milliseconds'] as num? ?? 0) / 60000)} active min.',
-                              style: PixelFonts.body(),
-                              textAlign: TextAlign.center),
-                          const SizedBox(height: 12),
-                          Text(
-                              (timer.contributionSummary?['amount'] as num? ??
-                                          0) >
-                                      0
-                                  ? 'Added ${formatQuantity((timer.contributionSummary!['amount'] as num).toDouble())} ${timer.questLink!['unit']} to quest quantity.'
-                                  : 'Effort recorded; quest quantity unchanged.',
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.body(
-                                  color: PixelColors.xpBlueBright)),
-                          const SizedBox(height: 16),
-                          Text(
-                              'Quest completion rewards are separate from the session reward.',
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.body(
-                                  color: PixelColors.textMuted)),
-                        ],
-                        const SizedBox(height: 16),
-                        Text('Session reward: ${last.xp} XP',
-                            style: PixelFonts.body(color: PixelColors.emerald)),
-                      ]))),
-        Wrap(
-            alignment: WrapAlignment.center,
-            runAlignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 8,
-            children: TimerMode.values
-                .map((mode) => ChoiceChip(
-                    label: Text(mode.name.toUpperCase(),
-                        style: PixelFonts.label(
-                            color: _mode == mode
-                                ? PixelColors.bgCanvas
-                                : PixelColors.textBright)),
-                    selected: mode == _mode,
-                    onSelected: (_) => setState(() => _mode = mode)))
-                .toList()),
-        const SizedBox(height: 16),
-        Text(
-            _mode == TimerMode.focus
-                ? (_background
-                    ? 'Focus continues when you switch apps or lock the phone.'
-                    : 'Focus pauses when you leave the app or lock your phone. Return and tap Resume.')
-                : _mode == TimerMode.busy
-                    ? 'A countdown for work outside ProgRPG. Continues in the background.'
-                    : 'An open-ended stopwatch. Continues until you pause or end it.',
-            style: PixelFonts.body()),
-        const SizedBox(height: 18),
-        PixelCard(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-              TextField(
-                  controller: _label,
-                  maxLength: 60,
-                  decoration:
-                      const InputDecoration(labelText: 'Activity (optional)')),
-              if (_mode != TimerMode.open) ...[
-                const SizedBox(height: 20),
-                Wrap(
-                    alignment: WrapAlignment.center,
-                    runAlignment: WrapAlignment.center,
-                    spacing: 12,
-                    children: [15, 30, 60]
-                        .map((m) => TextButton(
-                            onPressed: () =>
-                                setState(() => _minutes.text = '$m'),
-                            child: Text('$m min')))
-                        .toList()),
-                const SizedBox(height: 24),
-                TextField(
-                    controller: _minutes,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                        labelText: 'Duration (minutes)',
-                        helperText: 'Choose 1–180 minutes')),
-              ],
-            ])),
-        const SizedBox(height: 20),
-        PixelCard(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-              Text('LINK TO A QUEST',
-                  style: PixelFonts.title(color: PixelColors.gold)),
-              const SizedBox(height: 16),
-              Text(_linked?.title ?? 'No quest linked • time only'),
-              const SizedBox(height: 12),
-              Text(_linked?.isQuantity == true &&
-                      timerUnitMilliseconds(_linked!.unit) != null
-                  ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Time is recorded by linked timers only.'
-                  : 'Linking records effort. Checkbox quests and milestones still need your completion action.'),
-              const SizedBox(height: 12),
-              Wrap(spacing: 12, runSpacing: 12, children: [
-                TextButton(
-                    onPressed: _working ? null : () => _chooseQuest(timer),
-                    child: Text(
-                        _linked == null ? 'Choose quest' : 'Change quest')),
-                if (_linked != null)
-                  TextButton(
-                      onPressed: _working
-                          ? null
-                          : () => setState(() => _linked = null),
-                      child: const Text('Remove link')),
-              ]),
-            ])),
-        const SizedBox(height: 16),
-        if (_mode == TimerMode.focus)
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Keep screen awake during Focus'),
-              subtitle: const Text(
-                  'Prevents automatic screen timeout while Focus runs on this page. Manual lock still works. Uses more battery.'),
-              value: timer.keepScreenAwake,
-              onChanged: timer.setKeepScreenAwake),
-        if (_mode == TimerMode.focus)
-          SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Continue Focus in background',
-                  style: PixelFonts.body()),
-              subtitle: Text(
-                  'Off by default. Enable before starting to count time across other apps and screen lock.',
-                  style: PixelFonts.body(color: PixelColors.textMuted)),
-              value: _background,
-              onChanged: (v) => setState(() => _background = v)),
-        SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('Timer sound', style: PixelFonts.body()),
-            value: _sound,
-            onChanged: (v) => setState(() => _sound = v)),
-        TextButton.icon(
-            onPressed: _working ? null : _enableAlarms,
-            icon: const Icon(Icons.notifications_active_outlined),
-            label: const Text('Enable precise alarms')),
-        const SizedBox(height: 12),
-        Text(
-            _mode == TimerMode.focus
-                ? 'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes; breaks earn no XP. XP is paid when you finish or end the session.'
-                : 'Time is recorded in Time & Focus. Busy and Open do not award XP.',
-            style: PixelFonts.body(color: PixelColors.textMuted)),
-        const SizedBox(height: 20),
-        PixelButton(
-            label: 'START ${_mode.name.toUpperCase()}',
-            isLoading: _working,
-            onPressed: _working ? null : () => _start(timer)),
-      ]);
+  Widget _setup(TimerProvider timer, TimerSession? last) => ListView(
+          padding: EdgeInsets.fromLTRB(
+              18, 18, 18, 18 + MediaQuery.paddingOf(context).bottom),
+          children: [
+            if (timer.error != null) _feedback(timer.error!, PixelColors.fire),
+            if (timer.screenAwakeWarning != null)
+              _feedback(timer.screenAwakeWarning!, PixelColors.gold),
+            if (timer.notificationWarning != null)
+              _feedback(timer.notificationWarning!, PixelColors.gold),
+            if (_alertsDisabled)
+              _feedback(
+                  'Phone alerts are disabled. Enable notifications in phone settings to receive background alerts.',
+                  PixelColors.gold),
+            if (last != null)
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: PixelCard(
+                      goldBorder: true,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                                last.state == 'completed'
+                                    ? 'TARGET COMPLETE'
+                                    : 'SESSION SAVED',
+                                style:
+                                    PixelFonts.label(color: PixelColors.gold)),
+                            const SizedBox(height: 10),
+                            Text(
+                                '${timerDuration(last.activeMs)} active • ${timerDuration(last.breakMs)} break',
+                                style: PixelFonts.body()),
+                            if (timer.questLink != null) ...[
+                              const SizedBox(height: 16),
+                              Text('Linked: ${timer.questLink!['title']}',
+                                  textAlign: TextAlign.center,
+                                  style: PixelFonts.body()),
+                              const SizedBox(height: 12),
+                              Text(
+                                  'Recorded ${formatQuantity((timer.contributionSummary?['milliseconds'] as num? ?? 0) / 60000)} active min.',
+                                  style: PixelFonts.body(),
+                                  textAlign: TextAlign.center),
+                              const SizedBox(height: 12),
+                              Text(
+                                  (timer.contributionSummary?['amount']
+                                                  as num? ??
+                                              0) >
+                                          0
+                                      ? 'Added ${formatQuantity((timer.contributionSummary!['amount'] as num).toDouble())} ${timer.questLink!['unit']} to quest quantity.'
+                                      : 'Effort recorded; quest quantity unchanged.',
+                                  textAlign: TextAlign.center,
+                                  style: PixelFonts.body(
+                                      color: PixelColors.xpBlueBright)),
+                              const SizedBox(height: 16),
+                              Text(
+                                  'Quest completion rewards are separate from the session reward.',
+                                  textAlign: TextAlign.center,
+                                  style: PixelFonts.body(
+                                      color: PixelColors.textMuted)),
+                            ],
+                            const SizedBox(height: 16),
+                            Text('Session reward: ${last.xp} XP',
+                                style: PixelFonts.body(
+                                    color: PixelColors.emerald)),
+                          ]))),
+            Wrap(
+                alignment: WrapAlignment.center,
+                runAlignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: TimerMode.values
+                    .map((mode) => ChoiceChip(
+                        label: Text(mode.name.toUpperCase(),
+                            style: PixelFonts.label(
+                                color: _mode == mode
+                                    ? PixelColors.bgCanvas
+                                    : PixelColors.textBright)),
+                        selected: mode == _mode,
+                        onSelected: (_) => setState(() => _mode = mode)))
+                    .toList()),
+            const SizedBox(height: 16),
+            Text(
+                _mode == TimerMode.focus
+                    ? (_background
+                        ? 'Focus continues when you switch apps or lock the phone.'
+                        : 'Focus pauses when you leave the app or lock your phone. Return and tap Resume.')
+                    : _mode == TimerMode.busy
+                        ? 'A countdown for work outside ProgRPG. Continues in the background.'
+                        : 'An open-ended stopwatch. Continues until you pause or end it.',
+                style: PixelFonts.body()),
+            const SizedBox(height: 18),
+            PixelCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  TextField(
+                      controller: _label,
+                      maxLength: 60,
+                      decoration: const InputDecoration(
+                          labelText: 'Activity (optional)')),
+                  if (_mode != TimerMode.open) ...[
+                    const SizedBox(height: 20),
+                    Wrap(
+                        alignment: WrapAlignment.center,
+                        runAlignment: WrapAlignment.center,
+                        spacing: 12,
+                        children: [15, 30, 60]
+                            .map((m) => TextButton(
+                                onPressed: () =>
+                                    setState(() => _minutes.text = '$m'),
+                                child: Text('$m min')))
+                            .toList()),
+                    const SizedBox(height: 24),
+                    TextField(
+                        controller: _minutes,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                            labelText: 'Duration (minutes)',
+                            helperText: 'Choose 1–180 minutes')),
+                  ],
+                ])),
+            const SizedBox(height: 20),
+            PixelCard(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                  Text('LINK TO A QUEST',
+                      style: PixelFonts.title(color: PixelColors.gold)),
+                  const SizedBox(height: 16),
+                  Text(_linked?.title ?? 'No quest linked • time only'),
+                  const SizedBox(height: 12),
+                  Text(_linked?.isQuantity == true &&
+                          timerUnitMilliseconds(_linked!.unit) != null
+                      ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Time is recorded by linked timers only.'
+                      : 'Linking records effort. Checkbox quests and milestones still need your completion action.'),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 12, runSpacing: 12, children: [
+                    TextButton(
+                        onPressed: _working ? null : () => _chooseQuest(timer),
+                        child: Text(
+                            _linked == null ? 'Choose quest' : 'Change quest')),
+                    if (_linked != null)
+                      TextButton(
+                          onPressed: _working
+                              ? null
+                              : () => setState(() => _linked = null),
+                          child: const Text('Remove link')),
+                  ]),
+                ])),
+            const SizedBox(height: 16),
+            if (_mode == TimerMode.focus)
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Keep screen awake during Focus'),
+                  subtitle: const Text(
+                      'Prevents automatic screen timeout while Focus runs on this page. Manual lock still works. Uses more battery.'),
+                  value: timer.keepScreenAwake,
+                  onChanged: timer.setKeepScreenAwake),
+            if (_mode == TimerMode.focus)
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Continue Focus in background',
+                      style: PixelFonts.body()),
+                  subtitle: Text(
+                      'Off by default. Enable before starting to count time across other apps and screen lock.',
+                      style: PixelFonts.body(color: PixelColors.textMuted)),
+                  value: _background,
+                  onChanged: (v) => setState(() => _background = v)),
+            SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Timer sound', style: PixelFonts.body()),
+                value: _sound,
+                onChanged: (v) => setState(() => _sound = v)),
+            TextButton.icon(
+                onPressed: _working ? null : _enableAlarms,
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Enable precise alarms')),
+            const SizedBox(height: 12),
+            Text(
+                _mode == TimerMode.focus
+                    ? 'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes; breaks earn no XP. XP is paid when you finish or end the session.'
+                    : 'Time is recorded in Time & Focus. Busy and Open do not award XP.',
+                style: PixelFonts.body(color: PixelColors.textMuted)),
+            const SizedBox(height: 20),
+            PixelButton(
+                label: 'START ${_mode.name.toUpperCase()}',
+                isLoading: _working,
+                onPressed: _working ? null : () => _start(timer)),
+          ]);
 
   Widget _feedback(String text, Color color) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -571,11 +576,14 @@ class _TimerScreenState extends State<TimerScreen> {
         }
         // Short displays and large text scroll instead of clipping essential controls.
         if (c.maxHeight < 620 || largeText || !running) {
-          return ListView(padding: const EdgeInsets.all(18), children: [
-            SizedBox(height: largeText ? 390 : 300, child: clock),
-            const SizedBox(height: 24),
-            controls,
-          ]);
+          return ListView(
+              padding: EdgeInsets.fromLTRB(
+                  18, 18, 18, 18 + MediaQuery.paddingOf(context).bottom),
+              children: [
+                SizedBox(height: largeText ? 390 : 300, child: clock),
+                const SizedBox(height: 24),
+                controls,
+              ]);
         }
         return Padding(
             padding: const EdgeInsets.all(24),

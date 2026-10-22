@@ -1,3 +1,4 @@
+import '../widgets/pixel/compass_chart.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -34,10 +35,10 @@ class _TimerStatsViewState extends State<TimerStatsView>
   bool _loading = false, _reload = false;
   Timer? _refresh;
   static const _colors = {
-    'focus': PixelColors.emerald,
-    'busy': PixelColors.gold,
-    'open': PixelColors.xpBlueBright,
-    'break': PixelColors.fire
+    'focus': TrackerColors.blue,
+    'busy': TrackerColors.red,
+    'open': TrackerColors.orange,
+    'break': TrackerColors.yellow
   };
   @override
   void initState() {
@@ -206,23 +207,23 @@ class _TimerStatsViewState extends State<TimerStatsView>
                         }),
                     child: const Text('Back to current period')),
               const SizedBox(height: 12),
-              LayoutBuilder(
-                  builder: (context, c) => Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: _colors.entries
-                          .map((e) => SizedBox(
-                              width: (c.maxWidth - 12) / 2,
-                              child: PixelCard(
-                                  child: Column(children: [
-                                Text(timeLabel(data.time(e.key, range)),
-                                    style: PixelFonts.body(
-                                        size: 24, color: e.value)),
-                                const SizedBox(height: 8),
-                                Text(e.key.toUpperCase(),
-                                    style: PixelFonts.label(size: 14))
-                              ]))))
-                          .toList())),
+              CompassChart(
+                  key: ValueKey('timer-compass-${range.start}-${_period.name}'),
+                  title: 'RECORDED TIME COMPASS',
+                  totalLabel: 'Total recorded time',
+                  totalValue: timeLabel(_colors.keys.fold<int>(
+                      0, (sum, mode) => sum + data.time(mode, range))),
+                  emptyLabel: 'No recorded time in this period.',
+                  explanation:
+                      'Focus, Busy and Open show active recorded time. Break is separate and is included in this total. Pauses are excluded.',
+                  slices: [
+                    for (final e in _colors.entries)
+                      CompassSlice(
+                          e.key[0].toUpperCase() + e.key.substring(1),
+                          data.time(e.key, range).toDouble(),
+                          e.value,
+                          '${timeLabel(data.time(e.key, range))} (${(data.time(e.key, range) / 1000).toStringAsFixed(1)} seconds)')
+                  ]),
               const SizedBox(height: 24),
               PixelCard(
                   child: Column(

@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app_sounds.dart';
 
 import 'package:flutter/foundation.dart';
@@ -30,7 +32,172 @@ class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
-  final _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+  bool? _testSupported, _testAndroid;
+  DateTime Function() now = DateTime.now;
+  @visibleForTesting
+  NotificationService.testing({bool android = true}) {
+    _testSupported = true;
+    _testAndroid = android;
+  }
+  bool get _android => _testAndroid ?? Platform.isAndroid;
+  static const reminderChannel = 'progrpg_reminders_chime_v2';
+  static const reminderTestId = 2147483003;
+  final ValueNotifier<Map<String, dynamic>?> questTap = ValueNotifier(null);
+  final ValueNotifier<String?> reminderWarning = ValueNotifier(null);
+  String? lastAttempt;
+  Future<void>? _initializing;
+  Future<void> _reminderTail = Future.value();
+  Future<void> _serialize(Future<void> Function() action) {
+    final operation = _reminderTail.then((_) => action());
+    _reminderTail =
+        operation.then<void>((_) {}, onError: (Object e, StackTrace st) {});
+    return operation;
+  }
+
+  void _receivePayload(String? payload) {
+    try {
+      final data = jsonDecode(payload ?? '') as Map<String, dynamic>;
+      if (data['kind'] == 'quest' &&
+          data['taskId'] is int &&
+          data['taskId'] > 0 &&
+          data['userId'] is int) {
+        questTap.value = data;
+      }
+    } catch (_) {/* Timer/test/legacy notifications carry no quest route. */}
+  }
+
+  String _payload(Task t) => jsonEncode({
+        'kind': 'quest',
+        'taskId': t.id,
+        'userId': t.userId,
+        'due': t.dueDate!.toUtc().toIso8601String()
+      });
+  String _key(Task t) =>
+      'quest_notice_${t.userId}_${t.id}_${t.dueDate!.toUtc().millisecondsSinceEpoch}';
+  static const _details = NotificationDetails(
+      android: AndroidNotificationDetails(
+          reminderChannel, 'ProgRPG quest reminders',
+          channelDescription:
+              'Reminders 15 minutes before Main and Side deadlines',
+          sound: RawResourceAndroidNotificationSound('reminder_chime'),
+          importance: Importance.high,
+          priority: Priority.high),
+      iOS: DarwinNotificationDetails(presentSound: true));
+  Future<bool> _allowed() async =>
+      !_android ||
+      await _plugin
+              .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin>()
+              ?.areNotificationsEnabled() ==
+          true;
+  Future<void> _checkAllowed(bool request) async {
+    if (!(request ? await requestPermissions() : await _allowed())) {
+      throw StateError(
+          'Phone notifications are blocked. Enable them in Android settings.');
+    }
+    if (_android) {
+      final channels = await _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.getNotificationChannels();
+      final channel =
+          channels?.where((c) => c.id == reminderChannel).firstOrNull;
+      if (channel?.importance == Importance.none) {
+        throw StateError(
+            'Quest reminder channel is blocked in Android settings.');
+      }
+    }
+  }
+
+  Future<void> _record(String message, {bool error = false}) async {
+    lastAttempt = '${now().toLocal().toIso8601String()}: $message';
+    reminderWarning.value = error ? message : null;
+    try {
+      await (await SharedPreferences.getInstance())
+          .setString('reminder_last_attempt', lastAttempt!);
+    } catch (_) {}
+  }
+
+  Future<void> _mark(Task t, String state) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key(t), state);
+    // Keep a bounded device-only ledger. It is intentionally reset on restore.
+    final keys =
+        prefs.getKeys().where((k) => k.startsWith('quest_notice_')).toList()
+          ..sort((a, b) {
+            final ai = int.tryParse(a.split('_').last) ?? 0,
+                bi = int.tryParse(b.split('_').last) ?? 0;
+            return ai.compareTo(bi);
+          });
+    for (final key in keys.take((keys.length - 512).clamp(0, keys.length))) {
+      await prefs.remove(key);
+    }
+  }
+
+  Future<Map<String, String>> reminderHealth() async {
+    if (!_supported) {
+      return {'Phone notifications': 'Unavailable on this platform'};
+    }
+    await init();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final channel = (await android?.getNotificationChannels())
+        ?.where((c) => c.id == reminderChannel)
+        .firstOrNull;
+    final pending = await _plugin.pendingNotificationRequests();
+    final prefs = await SharedPreferences.getInstance();
+    return {
+      'Phone notifications': await _allowed() ? 'Allowed' : 'Blocked',
+      'Quest reminder channel': channel == null
+          ? 'Not created yet'
+          : channel.importance == Importance.none
+              ? 'Blocked'
+              : !channel.playSound
+                  ? 'Enabled, silent'
+                  : 'Enabled, sound requested',
+      'Reminder timing': await android?.canScheduleExactNotifications() == true
+          ? 'Precise alarms allowed'
+          : 'Approximate; Android may delay alerts',
+      'Quest alarms registered with Android':
+          '${pending.where((p) => p.id > 0 && p.id < timerStatusId).length}',
+      'Last scheduling attempt': lastAttempt ??
+          prefs.getString('reminder_last_attempt') ??
+          'None recorded',
+      'Delivery':
+          'Registration is not confirmation that an alert was seen or heard.'
+    };
+  }
+
+  Future<void> scheduleTestReminder() async {
+    if (!_supported) {
+      throw StateError('Phone notifications are unavailable on this platform.');
+    }
+    await init();
+    await _checkAllowed(true);
+    final precise = _android &&
+        await _plugin
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>()
+                ?.canScheduleExactNotifications() ==
+            true;
+    await _plugin.zonedSchedule(
+        reminderTestId,
+        'ProgRPG scheduled test',
+        'This is the background scheduling test, not a quest deadline.',
+        tz.TZDateTime.from(
+            now().add(const Duration(minutes: 1)).toUtc(), tz.UTC),
+        _details,
+        androidScheduleMode: precise
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime);
+    await _record(
+        'One-minute test registered${precise ? '' : ' with approximate timing'}');
+  }
+
   bool _initialized = false;
   final Set<int> _completedTimers = {};
   void _rememberCompletion(int id) {
@@ -40,27 +207,49 @@ class NotificationService {
     }
   }
 
-  bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  bool get _supported =>
+      _testSupported ?? (!kIsWeb && (Platform.isAndroid || Platform.isIOS));
 
   Future<void> init() async {
     if (_initialized || !_supported) return;
+    try {
+      await (_initializing ??= _initialize());
+    } catch (_) {
+      _initializing = null;
+      rethrow;
+    }
+  }
+
+  Future<void> _initialize() async {
     await _plugin.initialize(
-      const InitializationSettings(
-        android: AndroidInitializationSettings('ic_notification'),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-      ),
-    );
+        const InitializationSettings(
+            android: AndroidInitializationSettings('ic_notification'),
+            iOS: DarwinInitializationSettings(
+                requestAlertPermission: false,
+                requestBadgePermission: false,
+                requestSoundPermission: false)),
+        onDidReceiveNotificationResponse: (response) =>
+            _receivePayload(response.payload));
+    if (_android) {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(const AndroidNotificationChannel(
+              reminderChannel, 'ProgRPG quest reminders',
+              importance: Importance.high,
+              sound: RawResourceAndroidNotificationSound('reminder_chime')));
+    }
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      _receivePayload(launch?.notificationResponse?.payload);
+    }
     _initialized = true;
   }
 
   Future<bool> requestPermissions() async {
     if (!_supported) return false;
     await init();
-    if (Platform.isAndroid) {
+    if (_android) {
       return await _plugin
               .resolvePlatformSpecificImplementation<
                   AndroidFlutterLocalNotificationsPlugin>()
@@ -92,65 +281,80 @@ class NotificationService {
             iOS: DarwinNotificationDetails(presentSound: true)));
   }
 
-  Future<void> scheduleTaskReminder(
-    Task task, {
-    bool requestPermission = true,
-  }) async {
+  Future<void> scheduleTaskReminder(Task task,
+          {bool requestPermission = true}) =>
+      _serialize(() => _scheduleTaskReminder(task, requestPermission));
+
+  Future<void> _scheduleTaskReminder(Task task, bool request) async {
     if (!_supported) return;
     await init();
-    // Leave an already scheduled alarm intact if Android is delivering it late.
-    if (task.status == TaskStatus.pending &&
-        task.questType != QuestType.daily &&
-        task.reminderAt != null &&
-        !task.reminderAt!.isAfter(DateTime.now())) {
-      return;
+    try {
+      if (task.questType == QuestType.daily ||
+          task.status == TaskStatus.completed ||
+          task.dueDate == null ||
+          !task.dueDate!.isAfter(now())) {
+        await _plugin.cancel(task.id);
+        return;
+      }
+      await _checkAllowed(request);
+      final instant = task.reminderAt ??
+          task.dueDate!.subtract(const Duration(minutes: 15));
+      final pending = await _plugin.pendingNotificationRequests();
+      final existing = pending.where((p) => p.id == task.id).firstOrNull;
+      if (existing != null &&
+          existing.payload == _payload(task) &&
+          !instant.isAfter(now())) {
+        return;
+      }
+      if (!instant.isAfter(now())) {
+        // A prior registration may already have delivered and been dismissed.
+        // Do not replay it just because it no longer appears in pending alarms.
+        final state =
+            (await SharedPreferences.getInstance()).getString(_key(task));
+        if (state == 'registered' || state == 'immediate') return;
+        await _plugin.cancel(task.id);
+        await _postDueSoon(task, request: false);
+        return;
+      }
+      await _plugin.cancel(task.id);
+      final precise = _android &&
+          await _plugin
+                  .resolvePlatformSpecificImplementation<
+                      AndroidFlutterLocalNotificationsPlugin>()
+                  ?.canScheduleExactNotifications() ==
+              true;
+      final due = task.dueDate!.toLocal();
+      await _plugin.zonedSchedule(
+          task.id,
+          'Quest due soon: ${task.title}',
+          'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+          tz.TZDateTime.from(instant.toUtc(), tz.UTC),
+          _details,
+          payload: _payload(task),
+          androidScheduleMode: precise
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime);
+      await _mark(task, 'registered');
+      await _record(
+          'Quest ${task.id}: registered for ${instant.toLocal().toIso8601String()} (${precise ? 'precise' : 'approximate'})');
+    } catch (error) {
+      if (task.dueDate != null) await _mark(task, 'blocked');
+      await _record(
+          error is StateError
+              ? error.message.toString()
+              : 'Reminder scheduling failed (${error.runtimeType}). Open reminder diagnostics and retry.',
+          error: true);
+      rethrow;
     }
-    await _plugin.cancel(task.id);
-    final instant = reminderTimeFor(task, DateTime.now());
-    if (instant == null) return;
-    if (!instant.isAfter(DateTime.now())) {
-      if (requestPermission) await showDueSoon(task);
-      return;
-    }
-    if (requestPermission && !await requestPermissions()) {
-      throw StateError('Notifications are disabled in device settings.');
-    }
-    final due = task.dueDate!.toLocal();
-    final precise = Platform.isAndroid &&
-        (await _plugin
-                .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
-                ?.canScheduleExactNotifications() ??
-            false);
-    await _plugin.zonedSchedule(
-      task.id,
-      'Task reminder: ${task.title}',
-      'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
-      tz.TZDateTime.from(instant.toUtc(), tz.UTC),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'progrpg_reminders_chime_v2',
-          'ProgRPG quest reminders',
-          sound: RawResourceAndroidNotificationSound('reminder_chime'),
-          channelDescription: 'Reminders for your task deadlines',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(),
-      ),
-      androidScheduleMode: precise
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
   }
 
   Future<bool> enablePreciseReminders() async {
     if (!_supported) return false;
     await init();
     if (!await requestPermissions()) return false;
-    if (!Platform.isAndroid) return true;
+    if (!_android) return true;
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     return await android?.canScheduleExactNotifications() == true ||
@@ -164,29 +368,40 @@ class NotificationService {
     await _plugin.cancel(-id);
   }
 
-  Future<void> showDueSoon(Task task) async {
+  Future<void> showDueSoon(Task task) => _serialize(() => _postDueSoon(task));
+  Future<void> _postDueSoon(Task task, {bool request = true}) async {
     if (!_supported ||
+        task.questType == QuestType.daily ||
         task.status != TaskStatus.pending ||
         task.dueDate == null ||
-        !task.dueDate!.isAfter(DateTime.now())) {
+        !task.dueDate!.isAfter(now())) {
       return;
     }
     await init();
-    if (!await requestPermissions()) {
-      throw StateError('Notifications are disabled in device settings.');
+    try {
+      await _checkAllowed(request);
+      if ((await SharedPreferences.getInstance()).getString(_key(task)) ==
+          'immediate') {
+        return;
+      }
+      await _plugin.show(
+          task.id,
+          'Quest due soon: ${task.title}',
+          'Due ${task.dueDate!.toLocal().toString().substring(0, 16)}',
+          _details,
+          payload: _payload(task));
+      await _mark(task, 'immediate');
+      await _record(
+          'Quest ${task.id}: immediate alert posted; delivery not verified');
+    } catch (error) {
+      await _mark(task, 'blocked');
+      await _record(
+          error is StateError
+              ? error.message.toString()
+              : 'Reminder could not be posted (${error.runtimeType}).',
+          error: true);
+      rethrow;
     }
-    final due = task.dueDate!.toLocal();
-    await _plugin.show(
-        task.id,
-        'Quest due soon: ${task.title}',
-        'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
-        const NotificationDetails(
-            android: AndroidNotificationDetails(
-                'progrpg_reminders_chime_v2', 'ProgRPG quest reminders',
-                sound: RawResourceAndroidNotificationSound('reminder_chime'),
-                importance: Importance.high,
-                priority: Priority.high),
-            iOS: DarwinNotificationDetails()));
   }
 
   /// The creation confirmation is independent of the later deadline reminder.
@@ -220,6 +435,11 @@ class NotificationService {
     if (!_supported) return;
     await init();
     await _plugin.cancelAll();
+    final prefs = await SharedPreferences.getInstance();
+    for (final key
+        in prefs.getKeys().where((k) => k.startsWith('quest_notice_'))) {
+      await prefs.remove(key);
+    }
     _completedTimers.clear();
     await reconcile(tasks);
   }
@@ -229,12 +449,19 @@ class NotificationService {
     await init();
     final ids = tasks.expand((t) => [t.id, -t.id]).toSet();
     for (final pending in await _plugin.pendingNotificationRequests()) {
-      if (pending.id == timerStatusId || pending.id == timerAlertId) continue;
+      if (pending.id >= timerStatusId) continue;
       if (!ids.contains(pending.id)) await _plugin.cancel(pending.id);
     }
+    String? failure;
     for (final task in tasks) {
-      await scheduleTaskReminder(task, requestPermission: false);
+      try {
+        await scheduleTaskReminder(task, requestPermission: false);
+      } catch (_) {
+        failure =
+            reminderWarning.value ?? 'Phone reminders could not be refreshed.';
+      }
     }
+    reminderWarning.value = failure;
   }
 
   Future<void> updateTimerNotifications(TimerSession? session,
@@ -319,7 +546,7 @@ class NotificationService {
           : 'Busy timer complete';
     }
     if (alarm == null) return;
-    final precise = Platform.isAndroid &&
+    final precise = _android &&
         (await _plugin
                 .resolvePlatformSpecificImplementation<
                     AndroidFlutterLocalNotificationsPlugin>()

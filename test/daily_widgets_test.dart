@@ -47,6 +47,9 @@ void main() {
     await tester.pumpWidget(app(const ReminderInboxScreen()));
     await tester.runAsync(() => db.reminderInbox());
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('Unread'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Unread'), findsOneWidget);
     await tester.tap(find.text('Finish project'));
     await tester.runAsync(() => db.reminderInbox());

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
+import '../widgets/reminder_health_panel.dart';
 
 class ReminderInboxScreen extends StatefulWidget {
   const ReminderInboxScreen({super.key});
@@ -62,6 +63,8 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      const ReminderHealthPanel(),
+                      const SizedBox(height: 24),
                       Text(
                           'Tap a notice to mark it read. Your quest stays unchanged.',
                           style: PixelFonts.body(size: 16)),
