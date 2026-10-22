@@ -12,6 +12,8 @@ Reminder test fixtures now use a relative future baseline because the notificati
 
 Refinement verification: 13 targeted reminder/chart/timer-layout tests passed, including 320-pixel, 390-pixel, landscape and enlarged-text configurations; Flutter analyzer reported no issues. The other 12 priority/inbox/navigation checks passed in the preceding focused run (its four reminder failures were the fixed-date fixture issue corrected above). Android delivery acceptance remains pending.
 
+Test APK: `releases/ProgRPG-1.9.1-chart-refinement.apk`. Package `com.example.progress_tracker`, version 1.9.1/code 20 and the existing signing certificate were verified after the final build. File checksum is supplied in the neighboring `.apk.sha256` file.
+
 ## Delivered scope
 
 ### 1. Android deadline reminders
