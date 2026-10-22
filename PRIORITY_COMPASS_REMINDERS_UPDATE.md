@@ -2,6 +2,16 @@
 
 Date: October 22, 2026. Branch: `codex/priority-compass-reminders`.
 
+## 1.9.1 chart refinement
+
+Following phone review, cardinal letters and displayed percentages were removed. Quest counts now appear directly on their colored ring segments. The total appears once inside the circle, in larger gold type. The category list explains completed Daily occurrences and completed Main/Side quests. Timer segments use short durations rather than raw milliseconds, with full recorded-time detail retained below. Tiny segments leave values in the detail list to prevent overlapping labels. Category colors, underlying totals, tap selection and tracking calculations are unchanged.
+
+Moving Home to the center navigation position remains a proposal awaiting the user's decision; this patch does not rearrange navigation.
+
+Reminder test fixtures now use a relative future baseline because the notification plugin validates scheduled instants against the real wall clock.
+
+Refinement verification: 13 targeted reminder/chart/timer-layout tests passed, including 320-pixel, 390-pixel, landscape and enlarged-text configurations; Flutter analyzer reported no issues. The other 12 priority/inbox/navigation checks passed in the preceding focused run (its four reminder failures were the fixed-date fixture issue corrected above). Android delivery acceptance remains pending.
+
 ## Delivered scope
 
 ### 1. Android deadline reminders

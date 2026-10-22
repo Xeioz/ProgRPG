@@ -293,12 +293,21 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 explanation:
                     'Daily counts completed occurrences; Main and Side count completed quests. This is a share of completions, not effort or an overall completion rate.',
                 slices: [
-                  CompassSlice('Daily', summary.completed.toDouble(),
-                      TrackerColors.blue, '${summary.completed} occurrences'),
-                  CompassSlice('Main', summary.mainCompleted.toDouble(),
-                      TrackerColors.red, '${summary.mainCompleted} quests'),
-                  CompassSlice('Side', summary.sideCompleted.toDouble(),
-                      TrackerColors.yellow, '${summary.sideCompleted} quests')
+                  CompassSlice(
+                      'Daily',
+                      summary.completed.toDouble(),
+                      TrackerColors.blue,
+                      '${summary.completed} completed occurrences'),
+                  CompassSlice(
+                      'Main',
+                      summary.mainCompleted.toDouble(),
+                      TrackerColors.red,
+                      '${summary.mainCompleted} completed quests'),
+                  CompassSlice(
+                      'Side',
+                      summary.sideCompleted.toDouble(),
+                      TrackerColors.yellow,
+                      '${summary.sideCompleted} completed quests')
                 ]),
             const SizedBox(height: 16),
             Text('DAILY QUEST RESULTS',

@@ -222,7 +222,8 @@ class _TimerStatsViewState extends State<TimerStatsView>
                           e.key[0].toUpperCase() + e.key.substring(1),
                           data.time(e.key, range).toDouble(),
                           e.value,
-                          '${timeLabel(data.time(e.key, range))} (${(data.time(e.key, range) / 1000).toStringAsFixed(1)} seconds)')
+                          '${timeLabel(data.time(e.key, range))} (${(data.time(e.key, range) / 1000).toStringAsFixed(1)} seconds)',
+                          ringLabel: timeLabel(data.time(e.key, range)))
                   ]),
               const SizedBox(height: 24),
               PixelCard(

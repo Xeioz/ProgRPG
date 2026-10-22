@@ -32,7 +32,7 @@ void main() {
               CompassChart(
                   title: quests ? 'QUEST COMPASS' : 'TIME COMPASS',
                   totalLabel: quests ? 'Completions' : 'Recorded time',
-                  totalValue: quests ? '3' : (slices.isEmpty ? '0m' : '2h'),
+                  totalValue: quests ? '27' : (slices.isEmpty ? '0m' : '2h'),
                   emptyLabel: 'No recorded time',
                   explanation: quests
                       ? 'Completed daily occurrences and main/side quests.'
@@ -44,22 +44,24 @@ void main() {
       }
 
       await mount(const [
-        CompassSlice('Focus', 60, TrackerColors.blue, '1h'),
-        CompassSlice('Busy', 30, TrackerColors.red, '30m'),
-        CompassSlice('Open', 20, TrackerColors.orange, '20m'),
-        CompassSlice('Break', 10, TrackerColors.yellow, '10m')
+        CompassSlice('Focus', 60, TrackerColors.blue, '1h', ringLabel: '1h'),
+        CompassSlice('Busy', 30, TrackerColors.red, '30m', ringLabel: '30m'),
+        CompassSlice('Open', 20, TrackerColors.orange, '20m', ringLabel: '20m'),
+        CompassSlice('Break', 10, TrackerColors.yellow, '10m', ringLabel: '10m')
       ]);
       await capture(tester, key, 'compass-timer', config.$1);
-      await tester.scrollUntilVisible(find.text('Break: 10m · 8%'), 180,
+      await tester.scrollUntilVisible(find.text('Break: 10m'), 180,
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Break: 10m · 8%'));
+      await tester.tap(find.text('Break: 10m'));
       await tester.pumpAndSettle();
       expect(find.text('Selected Break: 10m'), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
       await mount(const [
-        CompassSlice('Daily', 2, TrackerColors.blue, '2 occurrences'),
-        CompassSlice('Main', 1, TrackerColors.red, '1 quest'),
-        CompassSlice('Side', 0, TrackerColors.yellow, '0 quests')
+        CompassSlice(
+            'Daily', 20, TrackerColors.blue, '20 completed occurrences'),
+        CompassSlice('Main', 4, TrackerColors.red, '4 completed quests'),
+        CompassSlice('Side', 3, TrackerColors.yellow, '3 completed quests')
       ], quests: true);
       await capture(tester, key, 'compass-quests', config.$1);
       await mount(const [CompassSlice('Focus', 1, TrackerColors.blue, '1s')]);

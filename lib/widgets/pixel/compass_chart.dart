@@ -12,9 +12,11 @@ class TrackerColors {
 
 class CompassSlice {
   final String label, detail;
+  final String? ringLabel;
   final double value;
   final Color color;
-  const CompassSlice(this.label, this.value, this.color, this.detail);
+  const CompassSlice(this.label, this.value, this.color, this.detail,
+      {this.ringLabel});
 }
 
 /// Pixel vessels decorate the values; category colors never imply success.
@@ -56,9 +58,12 @@ class _CompassChartState extends State<CompassChart> {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.title, style: PixelFonts.title(color: PixelColors.gold)),
           const SizedBox(height: 12),
-          Text(total == 0
-              ? widget.emptyLabel
-              : '${widget.totalLabel}: ${widget.totalValue}'),
+          Semantics(
+              label: total == 0
+                  ? widget.emptyLabel
+                  : '${widget.totalLabel}: ${widget.totalValue}',
+              excludeSemantics: true,
+              child: Text(total == 0 ? widget.emptyLabel : widget.totalLabel)),
           const SizedBox(height: 16),
           Center(
               child: ConstrainedBox(
@@ -98,18 +103,42 @@ class _CompassChartState extends State<CompassChart> {
                                       child: ExcludeSemantics(
                                           child: SizedBox(
                                               width: c.maxWidth * .43,
-                                              child: Text(
-                                                  total == 0
-                                                      ? '—'
-                                                      : widget.totalValue,
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  textAlign: TextAlign.center,
-                                                  style: PixelFonts.stat(
-                                                      size: 18,
-                                                      color: PixelColors
-                                                          .textBright))))))))))),
+                                              child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                        total == 0
+                                                            ? '—'
+                                                            : widget.totalValue,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: PixelFonts.stat(
+                                                            size: math
+                                                                .min(
+                                                                    30,
+                                                                    c.maxWidth *
+                                                                        .43 /
+                                                                        (math.max(1, widget.totalValue.length) *
+                                                                            .7 *
+                                                                            MediaQuery.textScalerOf(context).scale(
+                                                                                1)))
+                                                                .clamp(14, 30)
+                                                                .toDouble(),
+                                                            color: PixelColors
+                                                                .gold)),
+                                                    const SizedBox(height: 6),
+                                                    Text('TOTAL',
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: PixelFonts.body(
+                                                            size: 11,
+                                                            color: PixelColors
+                                                                .textMuted))
+                                                  ])))))))))),
           const SizedBox(height: 12),
           if (_selected != null)
             Semantics(
@@ -121,8 +150,7 @@ class _CompassChartState extends State<CompassChart> {
             Semantics(
                 selected: i == _selected,
                 button: true,
-                label:
-                    '${widget.slices[i].label}, ${widget.slices[i].detail}, ${total == 0 ? 0 : (widget.slices[i].value / total * 100).round()} percent',
+                label: '${widget.slices[i].label}, ${widget.slices[i].detail}',
                 child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                         minimumSize: const Size(48, 48),
@@ -139,7 +167,7 @@ class _CompassChartState extends State<CompassChart> {
                       const SizedBox(width: 12),
                       Expanded(
                           child: Text(
-                              '${widget.slices[i].label}: ${widget.slices[i].detail} · ${total == 0 ? 0 : (widget.slices[i].value / total * 100).round()}%',
+                              '${widget.slices[i].label}: ${widget.slices[i].detail}',
                               style: PixelFonts.body(size: 16)))
                     ]))),
           ],
@@ -148,7 +176,7 @@ class _CompassChartState extends State<CompassChart> {
               style: PixelFonts.body(size: 14, color: PixelColors.textMuted)),
           const SizedBox(height: 8),
           const Text(
-              'Tap a segment or its legend. Percentages are rounded; the needle marks your selection.'),
+              'Tap a segment or category for details. Small segments keep their values in the list below.'),
         ]));
   }
 }
@@ -204,17 +232,6 @@ class _CompassPainter extends CustomPainter {
       canvas.drawRect(
           Rect.fromCenter(center: p, width: step * 2, height: step * 2),
           paint..color = Colors.white);
-      final label = TextPainter(
-          text: TextSpan(
-              text: const ['N', 'E', 'S', 'W'][i],
-              style: TextStyle(
-                  fontFamily: 'Monocraft',
-                  fontSize: r * .09,
-                  color: const Color(0xffa89aaf))),
-          textDirection: TextDirection.ltr)
-        ..layout();
-      final at = center + Offset(math.cos(a), math.sin(a)) * r * .44;
-      label.paint(canvas, at - Offset(label.width / 2, label.height / 2));
     }
     if (selected != null && total > 0 && slices[selected!].value > 0) {
       final before = slices
@@ -233,6 +250,32 @@ class _CompassPainter extends CustomPainter {
             ..close(),
           paint..color = Colors.white);
     }
+    // Keep values on their colored segments. Tiny segments use the accessible
+    // detail list instead of overlapping neighboring numbers.
+    var start = -math.pi / 2;
+    for (final slice in slices) {
+      final sweep =
+          total == 0 ? 0.0 : math.max(0, slice.value) / total * math.pi * 2;
+      final text = slice.ringLabel ?? '${slice.value.round()}';
+      final label = TextPainter(
+          text: TextSpan(
+              text: text,
+              style: const TextStyle(
+                  fontFamily: 'Monocraft',
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xff101020))),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      if (sweep >= .45 &&
+          label.width + 8 < r * .69 * sweep &&
+          label.height < r * .27) {
+        final angle = start + sweep / 2;
+        final at = center + Offset(math.cos(angle), math.sin(angle)) * r * .695;
+        label.paint(canvas, at - Offset(label.width / 2, label.height / 2));
+      }
+      start += sweep;
+    }
   }
 
   @override
@@ -243,7 +286,8 @@ class _CompassPainter extends CustomPainter {
     }
     for (var i = 0; i < slices.length; i++) {
       if (slices[i].value != oldDelegate.slices[i].value ||
-          slices[i].color != oldDelegate.slices[i].color) {
+          slices[i].color != oldDelegate.slices[i].color ||
+          slices[i].ringLabel != oldDelegate.slices[i].ringLabel) {
         return true;
       }
     }

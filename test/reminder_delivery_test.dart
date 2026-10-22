@@ -11,6 +11,7 @@ void main() {
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   late NotificationService service;
   late DateTime now;
+  late DateTime baseline;
   late List<MethodCall> calls;
   late List<Map<String, dynamic>> pending;
   var allowed = true, precise = true, blocked = false, failSchedule = false;
@@ -20,13 +21,16 @@ void main() {
       goalId: 1,
       userId: 1,
       title: 'Private task title',
-      dueDate: DateTime(2026, 10, 22, 12).add(Duration(minutes: minutes)),
-      reminderAt:
-          DateTime(2026, 10, 22, 12).add(Duration(minutes: minutes - 15)));
+      dueDate: baseline.add(Duration(minutes: minutes)),
+      reminderAt: baseline.add(Duration(minutes: minutes - 15)));
   setUp(() async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     SharedPreferences.setMockInitialValues({});
-    now = DateTime(2026, 10, 22, 12);
+    // The plugin validates against the real wall clock before calling native
+    // code, so keep the fixture future-dated while advancing our service clock.
+    final futureDay = DateTime.now().add(const Duration(days: 2));
+    baseline = DateTime(futureDay.year, futureDay.month, futureDay.day, 12);
+    now = baseline;
     calls = [];
     pending = [];
     allowed = true;
