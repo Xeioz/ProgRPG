@@ -46,6 +46,9 @@ Verified on October 22, 2026:
 - Final focused suite: 25 tests passed, including notification-tap routing to the correct quest and safe rejection of another profile's quest.
 - Flutter analyzer: no issues found.
 - Rendered dashboard and compass captures inspected; portrait, large-text and landscape layout tests passed.
+- Release APK built successfully: `releases/ProgRPG-1.9.0-priority-compass-reminders.apk` (arm64-v8a, armeabi-v7a, x86_64).
+- APK metadata verified: `com.example.progress_tracker`, version 1.9.0, version code 19.
+- APK signature verified against the existing certificate: SHA-256 `b98301f0e74685247729cbe4b12b2bd1335bcecf0adbb4a3519f12a945084633`. A separate APK file checksum is supplied beside the APK.
 - Physical-phone notification and upgrade acceptance: pending the user's test.
 
 ## Phone acceptance checklist
