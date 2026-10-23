@@ -29,4 +29,7 @@ Checks include real rendered artwork at 24 and 48 pixels; distinct Rewards/Side 
 - Flutter analyzer: no issues found.
 - Rendered icon sheet and Home captures inspected.
 - Shared artwork is preloaded in the test configuration before individual fake-async widget tests, mirroring app startup.
-- APK metadata/signing verification is recorded after the release build completes. Physical launcher appearance and on-phone interaction remain device acceptance checks.
+- Final release APK built successfully: `releases/ProgRPG-1.10.0-pixel-icons-home-navigation.apk` (arm64-v8a, armeabi-v7a and x86_64).
+- Package verified: `com.example.progress_tracker`, version 1.10.0, version code 21.
+- APK signature verified against the existing certificate (`b98301f0e74685247729cbe4b12b2bd1335bcecf0adbb4a3519f12a945084633`). File checksum is supplied alongside the APK.
+- Physical launcher appearance and on-phone interaction remain device acceptance checks.
