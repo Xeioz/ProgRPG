@@ -211,7 +211,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
               CompassChart(
                   centerLabel: 'RECORDED',
                   key: ValueKey('timer-compass-${range.start}-${_period.name}'),
-                  title: 'RECORDED TIME MEDALLION',
+                  title: 'TIME & FOCUS',
                   totalLabel: 'Total recorded time',
                   totalValue: timeLabel(_colors.keys.fold<int>(
                       0, (sum, mode) => sum + data.time(mode, range))),

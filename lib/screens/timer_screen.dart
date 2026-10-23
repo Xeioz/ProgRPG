@@ -1,4 +1,5 @@
 import '../widgets/pixel/pixel_icon.dart';
+import 'saved_activities_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -85,7 +86,8 @@ class _TimerScreenState extends State<TimerScreen> {
     if (_working) return;
     setState(() => _working = true);
     try {
-      final taskId = timer.questLink?['task_id'] as int?;
+      final previousLink = await timer.db.timerQuestLink(last.id);
+      final taskId = previousLink?['task_id'] as int?;
       final linked = taskId == null ? null : await timer.db.getTask(taskId);
       if (!mounted) return;
       if (taskId != null && linked == null) {
@@ -111,10 +113,25 @@ class _TimerScreenState extends State<TimerScreen> {
     } finally {
       if (mounted) setState(() => _working = false);
     }
-    if (mounted) await _start(timer);
+    if (mounted) await _start(timer, continuationOf: last.id);
   }
 
-  Future<void> _start(TimerProvider timer) async {
+  Future<void> _stopActivity(TimerProvider timer, int id) async {
+    if (_working) return;
+    setState(() => _working = true);
+    final saved = await timer.setActivitySaved(id, false);
+    if (!mounted) return;
+    setState(() => _working = false);
+    if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text('Activity stopped. Recorded time and XP kept.'),
+          action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => timer.setActivitySaved(id, true))));
+    }
+  }
+
+  Future<void> _start(TimerProvider timer, {int? continuationOf}) async {
     if (_working) return;
     setState(() => _working = true);
     var notificationsAllowed = false;
@@ -152,10 +169,13 @@ class _TimerScreenState extends State<TimerScreen> {
       if (!mounted) return;
       final started = await timer.start(_mode,
           target: _mode == TimerMode.open ? null : target,
-          label: _label.text,
+          label:
+              _label.text.trim().isEmpty ? _linked?.title ?? '' : _label.text,
           sound: _sound,
           strict: !_background,
-          taskId: _linked?.id);
+          taskId: _linked?.id,
+          continuationOf: continuationOf);
+      if (mounted && started) ScaffoldMessenger.of(context).clearSnackBars();
       if (mounted && started && !notificationsAllowed) {
         setState(() => _alertsDisabled = true);
       }
@@ -328,7 +348,7 @@ class _TimerScreenState extends State<TimerScreen> {
               _feedback(
                   'Phone alerts are disabled. Enable notifications in phone settings to receive background alerts.',
                   PixelColors.gold),
-            if (last != null)
+            if (last != null && last.activityOpen)
               Padding(
                   padding: const EdgeInsets.only(bottom: 20),
                   child: PixelCard(
@@ -342,6 +362,13 @@ class _TimerScreenState extends State<TimerScreen> {
                                     : 'SESSION SAVED',
                                 style:
                                     PixelFonts.label(color: PixelColors.gold)),
+                            const SizedBox(height: 12),
+                            Text(
+                                last.label.isNotEmpty
+                                    ? last.label
+                                    : timer.questLink?['title'] as String? ??
+                                        '${last.mode.name.toUpperCase()} activity',
+                                textAlign: TextAlign.center),
                             const SizedBox(height: 10),
                             Text(
                                 '${timerDuration(last.activeMs)} active • ${timerDuration(last.breakMs)} break',
@@ -395,7 +422,34 @@ class _TimerScreenState extends State<TimerScreen> {
                                   ? null
                                   : () => _continueActivity(timer, last),
                             ),
+                            const SizedBox(height: 12),
+                            TextButton.icon(
+                                key: const ValueKey('stop-activity'),
+                                onPressed: _working
+                                    ? null
+                                    : () => _stopActivity(timer, last.id),
+                                icon: const PixelIcon(Icons.stop),
+                                label: const Text('Stop activity')),
                           ]))),
+            Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: TextButton.icon(
+                  key: const ValueKey('saved-activities'),
+                  onPressed: _working
+                      ? null
+                      : () async {
+                          final selected = await Navigator.push<TimerSession>(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const SavedActivitiesScreen()));
+                          if (mounted && selected != null) {
+                            await _continueActivity(timer, selected);
+                          }
+                        },
+                  icon: const PixelIcon(Icons.history),
+                  label: Text('Saved activities (${timer.savedActivityCount})'),
+                )),
             Wrap(
                 alignment: WrapAlignment.center,
                 runAlignment: WrapAlignment.center,

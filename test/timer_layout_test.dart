@@ -204,10 +204,10 @@ void main() {
                   appBar: AppBar(title: const Text('PLAYER STATS')),
                   body: TimerStatsView(load: () async => stats)))));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.textContaining('Focus: 3h 0m'), 150,
+      await tester.scrollUntilVisible(find.textContaining('Focus  3h 0m'), 150,
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Focus: 3h 0m'), findsOneWidget);
+      expect(find.textContaining('Focus  3h 0m'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await capture(tester, key, 'time-stats', width);
       await tester.scrollUntilVisible(find.text('DAY'), -200,
@@ -215,10 +215,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('DAY'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.textContaining('Focus: 1h 10m'), 150,
+      await tester.scrollUntilVisible(find.textContaining('Focus  1h 10m'), 150,
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Focus: 1h 10m'), findsOneWidget);
+      expect(find.textContaining('Focus  1h 10m'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('MONTH'), -200,
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();

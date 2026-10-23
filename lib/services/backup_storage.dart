@@ -48,7 +48,7 @@ extension BackupStorage on DatabaseService {
       tables[table] = await db.query(table);
     }
     final payload = jsonEncode({
-      'schema': 9,
+      'schema': 10,
       'profileId': currentUserId,
       'createdAt': clock().toUtc().toIso8601String(),
       'tables': tables,
@@ -89,7 +89,7 @@ extension BackupStorage on DatabaseService {
         throw const FormatException();
       }
       final data = jsonDecode(payload) as Map<String, dynamic>;
-      if (![5, 6, 7, 8, 9].contains(data['schema']) ||
+      if (![5, 6, 7, 8, 9, 10].contains(data['schema']) ||
           data['profileId'] is! int ||
           DateTime.tryParse(data['createdAt'] as String) == null) {
         throw const FormatException();
@@ -127,6 +127,24 @@ extension BackupStorage on DatabaseService {
           'progress_badges'
         ]) {
           tables[table] = <dynamic>[];
+        }
+      }
+      if ((data['schema'] as int) < 10) {
+        for (final row in tables['tasks'] as List) {
+          row['daily_reminder_minute'] = null;
+        }
+        final latest = <int, Map<String, dynamic>>{};
+        for (final raw in tables['timer_sessions'] as List) {
+          final row = raw as Map<String, dynamic>;
+          row['activity_open'] = 0;
+          final user = row['user_id'] as int;
+          if (latest[user] == null ||
+              (row['id'] as int) > (latest[user]!['id'] as int)) {
+            latest[user] = row;
+          }
+        }
+        for (final row in latest.values) {
+          row['activity_open'] = 1;
         }
       }
       if (tables.length != _backupTables.length ||
@@ -193,6 +211,13 @@ extension BackupStorage on DatabaseService {
             throw const FormatException();
           }
           if (table == 'tasks' &&
+              row['daily_reminder_minute'] != null &&
+              (row['quest_type'] != 'daily' ||
+                  (row['daily_reminder_minute'] as int) < 0 ||
+                  (row['daily_reminder_minute'] as int) > 1439)) {
+            throw const FormatException();
+          }
+          if (table == 'tasks' &&
               (!['daily', 'main', 'side'].contains(row['quest_type']) ||
                   !['pending', 'completed'].contains(row['status']) ||
                   !['low', 'medium', 'high'].contains(row['priority']) ||
@@ -243,7 +268,13 @@ extension BackupStorage on DatabaseService {
                   .contains(row['status'])) {
             throw const FormatException();
           }
-          for (final flag in ['active', 'sound', 'reminder_sent', 'strict']) {
+          for (final flag in [
+            'active',
+            'sound',
+            'reminder_sent',
+            'strict',
+            'activity_open'
+          ]) {
             if (row.containsKey(flag) && ![0, 1].contains(row[flag])) {
               throw const FormatException();
             }

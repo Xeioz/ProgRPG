@@ -26,7 +26,7 @@ class TimerSession {
   final int? targetMs;
   final TimerMode mode;
   final String state, label;
-  final bool sound, strict;
+  final bool sound, strict, activityOpen;
   final int rewardVersion;
   final DateTime anchor;
   final DateTime? breakUntil;
@@ -44,6 +44,7 @@ class TimerSession {
       this.gold = 0,
       this.sound = true,
       this.strict = true,
+      this.activityOpen = true,
       this.rewardVersion = 1});
   bool get isActive =>
       state == 'running' || state == 'paused' || state == 'break';
@@ -73,6 +74,7 @@ class TimerSession {
       gold: r['gold'] as int,
       sound: r['sound'] == 1,
       strict: r['strict'] != 0,
+      activityOpen: r['activity_open'] != 0,
       rewardVersion: r['reward_version'] as int? ?? 1);
 
   TimerSession project(DateTime now, {int strictElapsedMs = 0}) {
@@ -97,6 +99,7 @@ class TimerSession {
         gold: gold,
         sound: sound,
         strict: strict,
+        activityOpen: activityOpen,
         rewardVersion: rewardVersion);
   }
 }

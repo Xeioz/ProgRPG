@@ -72,6 +72,9 @@ class DashboardProvider extends ChangeNotifier {
               (t) => t.name == item['quest_type'],
               orElse: () => QuestType.main),
           occurrenceDay: item['occurrence_day'],
+          dailyReminderMinute: item['daily_reminder_minute'] as int?,
+          completedAt:
+              DateTime.tryParse(item['completed_at']?.toString() ?? ''),
           status: item['status'] == 'completed'
               ? TaskStatus.completed
               : TaskStatus.pending,

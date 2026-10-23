@@ -29,6 +29,7 @@ part 'milestone_storage.dart';
 part 'linked_progress_storage.dart';
 part 'weekly_progress_storage.dart';
 part 'priority_storage.dart';
+part 'refinement_storage.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -75,7 +76,7 @@ class DatabaseService {
 
     return await openDatabase(
       path,
-      version: 9,
+      version: 10,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createProgressTables(db);
         if (oldVersion < 3) await _createDailyTables(db, clock());
@@ -85,6 +86,7 @@ class DatabaseService {
         if (oldVersion < 7) await _createQuantityTables(db);
         if (oldVersion < 8) await _createMilestoneTables(db);
         if (oldVersion < 9) await _createPlanningTables(db);
+        if (oldVersion < 10) await _upgradeRefinements(db);
       },
       onCreate: _createDB,
       onConfigure: _onConfigure,
@@ -173,6 +175,7 @@ class DatabaseService {
     await _createQuantityTables(db);
     await _createMilestoneTables(db);
     await _createPlanningTables(db);
+    await _upgradeRefinements(db);
   }
 
   // ---------------- PASSWORD HASHING ----------------
@@ -508,6 +511,7 @@ class DatabaseService {
 
   Future<Task> createTask(Task task) async {
     _validateTracking(task);
+    _validateDailyReminder(task);
     await reconcileDailyQuests();
     final db = await database;
     return db.transaction((txn) async {
@@ -529,6 +533,8 @@ class DatabaseService {
         'occurrence_day':
             task.questType == QuestType.daily ? localDay(clock()) : null,
         'reminder_at': _reminderInstant(task, clock())?.toIso8601String(),
+        'daily_reminder_minute':
+            task.questType == QuestType.daily ? task.dailyReminderMinute : null,
         'goal_id': task.goalId,
         'user_id': currentUserId,
         'title': task.title,
@@ -560,6 +566,7 @@ class DatabaseService {
 
   Future<Task> updateTask(int id, Task task) async {
     _validateTracking(task);
+    _validateDailyReminder(task);
     await ensurePlayerState();
     await reconcileDailyQuests();
     final db = await database;
@@ -616,6 +623,8 @@ class DatabaseService {
         'title': task.title,
         'description': task.description,
         'priority': task.priority.name,
+        'daily_reminder_minute':
+            task.questType == QuestType.daily ? task.dailyReminderMinute : null,
         'due_date': task.dueDate?.toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
       };
@@ -817,6 +826,8 @@ class DatabaseService {
         'quest_type': r['quest_type'],
         'occurrence_day': r['occurrence_day'],
         'reminder_at': r['reminder_at'],
+        'daily_reminder_minute': r['daily_reminder_minute'],
+        'completed_at': r['completed_at'],
         'status': r['status'],
         'description': r['description'],
         'id': r['id'],
@@ -976,6 +987,7 @@ class DatabaseService {
           orElse: () => QuestType.main),
       occurrenceDay: r['occurrence_day'] as String?,
       reminderAt: DateTime.tryParse(r['reminder_at']?.toString() ?? ''),
+      dailyReminderMinute: r['daily_reminder_minute'] as int?,
       id: r['id'] as int,
       goalId: r['goal_id'] as int,
       userId: r['user_id'] as int,

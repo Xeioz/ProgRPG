@@ -42,6 +42,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   final Set<int> _saving = {};
   final Set<String> _celebrating = {};
   bool _completedTodayExpanded = false;
+  final Set<QuestType> _completedGroups = {};
   String _occurrence(Task task) => '${task.id}:${task.occurrenceDay}';
   @override
   void initState() {
@@ -69,8 +70,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   Future<void> _toggleTask(Task task, bool completed) async {
     if (!_saving.add(task.id)) return;
     setState(() {
-      if (task.questType == QuestType.daily &&
-          task.status != TaskStatus.completed) {
+      if (task.status != TaskStatus.completed) {
         _celebrating.add(_occurrence(task));
       }
     });
@@ -501,6 +501,51 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             : () => _toggleTask(t, t.status == TaskStatus.completed),
       );
 
+  bool _isActive(Task task) =>
+      task.status != TaskStatus.completed ||
+      _celebrating.contains(_occurrence(task));
+
+  Widget _completedGroup(List<Task> tasks, QuestType type) {
+    if (tasks.isEmpty) return const SizedBox.shrink();
+    final expanded = type == QuestType.daily
+        ? _completedTodayExpanded
+        : _completedGroups.contains(type);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextButton.icon(
+        key: ValueKey(type == QuestType.daily
+            ? 'completed-today-toggle'
+            : 'completed-today-toggle-${type.name}'),
+        onPressed: () => setState(() {
+          if (type == QuestType.daily) {
+            _completedTodayExpanded = !expanded;
+          } else if (expanded) {
+            _completedGroups.remove(type);
+          } else {
+            _completedGroups.add(type);
+          }
+        }),
+        icon: PixelIcon(expanded ? Icons.expand_less : Icons.expand_more),
+        label: Text(type == QuestType.daily
+            ? 'Completed today (${tasks.length})'
+            : 'Completed today · ${type == QuestType.main ? 'Main' : 'Side'} (${tasks.length})'),
+      ),
+      if (expanded)
+        for (final t in tasks)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _card(t,
+                        compact: type != QuestType.daily,
+                        expanded: _expandedDaily == t.id,
+                        details: () => setState(() => _expandedDaily =
+                            _expandedDaily == t.id ? null : t.id)),
+                    if (_expandedDaily == t.id) _details(t),
+                  ])),
+    ]);
+  }
+
   Widget _buildDailyQuestsSection(DashboardProvider dash) {
     final tasks = dash.upcomingTasks
         .where((t) => t.questType == QuestType.daily)
@@ -543,45 +588,29 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               ],
             ),
           ),
-        if (completed.isNotEmpty) ...[
-          TextButton.icon(
-            key: const ValueKey('completed-today-toggle'),
-            onPressed: () => setState(
-                () => _completedTodayExpanded = !_completedTodayExpanded),
-            icon: PixelIcon(_completedTodayExpanded
-                ? Icons.expand_less
-                : Icons.expand_more),
-            label: Text('Completed today (${completed.length})'),
-          ),
-          if (_completedTodayExpanded)
-            for (final t in completed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _card(t,
-                          expanded: _expandedDaily == t.id,
-                          details: () => setState(() => _expandedDaily =
-                              _expandedDaily == t.id ? null : t.id)),
-                      if (_expandedDaily == t.id) _details(t),
-                    ]),
-              ),
-        ],
+        _completedGroup(completed, QuestType.daily),
         const SizedBox(height: 14),
       ],
     );
   }
 
   Widget _buildMainQuestsSection(BuildContext context, DashboardProvider dash) {
-    final tasks =
+    final allTasks =
         dash.upcomingTasks.where((t) => t.questType == QuestType.main).toList();
+    final tasks = allTasks.where(_isActive).toList();
+    final completed = allTasks.where((t) => !_isActive(t)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionTitle('MAIN QUESTS', QuestType.main),
         const SizedBox(height: 10),
-        if (tasks.isEmpty) _emptyState('No project tasks yet.', QuestType.main),
+        if (allTasks.isEmpty)
+          _emptyState('No project tasks yet.', QuestType.main),
+        if (allTasks.isNotEmpty && tasks.isEmpty)
+          const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Main quests completed today.',
+                  textAlign: TextAlign.center)),
         LayoutBuilder(builder: (context, c) {
           Widget card(Task t) => _card(t,
               compact: true,
@@ -621,21 +650,29 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   if (_expandedMain == t.id) _details(t),
               ]);
         }),
+        _completedGroup(completed, QuestType.main),
         const SizedBox(height: 14),
       ],
     );
   }
 
   Widget _buildSideQuestsSection(DashboardProvider dash) {
-    final tasks =
+    final allTasks =
         dash.upcomingTasks.where((t) => t.questType == QuestType.side).toList();
+    final tasks = allTasks.where(_isActive).toList();
+    final completed = allTasks.where((t) => !_isActive(t)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionTitle('SIDE QUESTS', QuestType.side),
         const SizedBox(height: 10),
-        if (tasks.isEmpty)
+        if (allTasks.isEmpty)
           _emptyState('No personal goals yet.', QuestType.side)
+        else if (tasks.isEmpty)
+          const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Side quests completed today.',
+                  textAlign: TextAlign.center))
         else
           LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
@@ -692,6 +729,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                       ),
                     ),
                   )),
+        _completedGroup(completed, QuestType.side),
         const SizedBox(height: 14),
       ],
     );

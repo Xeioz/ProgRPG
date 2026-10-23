@@ -110,7 +110,15 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('completed-today-toggle-main')));
+    await tester.tap(find.byKey(const ValueKey('completed-today-toggle-main')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('main quest'));
+    await tester.tap(find.text('main quest'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Edit quest'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit quest'));
     await tester.pumpAndSettle();
     expect(find.text('EDIT QUEST'), findsOneWidget);
@@ -125,6 +133,7 @@ void main() {
         () => dash.upcomingTasks.any((t) => t.title == 'Edited project task'));
     expect(game.xp, 565);
     await tester.ensureVisible(find.byTooltip('Edit main quests in Board'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit main quests in Board'));
     await drain(() => !tasks.isLoading && tasks.tasks.isNotEmpty);
     await tester.pumpAndSettle();

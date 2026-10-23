@@ -126,8 +126,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           actions: [
             IconButton(
                 tooltip: 'Completion history',
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const HistoryScreen())),
+                onPressed: () async {
+                  await Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const HistoryScreen()));
+                  if (mounted) await _load();
+                },
                 icon: const PixelIcon(Icons.history)),
             if (!_timeView)
               IconButton(

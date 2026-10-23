@@ -91,6 +91,7 @@ class TaskProvider extends ChangeNotifier {
     QuestType questType = QuestType.main,
     TaskPriority priority = TaskPriority.medium,
     DateTime? dueDate,
+    int? dailyReminderMinute,
     TrackingMethod tracking = TrackingMethod.checkbox,
     double target = 1,
     String unit = '',
@@ -114,6 +115,7 @@ class TaskProvider extends ChangeNotifier {
         description: description,
         priority: priority,
         dueDate: dueDate,
+        dailyReminderMinute: dailyReminderMinute,
       );
 
       final created = await _dbService.createTask(taskToCreate);
@@ -213,6 +215,14 @@ class TaskProvider extends ChangeNotifier {
   Future<void> _updateReminder(Task? task,
       {int? deletedId, bool allowImmediate = false}) async {
     try {
+      if (task?.questType == QuestType.daily) {
+        if (task!.dailyReminderMinute == null) {
+          await _cancelReminder(task.id);
+        } else {
+          await _scheduleReminder(task);
+        }
+        return;
+      }
       if (task == null ||
           task.status == TaskStatus.completed ||
           task.questType == QuestType.daily ||

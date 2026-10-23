@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_sounds.dart';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -26,6 +28,29 @@ DateTime? reminderTimeFor(Task task, DateTime now) {
   return advance.isAfter(now) ? advance : now;
 }
 
+/// The next local wall-clock occurrence; finishing early skips today's alert.
+tz.TZDateTime? dailyReminderTime(
+    Task task, DateTime now, tz.Location location) {
+  final minute = task.dailyReminderMinute;
+  if (task.questType != QuestType.daily ||
+      minute == null ||
+      minute < 0 ||
+      minute > 1439) {
+    return null;
+  }
+  final local = tz.TZDateTime.from(now, location);
+  final today =
+      '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+  var next = tz.TZDateTime(
+      location, local.year, local.month, local.day, minute ~/ 60, minute % 60);
+  if (!next.isAfter(local) ||
+      (task.status == TaskStatus.completed && task.occurrenceDay == today)) {
+    next = tz.TZDateTime(location, local.year, local.month, local.day + 1,
+        minute ~/ 60, minute % 60);
+  }
+  return next;
+}
+
 class NotificationService {
   static const timerStatusId = 2147483000;
   static const timerAlertId = 2147483001;
@@ -36,8 +61,14 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool? _testSupported, _testAndroid;
   DateTime Function() now = DateTime.now;
+  Future<String> Function() timeZoneName = () async =>
+      await const MethodChannel('progrpg/device')
+          .invokeMethod<String>('timeZone') ??
+      (throw StateError('Could not read the phone time zone.'));
+  static bool _zonesReady = false;
   @visibleForTesting
-  NotificationService.testing({bool android = true}) {
+  NotificationService.testing({bool android = true, String zone = 'UTC'}) {
+    timeZoneName = () async => zone;
     _testSupported = true;
     _testAndroid = android;
   }
@@ -80,7 +111,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
           reminderChannel, 'ProgRPG quest reminders',
           channelDescription:
-              'Reminders 15 minutes before Main and Side deadlines',
+              'Daily time reminders and Main/Side deadline reminders',
           sound: RawResourceAndroidNotificationSound('reminder_chime'),
           importance: Importance.high,
           priority: Priority.high),
@@ -289,8 +320,11 @@ class NotificationService {
     if (!_supported) return;
     await init();
     try {
-      if (task.questType == QuestType.daily ||
-          task.status == TaskStatus.completed ||
+      if (task.questType == QuestType.daily) {
+        await _scheduleDailyReminder(task, request);
+        return;
+      }
+      if (task.status == TaskStatus.completed ||
           task.dueDate == null ||
           !task.dueDate!.isAfter(now())) {
         await _plugin.cancel(task.id);
@@ -348,6 +382,54 @@ class NotificationService {
           error: true);
       rethrow;
     }
+  }
+
+  Future<void> _scheduleDailyReminder(Task task, bool request) async {
+    if (task.dailyReminderMinute == null) {
+      await _plugin.cancel(task.id);
+      return;
+    }
+    if (!_zonesReady) {
+      tz_data.initializeTimeZones();
+      _zonesReady = true;
+    }
+    final zone = tz.getLocation(await timeZoneName());
+    final next = dailyReminderTime(task, now(), zone);
+    if (next == null) throw StateError('Choose a valid Daily reminder time.');
+    await _checkAllowed(request);
+    final payload = jsonEncode({
+      'kind': 'quest',
+      'taskId': task.id,
+      'userId': task.userId,
+      'dailyMinute': task.dailyReminderMinute,
+      'title': task.title,
+      'zone': zone.name,
+      'starts': '${next.year}-${next.month}-${next.day}'
+    });
+    final pending = await _plugin.pendingNotificationRequests();
+    if (pending.any((p) => p.id == task.id && p.payload == payload)) return;
+    final precise = !_android ||
+        await _plugin
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>()
+                ?.canScheduleExactNotifications() ==
+            true;
+    await _plugin.cancel(task.id);
+    await _plugin.zonedSchedule(
+        task.id,
+        'Daily quest: ${task.title}',
+        'Time for ${task.title}. Open ProgRPG to record your progress.',
+        next,
+        _details,
+        payload: payload,
+        matchDateTimeComponents: DateTimeComponents.time,
+        androidScheduleMode: precise
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime);
+    await _record(
+        'Daily quest ${task.id}: recurring local-time reminder registered (${precise ? 'precise' : 'approximate'}).');
   }
 
   Future<bool> enablePreciseReminders() async {

@@ -59,6 +59,7 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
   TimerSession? get session => _stored?.project(db.clock(),
       strictElapsedMs: _pendingStrictMs + _focusClock.elapsedMilliseconds);
   String? error, notificationWarning;
+  int savedActivityCount = 0;
   bool loading = true,
       _foreground = true,
       _disposed = false,
@@ -167,6 +168,9 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _syncNotices() async {
     try {
+      if (_stored?.isActive != true) {
+        savedActivityCount = await db.savedActivityCount();
+      }
       if (_stored?.isActive == false && questLink != null) {
         contributionSummary = await db.timerContributionSummary(_stored!.id);
       }
@@ -209,19 +213,30 @@ class TimerProvider extends ChangeNotifier with WidgetsBindingObserver {
     return result.future;
   }
 
+  Future<bool> setActivitySaved(int id, bool saved) => _enqueue(() async {
+        await db.setActivitySaved(id, saved);
+        if (_stored?.id == id) _stored = await db.timerRecord(id);
+        savedActivityCount = await db.savedActivityCount();
+      });
+
   Future<bool> start(TimerMode mode,
           {Duration? target,
           String label = '',
           bool sound = true,
           bool strict = true,
-          int? taskId}) =>
+          int? taskId,
+          int? continuationOf}) =>
       _enqueue(() async {
         _stored = await db.startTimer(mode,
             target: target,
             label: label,
             sound: sound,
             strict: strict,
-            taskId: taskId);
+            taskId: taskId,
+            continuationOf: continuationOf);
+        if (continuationOf != null) {
+          savedActivityCount = await db.savedActivityCount();
+        }
         questLink =
             taskId == null ? null : await db.timerQuestLink(_stored!.id);
         contributionSummary = null;

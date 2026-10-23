@@ -78,7 +78,8 @@ extension TimerStorage on DatabaseService {
       bool sound = true,
       bool strict = true,
       int rewardVersion = 2,
-      int? taskId}) async {
+      int? taskId,
+      int? continuationOf}) async {
     if (mode != TimerMode.open &&
         (target == null ||
             target.inMilliseconds <= 0 ||
@@ -105,6 +106,16 @@ extension TimerStorage on DatabaseService {
               'Sub-minute countdowns require a linked time target.');
         }
       }
+      if (continuationOf != null) {
+        final prior = await txn.query('timer_sessions',
+            where:
+                'id = ? AND user_id = ? AND active = 0 AND activity_open = 1',
+            whereArgs: [continuationOf, currentUserId]);
+        if (prior.isEmpty) {
+          throw DatabaseException(
+              'This activity has already been continued or stopped.');
+        }
+      }
       final row = <String, Object?>{
         'user_id': currentUserId,
         'mode': mode.name,
@@ -126,6 +137,11 @@ extension TimerStorage on DatabaseService {
       final id = await txn.insert('timer_sessions', row);
       if (taskId != null) {
         await _linkTimerQuest(txn, id, currentUserId, taskId, now);
+      }
+      if (continuationOf != null) {
+        await txn.update('timer_sessions', {'activity_open': 0},
+            where: 'id = ? AND user_id = ?',
+            whereArgs: [continuationOf, currentUserId]);
       }
       return TimerSession.fromRow({...row, 'id': id});
     });

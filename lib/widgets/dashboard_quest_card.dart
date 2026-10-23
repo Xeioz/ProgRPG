@@ -10,10 +10,15 @@ import 'pixel/rpg_frame.dart';
 int questXp(Task t) => ProgressionPolicy.questXp(t.priority.name);
 int questGold(Task t) => ProgressionPolicy.legacyGold(t.priority.name);
 String questDeadline(Task t) => t.questType == QuestType.daily
-    ? 'Resets daily'
+    ? (t.dailyReminderMinute == null
+        ? 'Resets daily'
+        : 'Resets daily · reminder ${dailyReminderLabel(t)}')
     : t.dueDate == null
         ? 'No deadline'
         : 'Due ${DateFormat('MMM d • h:mm a').format(t.dueDate!.toLocal())}';
+
+String dailyReminderLabel(Task task) => DateFormat.jm().format(DateTime(2000, 1,
+    1, task.dailyReminderMinute! ~/ 60, task.dailyReminderMinute! % 60));
 
 class DashboardQuestCard extends StatefulWidget {
   final Task task;
@@ -163,6 +168,13 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                       style: PixelFonts.body(
                                           size: 16,
                                           color: PixelColors.textMuted)),
+                                if (t.questType == QuestType.daily &&
+                                    t.dailyReminderMinute != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text('Reminder ${dailyReminderLabel(t)}',
+                                      style: PixelFonts.body(
+                                          size: 16, color: PixelColors.gold)),
+                                ],
                                 Text('+${questXp(t)} XP',
                                     style: PixelFonts.body(
                                         size: 16, color: accent)),

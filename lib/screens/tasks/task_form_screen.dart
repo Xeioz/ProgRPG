@@ -39,6 +39,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   late QuestType _type;
   late TaskPriority _priority;
   DateTime? _due;
+  int? _dailyReminderMinute;
   int? _goal;
   bool _saving = false, _deleting = false;
   bool _confirming = false;
@@ -51,6 +52,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
         _priority,
         _goal,
         _type == QuestType.daily ? null : _due,
+        _type == QuestType.daily ? _dailyReminderMinute : null,
         _tracking,
         if (_tracking == TrackingMethod.quantity) ...[_target.text, _unit.text],
       ];
@@ -72,6 +74,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     _priority = task?.priority ?? TaskPriority.medium;
     _goal = task?.goalId ?? widget.initialGoalId;
     _due = task?.dueDate;
+    _dailyReminderMinute = task?.dailyReminderMinute;
     _title.text = task?.title ?? '';
     _description.text = task?.description ?? '';
     _initialDraft = _draft;
@@ -245,7 +248,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               description: _description.text.trim(),
               questType: _type,
               priority: _priority,
-              dueDate: _type == QuestType.daily ? null : _due))
+              dueDate: _type == QuestType.daily ? null : _due,
+              dailyReminderMinute:
+                  _type == QuestType.daily ? _dailyReminderMinute : null))
           : await tasks.createTask(
               tracking: _tracking,
               target: _tracking == TrackingMethod.quantity
@@ -261,7 +266,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               description: _description.text.trim(),
               questType: _type,
               priority: _priority,
-              dueDate: _type == QuestType.daily ? null : _due);
+              dueDate: _type == QuestType.daily ? null : _due,
+              dailyReminderMinute:
+                  _type == QuestType.daily ? _dailyReminderMinute : null);
       if (!mounted) return;
       if (!saved) {
         setState(() => _error =
@@ -394,7 +401,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                             ]),
                             const SizedBox(height: 12),
                             const Text(
-                                'Starting examples only. Customize every field, or create your own below. Daily reminders are not enabled.'),
+                                'Starting examples only. Customize every field, or create your own below. Add an optional daily reminder time below.'),
                             const SizedBox(height: 24),
                           ],
                           PixelCard(
@@ -565,6 +572,66 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                               style: PixelFonts.body(
                                   size: 18, color: PixelColors.xpBlueBright)),
                           const SizedBox(height: 20),
+                          if (_type == QuestType.daily) ...[
+                            const SizedBox(height: 24),
+                            PixelCard(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                  Text('DAILY REMINDER',
+                                      style: PixelFonts.title(
+                                          color: PixelColors.gold)),
+                                  const SizedBox(height: 12),
+                                  Text(_dailyReminderMinute == null
+                                      ? 'Off · no phone reminder'
+                                      : 'Every day at ${TimeOfDay(hour: _dailyReminderMinute! ~/ 60, minute: _dailyReminderMinute! % 60).format(context)}'),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                      'A local-time reminder, separate from deadlines. Completing early skips today; tomorrow stays scheduled. Allow notifications and precise alarms in Reminders for timely alerts.'),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: 12,
+                                      runSpacing: 12,
+                                      children: [
+                                        TextButton.icon(
+                                            key: const ValueKey(
+                                                'set-daily-reminder'),
+                                            onPressed: () async {
+                                              final chosen = await showTimePicker(
+                                                  context: context,
+                                                  initialTime: TimeOfDay(
+                                                      hour:
+                                                          (_dailyReminderMinute ??
+                                                                  720) ~/
+                                                              60,
+                                                      minute:
+                                                          (_dailyReminderMinute ??
+                                                                  720) %
+                                                              60));
+                                              if (mounted && chosen != null) {
+                                                setState(() =>
+                                                    _dailyReminderMinute =
+                                                        chosen.hour * 60 +
+                                                            chosen.minute);
+                                              }
+                                            },
+                                            icon: const PixelIcon(
+                                                Icons.notifications_outlined),
+                                            label: Text(
+                                                _dailyReminderMinute == null
+                                                    ? 'Set reminder time'
+                                                    : 'Change reminder time')),
+                                        if (_dailyReminderMinute != null)
+                                          TextButton(
+                                              onPressed: () => setState(() =>
+                                                  _dailyReminderMinute = null),
+                                              child: const Text(
+                                                  'Turn reminder off')),
+                                      ]),
+                                ])),
+                          ],
                           if (_type != QuestType.daily) ...[
                             Text(
                                 _due == null

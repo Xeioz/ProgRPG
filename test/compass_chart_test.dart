@@ -30,7 +30,8 @@ void main() {
             home: Scaffold(
                 body: ListView(padding: const EdgeInsets.all(16), children: [
               CompassChart(
-                  title: quests ? 'QUEST COMPASS' : 'TIME COMPASS',
+                  title: quests ? 'QUEST PROGRESS' : 'RECORDED TIME',
+                  centerLabel: quests ? 'COMPLETED' : 'RECORDED',
                   totalLabel: quests ? 'Completions' : 'Recorded time',
                   totalValue: quests ? '27' : (slices.isEmpty ? '0m' : '2h'),
                   emptyLabel: 'No recorded time',
@@ -50,10 +51,10 @@ void main() {
         CompassSlice('Break', 10, TrackerColors.yellow, '10m', ringLabel: '10m')
       ]);
       await capture(tester, key, 'compass-timer', config.$1);
-      await tester.scrollUntilVisible(find.text('Break: 10m'), 180,
+      await tester.scrollUntilVisible(find.text('Break  10m'), 180,
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Break: 10m'));
+      await tester.tap(find.text('Break  10m'));
       await tester.pumpAndSettle();
       expect(find.text('Selected Break: 10m'), findsOneWidget);
       expect(find.textContaining('%'), findsNothing);

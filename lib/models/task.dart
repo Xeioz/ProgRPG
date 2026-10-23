@@ -41,6 +41,7 @@ class Task {
   final QuestType questType;
   final String? occurrenceDay;
   final DateTime? reminderAt;
+  final int? dailyReminderMinute;
   final int id;
   final int goalId;
   final int userId;
@@ -62,6 +63,7 @@ class Task {
     this.questType = QuestType.main,
     this.occurrenceDay,
     this.reminderAt,
+    this.dailyReminderMinute,
     required this.id,
     required this.goalId,
     required this.userId,
@@ -101,6 +103,7 @@ class Task {
           orElse: () => QuestType.main),
       occurrenceDay: json['occurrence_day'],
       reminderAt: DateTime.tryParse(json['reminder_at']?.toString() ?? ''),
+      dailyReminderMinute: json['daily_reminder_minute'] as int?,
       title: json['title'] ?? '',
       description: json['description'],
       priority: _priorityFromString(json['priority']),
@@ -123,6 +126,7 @@ class Task {
       'target': target,
       'unit': unit,
       'quest_type': questType.name,
+      'daily_reminder_minute': dailyReminderMinute,
       'goal_id': goalId,
       'title': title,
       'description': description,
@@ -180,6 +184,7 @@ class Task {
     Object? description = _unchanged,
     TaskPriority? priority,
     Object? dueDate = _unchanged,
+    Object? dailyReminderMinute = _unchanged,
     TaskStatus? status,
     Object? completedAt = _unchanged,
     bool? reminderSent,
@@ -194,6 +199,9 @@ class Task {
       questType: questType ?? this.questType,
       occurrenceDay: occurrenceDay,
       reminderAt: reminderAt,
+      dailyReminderMinute: identical(dailyReminderMinute, _unchanged)
+          ? this.dailyReminderMinute
+          : dailyReminderMinute as int?,
       id: id,
       goalId: goalId ?? this.goalId,
       userId: userId,

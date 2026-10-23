@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "timeZone" -> result.success(java.util.TimeZone.getDefault().id)
                     "setKeepScreenOn" -> {
                         keepScreenRequested = call.arguments == true
                         if (keepScreenRequested) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

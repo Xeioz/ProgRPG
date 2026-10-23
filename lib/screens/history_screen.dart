@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
+import 'tasks/quest_progress_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -61,6 +62,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _load(refresh: true);
   }
 
+  bool _opening = false;
+  Future<void> _openQuest(int id) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final task = await context.read<DatabaseService>().getTask(id);
+      if (!mounted) return;
+      if (task == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('This quest is no longer available.')));
+        return;
+      }
+      await Navigator.push(context,
+          MaterialPageRoute(builder: (_) => QuestProgressScreen(task: task)));
+      if (mounted) await _load(refresh: true);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not open this quest. Please retry.')));
+      }
+    } finally {
+      _opening = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: RpgAppBar.adaptive(context,
@@ -115,6 +141,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     DateTime.tryParse(record['completed_at']?.toString() ?? '');
                 return Card(
                     child: ListTile(
+                  onTap: _type == QuestType.daily
+                      ? null
+                      : () => _openQuest(record['task_id'] as int),
+                  trailing: _type == QuestType.daily
+                      ? null
+                      : const PixelIcon(Icons.chevron_right),
                   leading: const PixelIcon(Icons.history),
                   title: Text(record['title'] as String),
                   subtitle: Text(_type == QuestType.daily

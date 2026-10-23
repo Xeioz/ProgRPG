@@ -165,7 +165,7 @@ void main() {
     final task = await create();
     await add(task, 10, 'finished');
     final backup = await db.exportBackup();
-    expect(jsonDecode(jsonDecode(backup)['payload'])['schema'], 9);
+    expect(jsonDecode(jsonDecode(backup)['payload'])['schema'], 10);
     await db.deleteProgress(
         task.id, (await db.progressEntries(task.id)).single['id'] as int);
     await db.restoreBackup(backup);
@@ -200,7 +200,7 @@ void main() {
             .single
             .values
             .single,
-        9);
+        10);
     await create();
   });
   test('daily creation is quiet and dashboard preserves quantity fields',

@@ -187,4 +187,60 @@ void main() {
     another.questTap.dispose();
     another.reminderWarning.dispose();
   });
+  test(
+      'Daily reminder is a recurring local-time alarm, completion shifts it, edits replace it and disabling cancels',
+      () async {
+    final task = Task(
+        id: 9,
+        goalId: 1,
+        userId: 1,
+        title: 'Lunch',
+        questType: QuestType.daily,
+        dailyReminderMinute: 720,
+        occurrenceDay:
+            '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}');
+    now = now.subtract(const Duration(hours: 1));
+    await service.scheduleTaskReminder(task);
+    var args =
+        calls.lastWhere((c) => c.method == 'zonedSchedule').arguments as Map;
+    expect(args['matchDateTimeComponents'], 0);
+    expect(DateTime.parse('${args['scheduledDateTime']}Z').hour, 12);
+    expect(jsonDecode(args['payload'])['dailyMinute'], 720);
+    final scheduled = calls.where((c) => c.method == 'zonedSchedule').length;
+    await service.reconcile([task]);
+    expect(calls.where((c) => c.method == 'zonedSchedule').length, scheduled);
+    await service
+        .scheduleTaskReminder(task.copyWith(status: TaskStatus.completed));
+    args = calls.lastWhere((c) => c.method == 'zonedSchedule').arguments as Map;
+    expect(DateTime.parse('${args['scheduledDateTime']}Z').day,
+        now.add(const Duration(days: 1)).day);
+    await service.scheduleTaskReminder(task.copyWith(title: 'Lunch break'));
+    expect(pending.single['title'], 'Daily quest: Lunch break');
+    await service
+        .scheduleTaskReminder(task.copyWith(dailyReminderMinute: null));
+    expect(pending, isEmpty);
+  });
+  test(
+      'Daily reminders use approximate scheduling when exact alarms are denied and stay recoverable after notification denial',
+      () async {
+    final task = Task(
+        id: 9,
+        goalId: 1,
+        userId: 1,
+        title: 'Lunch',
+        questType: QuestType.daily,
+        dailyReminderMinute: 780);
+    precise = false;
+    await service.scheduleTaskReminder(task);
+    final args =
+        calls.lastWhere((c) => c.method == 'zonedSchedule').arguments as Map;
+    expect((args['platformSpecifics'] as Map)['scheduleMode'],
+        'inexactAllowWhileIdle');
+    allowed = false;
+    await expectLater(service.scheduleTaskReminder(task), throwsStateError);
+    expect(service.reminderWarning.value, contains('blocked'));
+    allowed = true;
+    await service.reconcile([task]);
+    expect(service.reminderWarning.value, isNull);
+  });
 }
