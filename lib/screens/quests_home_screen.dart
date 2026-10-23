@@ -40,6 +40,9 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   bool _playerExpanded = false;
   bool _creating = false;
   final Set<int> _saving = {};
+  final Set<String> _celebrating = {};
+  bool _completedTodayExpanded = false;
+  String _occurrence(Task task) => '${task.id}:${task.occurrenceDay}';
   @override
   void initState() {
     super.initState();
@@ -65,12 +68,18 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
 
   Future<void> _toggleTask(Task task, bool completed) async {
     if (!_saving.add(task.id)) return;
-    setState(() {});
+    setState(() {
+      if (task.questType == QuestType.daily &&
+          task.status != TaskStatus.completed) {
+        _celebrating.add(_occurrence(task));
+      }
+    });
     final tasks = context.read<TaskProvider>();
     final dash = context.read<DashboardProvider>();
     final saved = await tasks.toggleTaskStatus(task);
     if (!mounted) return;
     if (!saved) {
+      _celebrating.remove(_occurrence(task));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -149,16 +158,6 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     // ── Top status bar ────────────────────────────────────
 
                     // ── Player Header Card ─────────────────────────────────
-                    SliverToBoxAdapter(
-                        child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                    key: const ValueKey('home-create-quest'),
-                                    onPressed: _creating ? null : _createQuest,
-                                    icon: const RpgIcon('plus', size: 24),
-                                    label: const Text('Create quest'))))),
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -488,6 +487,11 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       DashboardQuestCard(
         key: ValueKey('quest-${t.id}'),
         task: t,
+        onCompletionAnimationEnd: () {
+          if (mounted && _celebrating.contains(_occurrence(t))) {
+            setState(() => _celebrating.remove(_occurrence(t)));
+          }
+        },
         compact: compact,
         expanded: expanded,
         busy: _saving.contains(t.id),
@@ -501,13 +505,28 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final tasks = dash.upcomingTasks
         .where((t) => t.questType == QuestType.daily)
         .toList();
+    final active = tasks
+        .where((t) =>
+            t.status != TaskStatus.completed ||
+            _celebrating.contains(_occurrence(t)))
+        .toList();
+    final completed = tasks
+        .where((t) =>
+            t.status == TaskStatus.completed &&
+            !_celebrating.contains(_occurrence(t)))
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionTitle('DAILY QUESTS', QuestType.daily),
         const SizedBox(height: 10),
         if (tasks.isEmpty) _emptyState('No daily habits yet.', QuestType.daily),
-        for (final t in tasks)
+        if (tasks.isNotEmpty && active.isEmpty)
+          const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('Daily quests complete. New day, fresh start.',
+                  textAlign: TextAlign.center)),
+        for (final t in active)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Column(
@@ -524,6 +543,31 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               ],
             ),
           ),
+        if (completed.isNotEmpty) ...[
+          TextButton.icon(
+            key: const ValueKey('completed-today-toggle'),
+            onPressed: () => setState(
+                () => _completedTodayExpanded = !_completedTodayExpanded),
+            icon: PixelIcon(_completedTodayExpanded
+                ? Icons.expand_less
+                : Icons.expand_more),
+            label: Text('Completed today (${completed.length})'),
+          ),
+          if (_completedTodayExpanded)
+            for (final t in completed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _card(t,
+                          expanded: _expandedDaily == t.id,
+                          details: () => setState(() => _expandedDaily =
+                              _expandedDaily == t.id ? null : t.id)),
+                      if (_expandedDaily == t.id) _details(t),
+                    ]),
+              ),
+        ],
         const SizedBox(height: 14),
       ],
     );
@@ -548,7 +592,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (large)
+                if (tasks.length == 1)
+                  Center(
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 500),
+                          child: SizedBox(
+                              width: double.infinity,
+                              child: card(tasks.single))))
+                else if (large)
                   for (final t in tasks)
                     Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -586,48 +637,61 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         if (tasks.isEmpty)
           _emptyState('No personal goals yet.', QuestType.side)
         else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final t in tasks)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
+          LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     child: SizedBox(
-                      width: MediaQuery.sizeOf(context).width < 350 ? 240 : 220,
-                      child: _card(
-                        t,
-                        compact: true,
-                        details: () => showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: PixelColors.bgCanvas,
-                          builder: (ctx) => SafeArea(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _details(t, edit: () {
-                                    Navigator.pop(ctx);
-                                    _edit(t);
-                                  }),
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Close'),
+                      width: tasks.length == 1 ? constraints.maxWidth : null,
+                      child: Row(
+                        mainAxisAlignment: tasks.length == 1
+                            ? MainAxisAlignment.center
+                            : MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final t in tasks)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                  right: tasks.length == 1 ? 0 : 10),
+                              child: SizedBox(
+                                width: tasks.length == 1
+                                    ? constraints.maxWidth.clamp(0, 400)
+                                    : MediaQuery.sizeOf(context).width < 350
+                                        ? 240
+                                        : 220,
+                                child: _card(
+                                  t,
+                                  compact: true,
+                                  details: () => showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: PixelColors.bgCanvas,
+                                    builder: (ctx) => SafeArea(
+                                      child: SingleChildScrollView(
+                                        padding: const EdgeInsets.all(16),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _details(t, edit: () {
+                                              Navigator.pop(ctx);
+                                              _edit(t);
+                                            }),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx),
+                                              child: const Text('Close'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ),
+                  )),
         const SizedBox(height: 14),
       ],
     );

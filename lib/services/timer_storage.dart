@@ -80,7 +80,10 @@ extension TimerStorage on DatabaseService {
       int rewardVersion = 2,
       int? taskId}) async {
     if (mode != TimerMode.open &&
-        (target == null || target.inSeconds < 60 || target.inMinutes > 180)) {
+        (target == null ||
+            target.inMilliseconds <= 0 ||
+            target.inMilliseconds > 10800000 ||
+            (target.inSeconds < 60 && taskId == null))) {
       throw DatabaseException('Choose a duration between 1 and 180 minutes.');
     }
     await ensurePlayerState();
@@ -92,6 +95,15 @@ extension TimerStorage on DatabaseService {
           .isNotEmpty) {
         throw DatabaseException(
             'Finish your current session before starting another.');
+      }
+      if (mode != TimerMode.open && target!.inSeconds < 60) {
+        final tasks = await txn.query('tasks',
+            where: 'id = ? AND user_id = ?',
+            whereArgs: [taskId, currentUserId]);
+        if (tasks.isEmpty || !Task.fromJson(tasks.single).isTimerDriven) {
+          throw DatabaseException(
+              'Sub-minute countdowns require a linked time target.');
+        }
       }
       final row = <String, Object?>{
         'user_id': currentUserId,

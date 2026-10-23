@@ -42,10 +42,12 @@ class _MenuScreenState extends State<MenuScreen> {
       backgroundColor: PixelColors.bgCanvas,
       appBar: RpgAppBar.adaptive(context, title: const Text('MENU')),
       body: SafeArea(
+        bottom: false,
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.fromLTRB(
+                  14, 14, 14, 24 + MediaQuery.paddingOf(context).bottom),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   // ── Player Profile Card ─────────────────────────────────

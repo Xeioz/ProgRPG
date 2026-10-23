@@ -125,16 +125,21 @@ class _ControlPainter extends CustomPainter {
           b(5 + i.toDouble(), 10 - i.toDouble(), 2, 2);
         }
       case 'refresh':
-      case 'history':
         b(4, 2, 8, 2);
         b(2, 4, 2, 7);
         b(4, 11, 8, 2);
         b(12, 6, 2, 5);
         b(10, 2, 4, 5);
-        if (kind == 'history') {
-          b(7, 5, 2, 4);
-          b(8, 8, 3, 2);
-        }
+      case 'history':
+        // A bound logbook with ruled pages, distinct from the refresh arrow.
+        b(2, 2, 11, 2);
+        b(2, 2, 2, 12);
+        b(2, 12, 11, 2);
+        b(12, 2, 2, 12);
+        b(5, 4, 1, 8);
+        b(7, 5, 4, 1);
+        b(7, 8, 4, 1);
+        b(7, 10, 3, 1);
       case 'lock':
         b(3, 7, 10, 7);
         b(4, 3, 2, 5);

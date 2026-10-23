@@ -434,6 +434,26 @@ class DatabaseService {
     return rows.map(_taskFromRow).toList();
   }
 
+  /// Daily records are occurrence snapshots, so resets and deletion cannot
+  /// erase earned history. Filtering happens before pagination.
+  Future<List<Map<String, Object?>>> completionHistoryPage(QuestType type,
+      {int offset = 0, int limit = 50}) async {
+    await reconcileDailyQuests();
+    final db = await database;
+    final paging = [limit.clamp(1, 100), offset.clamp(0, 1 << 31)];
+    if (type == QuestType.daily) {
+      return db.rawQuery('''SELECT task_id, title, completed_at, day
+        FROM daily_entries WHERE user_id = ? AND status = 'completed'
+        ORDER BY day DESC, completed_at DESC, task_id DESC LIMIT ? OFFSET ?''',
+          [currentUserId, ...paging]);
+    }
+    return db.rawQuery('''SELECT id AS task_id, title, completed_at,
+        NULL AS day FROM tasks
+        WHERE user_id = ? AND status = 'completed' AND quest_type = ?
+        ORDER BY completed_at DESC, id DESC LIMIT ? OFFSET ?''',
+        [currentUserId, type.name, ...paging]);
+  }
+
   Future<Task?> getTask(int id) async {
     await reconcileDailyQuests();
     final rows = await (await database)

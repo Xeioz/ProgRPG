@@ -19,11 +19,13 @@ class DashboardQuestCard extends StatefulWidget {
   final Task task;
   final bool compact, expanded, busy;
   final VoidCallback onDetails, onToggle;
+  final VoidCallback? onCompletionAnimationEnd;
   const DashboardQuestCard(
       {super.key,
       required this.task,
       required this.onDetails,
       required this.onToggle,
+      this.onCompletionAnimationEnd,
       this.compact = false,
       this.expanded = false,
       this.busy = false});
@@ -41,7 +43,11 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     if (old.task.status != TaskStatus.completed &&
         widget.task.status == TaskStatus.completed &&
         old.task.occurrenceDay == widget.task.occurrenceDay) {
-      _reward.forward(from: 0);
+      _reward.forward(from: 0).then((_) {
+        if (mounted && widget.task.status == TaskStatus.completed) {
+          widget.onCompletionAnimationEnd?.call();
+        }
+      });
     } else if (widget.task.status != TaskStatus.completed) {
       _reward.reset();
     }
@@ -167,20 +173,35 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                              if (t.questType == QuestType.main) ...[
+                                Text('MAIN MISSION',
+                                    style: PixelFonts.label(
+                                        color: PixelColors.gold)),
+                                const SizedBox(height: 14),
+                                if ((t.goalTitle ?? '').isNotEmpty) ...[
+                                  Text(t.goalTitle!,
+                                      style: PixelFonts.body(
+                                          size: 14,
+                                          color: PixelColors.textMuted)),
+                                  const SizedBox(height: 10),
+                                ],
+                              ],
                               Row(children: [
                                 RpgIcon(t.questType.name, size: 32),
                                 const SizedBox(width: 8),
                                 Expanded(child: title),
                                 check
                               ]),
-                              if (!widget.compact &&
-                                  (t.description ?? '').isNotEmpty)
+                              const SizedBox(height: 14),
+                              if ((t.description ?? '').isNotEmpty) ...[
                                 Text(t.description!,
-                                    maxLines: 1,
+                                    maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
                                     style: PixelFonts.body(
                                         size: 16,
                                         color: PixelColors.textMuted)),
+                                const SizedBox(height: 14),
+                              ],
                               Text(questDeadline(t),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -192,12 +213,23 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                         style: PixelFonts.body(
                                             size: 16, color: accent))),
                                 PixelIcon(
-                                    widget.expanded
-                                        ? Icons.expand_less
-                                        : Icons.expand_more,
+                                    t.hasProgressTracking
+                                        ? Icons.arrow_forward
+                                        : widget.expanded
+                                            ? Icons.expand_less
+                                            : Icons.expand_more,
                                     size: 20,
                                     color: accent)
                               ]),
+                              if (t.questType == QuestType.main) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                    t.hasProgressTracking
+                                        ? 'View mission progress →'
+                                        : 'View mission details →',
+                                    style: PixelFonts.body(
+                                        size: 14, color: PixelColors.gold)),
+                              ],
                             ]))),
           Positioned(
               left: 8,

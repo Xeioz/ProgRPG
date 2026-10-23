@@ -136,6 +136,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   icon: const PixelIcon(Icons.refresh)),
           ]),
       body: SafeArea(
+          bottom: false,
           top: false,
           child: Column(children: [
             Padding(
@@ -286,7 +287,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             const SizedBox(height: 18),
             CompassChart(
                 key: ValueKey('quest-compass-${range.start}-${_period.name}'),
-                title: 'QUEST COMPLETION COMPASS',
+                title: 'QUEST PROGRESS',
                 totalLabel: 'Completed quests',
                 totalValue:
                     '${summary.completed + summary.mainCompleted + summary.sideCompleted}',

@@ -22,6 +22,7 @@ class CompassSlice {
 /// Pixel vessels decorate the values; category colors never imply success.
 class CompassChart extends StatefulWidget {
   final String title, totalLabel, totalValue, emptyLabel, explanation;
+  final String centerLabel;
   final List<CompassSlice> slices;
   const CompassChart(
       {super.key,
@@ -30,7 +31,8 @@ class CompassChart extends StatefulWidget {
       required this.totalValue,
       required this.emptyLabel,
       required this.explanation,
-      required this.slices});
+      required this.slices,
+      this.centerLabel = 'COMPLETED'});
   @override
   State<CompassChart> createState() => _CompassChartState();
 }
@@ -102,7 +104,7 @@ class _CompassChartState extends State<CompassChart> {
                                   child: Center(
                                       child: ExcludeSemantics(
                                           child: SizedBox(
-                                              width: c.maxWidth * .43,
+                                              width: c.maxWidth * .36,
                                               child: Column(
                                                   mainAxisSize:
                                                       MainAxisSize.min,
@@ -131,13 +133,16 @@ class _CompassChartState extends State<CompassChart> {
                                                             color: PixelColors
                                                                 .gold)),
                                                     const SizedBox(height: 6),
-                                                    Text('TOTAL',
-                                                        textAlign:
-                                                            TextAlign.center,
-                                                        style: PixelFonts.body(
-                                                            size: 11,
-                                                            color: PixelColors
-                                                                .textMuted))
+                                                    FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                            widget.centerLabel,
+                                                            textAlign: TextAlign
+                                                                .center,
+                                                            style: PixelFonts.body(
+                                                                size: 9,
+                                                                color: PixelColors
+                                                                    .textMuted)))
                                                   ])))))))))),
           const SizedBox(height: 12),
           if (_selected != null)
@@ -151,32 +156,36 @@ class _CompassChartState extends State<CompassChart> {
                 selected: i == _selected,
                 button: true,
                 label: '${widget.slices[i].label}, ${widget.slices[i].detail}',
-                child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        padding: const EdgeInsets.all(12),
-                        side: BorderSide(
+                child: InkWell(
+                    onTap: () => setState(() => _selected = i),
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: ColoredBox(
                             color: i == _selected
-                                ? Colors.white
-                                : widget.slices[i].color,
-                            width: i == _selected ? 3 : 1)),
-                    onPressed: () => setState(() => _selected = i),
-                    child: Row(children: [
-                      Container(
-                          width: 12, height: 12, color: widget.slices[i].color),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Text(
-                              '${widget.slices[i].label}: ${widget.slices[i].detail}',
-                              style: PixelFonts.body(size: 16)))
-                    ]))),
+                                ? widget.slices[i].color.withValues(alpha: .12)
+                                : Colors.transparent,
+                            child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 8),
+                                child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                          width: 12,
+                                          height: 12,
+                                          color: widget.slices[i].color),
+                                      const SizedBox(width: 12),
+                                      Flexible(
+                                          child: Text(
+                                              '${widget.slices[i].label}: ${widget.slices[i].ringLabel ?? widget.slices[i].value.round()}',
+                                              style: PixelFonts.body(size: 16)))
+                                    ])))))),
           ],
           const SizedBox(height: 12),
           Text(widget.explanation,
               style: PixelFonts.body(size: 14, color: PixelColors.textMuted)),
           const SizedBox(height: 8),
-          const Text(
-              'Tap a segment or category for details. Small segments keep their values in the list below.'),
+          const Text('Tap a color or category for details.'),
         ]));
   }
 }
@@ -196,9 +205,14 @@ class _CompassPainter extends CustomPainter {
         final d = Offset(x + step / 2, y + step / 2) - center,
             distance = d.distance / r;
         Color? color;
-        if (distance > .87 && distance < .96) color = const Color(0xffc99d63);
-        if (distance > .90 && distance < .93) color = const Color(0xfff0d59d);
-        if (distance > .55 && distance < .84) {
+        // Stepped octagonal bezel and a dark inset replace compass ticks.
+        final ax = d.dx.abs() / r, ay = d.dy.abs() / r;
+        final octagon = math.max(math.max(ax, ay), (ax + ay) / 1.41421356237);
+        if (octagon > .83 && octagon < .97) color = const Color(0xff513a26);
+        if (octagon > .85 && octagon < .95) color = const Color(0xffb48249);
+        if (octagon > .88 && octagon < .92) color = const Color(0xfff4d18a);
+        if (distance > .40 && distance < .85) color = const Color(0xff101020);
+        if (distance > .43 && distance < .82) {
           color = const Color(0xff2c2a40);
           if (total > 0) {
             final angle = (math.atan2(d.dy, d.dx) + math.pi / 2 + math.pi * 2) %
@@ -210,7 +224,7 @@ class _CompassPainter extends CustomPainter {
               if (angle >= start && angle < end) {
                 if (angle - start > .024 && end - angle > .024 ||
                     slices[i].value == total) {
-                  color = selected == i && distance > .79
+                  color = selected == i && distance > .78
                       ? Colors.white
                       : slices[i].color;
                 }
@@ -226,30 +240,6 @@ class _CompassPainter extends CustomPainter {
         }
       }
     }
-    for (var i = 0; i < 4; i++) {
-      final a = i * math.pi / 2 - math.pi / 2;
-      final p = center + Offset(math.cos(a), math.sin(a)) * r * .98;
-      canvas.drawRect(
-          Rect.fromCenter(center: p, width: step * 2, height: step * 2),
-          paint..color = Colors.white);
-    }
-    if (selected != null && total > 0 && slices[selected!].value > 0) {
-      final before = slices
-          .take(selected!)
-          .fold<double>(0, (n, s) => n + math.max(0, s.value));
-      final a = (before + slices[selected!].value / 2) / total * math.pi * 2 -
-          math.pi / 2;
-      final dir = Offset(math.cos(a), math.sin(a)),
-          side = Offset(-dir.dy, dir.dx);
-      final base = center + dir * r * .47, tip = center + dir * r * .79;
-      canvas.drawPath(
-          Path()
-            ..moveTo(tip.dx, tip.dy)
-            ..lineTo((base + side * step * 2).dx, (base + side * step * 2).dy)
-            ..lineTo((base - side * step * 2).dx, (base - side * step * 2).dy)
-            ..close(),
-          paint..color = Colors.white);
-    }
     // Keep values on their colored segments. Tiny segments use the accessible
     // detail list instead of overlapping neighboring numbers.
     var start = -math.pi / 2;
@@ -262,16 +252,16 @@ class _CompassPainter extends CustomPainter {
               text: text,
               style: const TextStyle(
                   fontFamily: 'Monocraft',
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: Color(0xff101020))),
           textDirection: TextDirection.ltr)
         ..layout();
       if (sweep >= .45 &&
-          label.width + 8 < r * .69 * sweep &&
+          label.width + 8 < r * .64 * sweep &&
           label.height < r * .27) {
         final angle = start + sweep / 2;
-        final at = center + Offset(math.cos(angle), math.sin(angle)) * r * .695;
+        final at = center + Offset(math.cos(angle), math.sin(angle)) * r * .64;
         label.paint(canvas, at - Offset(label.width / 2, label.height / 2));
       }
       start += sweep;

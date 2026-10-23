@@ -213,3 +213,12 @@ class Task {
     );
   }
 }
+
+/// A linked countdown uses the outstanding target, in blocks of at most 3h.
+/// Null denotes a quest with no time unit, zero denotes a completed target.
+Duration? linkedQuestDuration(Task task) {
+  if (!task.isTimerDriven) return null;
+  final remaining =
+      (task.target - task.quantity) * Task.timeUnitMilliseconds(task.unit)!;
+  return Duration(milliseconds: remaining.ceil().clamp(0, 10800000));
+}

@@ -39,7 +39,7 @@ class _TimerScreenState extends State<TimerScreen> {
   Future<void> _chooseQuest(TimerProvider timer) async {
     final task = await Navigator.push<Task>(context,
         MaterialPageRoute(builder: (_) => QuestLinkPicker(db: timer.db)));
-    if (mounted && task != null) setState(() => _linked = task);
+    if (mounted && task != null) setState(() => _setLink(task));
   }
 
   final _minutes = TextEditingController(text: '30');
@@ -52,6 +52,7 @@ class _TimerScreenState extends State<TimerScreen> {
   @override
   void initState() {
     super.initState();
+    _setLink(_linked);
     if (!widget.embedded) {
       _routeTimer = context.read<TimerProvider>();
       _routeTimer!.retainFocusRoute();
@@ -71,16 +72,78 @@ class _TimerScreenState extends State<TimerScreen> {
     super.dispose();
   }
 
-  Future<void> _start(TimerProvider timer) async {
-    final minutes = int.tryParse(_minutes.text);
-    if (_mode != TimerMode.open &&
-        (minutes == null || minutes < 1 || minutes > 180)) {
-      _message('Enter 1–180 minutes.');
-      return;
+  void _setLink(Task? task) {
+    _linked = task;
+    if (task?.isTimerDriven == true) {
+      if (_mode == TimerMode.open) _mode = TimerMode.focus;
+      _minutes.text =
+          '${(linkedQuestDuration(task!)!.inMilliseconds / 60000).ceil()}';
     }
+  }
+
+  Future<void> _continueActivity(TimerProvider timer, TimerSession last) async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      final taskId = timer.questLink?['task_id'] as int?;
+      final linked = taskId == null ? null : await timer.db.getTask(taskId);
+      if (!mounted) return;
+      if (taskId != null && linked == null) {
+        _message(
+            'The linked quest is unavailable. Choose another quest or start an unlinked activity.');
+        return;
+      }
+      setState(() {
+        _mode = last.mode;
+        _background = !last.strict;
+        _sound = last.sound;
+        _label.text = last.label;
+        final remaining =
+            last.remainingMs > 0 ? last.remainingMs : last.targetMs ?? 1800000;
+        _minutes.text = '${(remaining / 60000).ceil().clamp(1, 180)}';
+        _setLink(linked);
+      });
+    } catch (_) {
+      if (mounted) {
+        _message('Could not prepare this activity. Please try again.');
+      }
+      return;
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+    if (mounted) await _start(timer);
+  }
+
+  Future<void> _start(TimerProvider timer) async {
+    if (_working) return;
     setState(() => _working = true);
     var notificationsAllowed = false;
     try {
+      Duration? target;
+      if (_linked != null) {
+        final fresh = await timer.db.getTask(_linked!.id);
+        if (!mounted) return;
+        if (fresh == null) {
+          _message(
+              'This quest is no longer available. Remove or change the link.');
+          return;
+        }
+        setState(() => _setLink(fresh));
+        target = linkedQuestDuration(fresh);
+        if (target == Duration.zero) {
+          _message(
+              'This quest target is already complete. Choose another quest or remove the link.');
+          return;
+        }
+      }
+      final minutes = int.tryParse(_minutes.text);
+      if (target == null && _mode != TimerMode.open) {
+        if (minutes == null || minutes < 1 || minutes > 180) {
+          _message('Enter 1–180 minutes.');
+          return;
+        }
+        target = Duration(minutes: minutes);
+      }
       try {
         notificationsAllowed = await NotificationService().requestPermissions();
       } catch (_) {
@@ -88,13 +151,18 @@ class _TimerScreenState extends State<TimerScreen> {
       }
       if (!mounted) return;
       final started = await timer.start(_mode,
-          target: _mode == TimerMode.open ? null : Duration(minutes: minutes!),
+          target: _mode == TimerMode.open ? null : target,
           label: _label.text,
           sound: _sound,
           strict: !_background,
           taskId: _linked?.id);
       if (mounted && started && !notificationsAllowed) {
         setState(() => _alertsDisabled = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        _message(
+            'Could not prepare the timer. Your saved sessions are unchanged.');
       }
     } finally {
       if (mounted) setState(() => _working = false);
@@ -238,7 +306,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   title: Text('TIMER', style: PixelFonts.title(size: 12))),
           body: SafeArea(
               top: running || (active && landscape),
-              bottom: true,
+              bottom: false,
               child: timer.loading
                   ? const Center(child: CircularProgressIndicator())
                   : active
@@ -310,6 +378,23 @@ class _TimerScreenState extends State<TimerScreen> {
                             Text('Session reward: ${last.xp} XP',
                                 style: PixelFonts.body(
                                     color: PixelColors.emerald)),
+                            const SizedBox(height: 16),
+                            Text(
+                                'Saved as a finished record. Continuing starts a new session.',
+                                textAlign: TextAlign.center,
+                                style: PixelFonts.body(
+                                    size: 14, color: PixelColors.textMuted)),
+                            const SizedBox(height: 16),
+                            PixelButton(
+                              key: const ValueKey('continue-activity'),
+                              label: last.state == 'completed'
+                                  ? 'Repeat activity'
+                                  : 'Continue activity',
+                              icon: const PixelIcon(Icons.play_arrow),
+                              onPressed: _working
+                                  ? null
+                                  : () => _continueActivity(timer, last),
+                            ),
                           ]))),
             Wrap(
                 alignment: WrapAlignment.center,
@@ -324,7 +409,11 @@ class _TimerScreenState extends State<TimerScreen> {
                                     ? PixelColors.bgCanvas
                                     : PixelColors.textBright)),
                         selected: mode == _mode,
-                        onSelected: (_) => setState(() => _mode = mode)))
+                        onSelected: _working ||
+                                (mode == TimerMode.open &&
+                                    _linked?.isTimerDriven == true)
+                            ? null
+                            : (_) => setState(() => _mode = mode)))
                     .toList()),
             const SizedBox(height: 16),
             Text(
@@ -348,23 +437,29 @@ class _TimerScreenState extends State<TimerScreen> {
                           labelText: 'Activity (optional)')),
                   if (_mode != TimerMode.open) ...[
                     const SizedBox(height: 20),
-                    Wrap(
-                        alignment: WrapAlignment.center,
-                        runAlignment: WrapAlignment.center,
-                        spacing: 12,
-                        children: [15, 30, 60]
-                            .map((m) => TextButton(
-                                onPressed: () =>
-                                    setState(() => _minutes.text = '$m'),
-                                child: Text('$m min')))
-                            .toList()),
+                    if (_linked?.isTimerDriven != true)
+                      Wrap(
+                          alignment: WrapAlignment.center,
+                          runAlignment: WrapAlignment.center,
+                          spacing: 12,
+                          children: [15, 30, 60]
+                              .map((m) => TextButton(
+                                  onPressed: () =>
+                                      setState(() => _minutes.text = '$m'),
+                                  child: Text('$m min')))
+                              .toList()),
                     const SizedBox(height: 24),
                     TextField(
                         controller: _minutes,
+                        readOnly: _linked?.isTimerDriven == true,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Duration (minutes)',
-                            helperText: 'Choose 1–180 minutes')),
+                        decoration: InputDecoration(
+                            labelText: _linked?.isTimerDriven == true
+                                ? 'Automatic quest duration'
+                                : 'Duration (minutes)',
+                            helperText: _linked?.isTimerDriven == true
+                                ? 'Exact remaining time: ${timerDuration(linkedQuestDuration(_linked!)!.inMilliseconds)}. Up to 180 min per session.'
+                                : 'Choose 1–180 minutes')),
                   ],
                 ])),
             const SizedBox(height: 20),
@@ -376,6 +471,11 @@ class _TimerScreenState extends State<TimerScreen> {
                       style: PixelFonts.title(color: PixelColors.gold)),
                   const SizedBox(height: 16),
                   Text(_linked?.title ?? 'No quest linked • time only'),
+                  if (_linked?.isTimerDriven == true)
+                    const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text(
+                            'Focus or Busy counts down the remaining target automatically. Longer targets use 180-minute blocks.')),
                   const SizedBox(height: 12),
                   Text(_linked?.isQuantity == true &&
                           timerUnitMilliseconds(_linked!.unit) != null
@@ -391,7 +491,10 @@ class _TimerScreenState extends State<TimerScreen> {
                       TextButton(
                           onPressed: _working
                               ? null
-                              : () => setState(() => _linked = null),
+                              : () => setState(() {
+                                    _setLink(null);
+                                    _minutes.text = '30';
+                                  }),
                           child: const Text('Remove link')),
                   ]),
                 ])),

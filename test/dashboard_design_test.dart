@@ -87,11 +87,12 @@ void main() {
             theme: PixelTheme.theme,
             home: const QuestsHomeScreen())));
     await tester.pumpAndSettle();
-    expect(find.text('Hidden folder'), findsNothing);
+    // Main missions now expose their parent goal as project context.
+    expect(find.text('Hidden folder'), findsOneWidget);
     await tester.ensureVisible(find.text('main quest'));
     await tester.tap(find.text('main quest'));
     await tester.pumpAndSettle();
-    expect(find.text('main full details'), findsOneWidget);
+    expect(find.text('main full details'), findsNWidgets(2));
     expect(find.byType(GoalDetailScreen), findsNothing);
     await capture(tester, previewKey, 'dashboard-main-expanded', 390);
     await tester.ensureVisible(find.byTooltip('Complete main quest'));
@@ -113,12 +114,15 @@ void main() {
     await tester.tap(find.text('Edit quest'));
     await tester.pumpAndSettle();
     expect(find.text('EDIT QUEST'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'Edited project task');
-    await tester.scrollUntilVisible(find.text('Save changes'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(
+        find.byType(TextFormField).first, 'Edited project task');
+    await tester.scrollUntilVisible(find.text('Save changes'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Save changes'));
     await drain(() => !tasks.isMutating);
     await tester.pumpAndSettle();
-    await drain(() => dash.upcomingTasks.any((t) => t.title == 'Edited project task'));
+    await drain(
+        () => dash.upcomingTasks.any((t) => t.title == 'Edited project task'));
     expect(game.xp, 565);
     await tester.ensureVisible(find.byTooltip('Edit main quests in Board'));
     await tester.tap(find.byTooltip('Edit main quests in Board'));
@@ -151,8 +155,8 @@ void main() {
             body: DashboardQuestCard(
                 task: task, onDetails: () {}, onToggle: () {}))));
     await tester.pumpAndSettle();
-    final animated = find.ancestor(
-        of: find.text('+75 XP'), matching: find.byType(Opacity));
+    final animated =
+        find.ancestor(of: find.text('+75 XP'), matching: find.byType(Opacity));
     expect(tester.widget<Opacity>(animated).opacity, 0);
     expect(tester.widget<Text>(find.text('Already done')).style!.decoration,
         TextDecoration.lineThrough);

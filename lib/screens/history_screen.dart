@@ -13,9 +13,11 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  final List<Task> _tasks = [];
+  final List<Map<String, Object?>> _records = [];
+  QuestType _type = QuestType.daily;
   bool _loading = false, _more = true;
   String? _error;
+  int _request = 0;
   @override
   void initState() {
     super.initState();
@@ -23,7 +25,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _load({bool refresh = false}) async {
-    if (_loading) return;
+    if (_loading && !refresh) return;
+    final request = ++_request;
+    final type = _type;
     setState(() {
       _loading = true;
       _error = null;
@@ -31,59 +35,98 @@ class _HistoryScreenState extends State<HistoryScreen> {
     try {
       final page = await context
           .read<DatabaseService>()
-          .completedTasksPage(offset: refresh ? 0 : _tasks.length);
-      if (!mounted) return;
+          .completionHistoryPage(type, offset: refresh ? 0 : _records.length);
+      if (!mounted || request != _request) return;
       setState(() {
-        if (refresh) _tasks.clear();
-        _tasks.addAll(page);
+        if (refresh) _records.clear();
+        _records.addAll(page);
         _more = page.length == 50;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not load history. Retry');
+      if (mounted && request == _request) {
+        setState(() => _error = 'Could not load history. Retry');
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && request == _request) setState(() => _loading = false);
     }
+  }
+
+  void _select(QuestType type) {
+    if (type == _type) return;
+    setState(() {
+      _type = type;
+      _records.clear();
+      _more = true;
+    });
+    _load(refresh: true);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: RpgAppBar.adaptive(context,
             title: const Text('Completion history')),
-        body: RefreshIndicator(
+        body: Column(children: [
+          Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final type in QuestType.values)
+                    ChoiceChip(
+                      key: ValueKey('history-${type.name}'),
+                      label: Text(type.name.toUpperCase()),
+                      selected: _type == type,
+                      onSelected: (_) => _select(type),
+                    )
+                ],
+              )),
+          Expanded(
+              child: RefreshIndicator(
             onRefresh: () => _load(refresh: true),
             child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                itemCount: _tasks.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == _tasks.length) {
-                    if (_loading) {
-                      return const Center(
-                          child: Padding(
-                              padding: EdgeInsets.all(24),
-                              child: CircularProgressIndicator()));
-                    }
-                    if (_error != null) {
-                      return TextButton(onPressed: _load, child: Text(_error!));
-                    }
-                    if (_tasks.isEmpty) {
-                      return const Padding(
-                          padding: EdgeInsets.all(24),
-                          child:
-                              Text('Your completed quests will appear here.'));
-                    }
-                    return _more
-                        ? TextButton(
-                            onPressed: _load, child: const Text('Load more'))
-                        : const SizedBox(height: 24);
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              itemCount: _records.length + 1,
+              itemBuilder: (context, index) {
+                if (index == _records.length) {
+                  if (_loading) {
+                    return const Center(
+                        child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: CircularProgressIndicator()));
                   }
-                  final task = _tasks[index];
-                  return Card(
-                      child: ListTile(
-                          leading: const PixelIcon(Icons.check_circle_outline),
-                          title: Text(task.title),
-                          subtitle: Text(
-                              '${task.goalTitle ?? 'Goal'}\n${task.completedAt == null ? '' : DateFormat('MMM d, yyyy · h:mm a').format(task.completedAt!)}')));
-                })),
+                  if (_error != null) {
+                    return TextButton(onPressed: _load, child: Text(_error!));
+                  }
+                  if (_records.isEmpty) {
+                    return Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text('No completed ${_type.name} quests yet.'));
+                  }
+                  return _more
+                      ? TextButton(
+                          onPressed: _load, child: const Text('Load more'))
+                      : const SizedBox(height: 24);
+                }
+                final record = _records[index];
+                final completed =
+                    DateTime.tryParse(record['completed_at']?.toString() ?? '');
+                return Card(
+                    child: ListTile(
+                  leading: const PixelIcon(Icons.history),
+                  title: Text(record['title'] as String),
+                  subtitle: Text(_type == QuestType.daily
+                      ? 'Daily occurrence · ${record['day']}'
+                      : completed == null
+                          ? 'Completed'
+                          : DateFormat('MMM d, yyyy · h:mm a')
+                              .format(completed.toLocal())),
+                ));
+              },
+            ),
+          )),
+        ]),
       );
 }
