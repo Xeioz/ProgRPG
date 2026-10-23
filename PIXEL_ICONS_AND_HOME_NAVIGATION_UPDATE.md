@@ -18,7 +18,7 @@ Both the illustration and atlas are original generated assets based on the user'
 
 ## Launcher
 
-The launcher uses three ascending gold platforms with a cyan flag. Existing Android mipmap densities are regenerated, adaptive foreground art is padded for mask safety, and the Android themed-icon silhouette follows the same steps-and-flag motif. The profile, signing identity, database schema and saved progress are unchanged. Launcher artwork is generated through the explicit `EXPORT_BRANDING` test flag, which is not enabled during normal regression runs.
+The launcher uses three ascending gold platforms with a cyan flag. Existing Android mipmap densities are regenerated, adaptive foreground art is padded for mask safety, and the Android themed-icon and notification-status silhouettes follow the same steps-and-flag motif. The profile, signing identity, database schema and saved progress are unchanged. Launcher artwork is generated through the explicit `EXPORT_BRANDING` test flag, which is not enabled during normal regression runs.
 
 ## Verification
 
