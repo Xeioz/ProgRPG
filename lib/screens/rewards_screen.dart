@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -219,7 +220,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  const PixelIcon(
                     Icons.lock_outline,
                     size: 18,
                     color: PixelColors.textMuted,

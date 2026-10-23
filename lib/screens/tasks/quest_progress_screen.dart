@@ -1,3 +1,4 @@
+import '../../widgets/pixel/pixel_icon.dart';
 import '../../widgets/pixel/rpg_frame.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -273,7 +274,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
                     !_task.isTimerDriven) ...[
                   TextButton.icon(
                       onPressed: _working || _loading ? null : _openTimer,
-                      icon: const Icon(Icons.timer_outlined),
+                      icon: const PixelIcon(Icons.timer_outlined),
                       label: const Text('Work on this quest')),
                   const SizedBox(height: 20),
                 ],
@@ -299,7 +300,7 @@ class _QuestProgressScreenState extends State<QuestProgressScreen> {
                 const SizedBox(height: 12),
                 TextButton.icon(
                     onPressed: _loading || _working ? null : _note,
-                    icon: const Icon(Icons.edit_note),
+                    icon: const PixelIcon(Icons.edit_note),
                     label: const Text('Add journal note')),
                 const SizedBox(height: 16),
                 if (!_loading && _entries.isEmpty && _error == null)
@@ -587,7 +588,7 @@ class _ProgressEntrySheetState extends State<ProgressEntrySheet> {
                                           setState(() => _date = date);
                                         }
                                       },
-                                icon: const Icon(Icons.calendar_today),
+                                icon: const PixelIcon(Icons.calendar_today),
                                 label: Text('Date: ${localDay(_date)}')),
                             const SizedBox(height: 20),
                             TextFormField(

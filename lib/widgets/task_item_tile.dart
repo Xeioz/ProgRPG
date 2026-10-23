@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import '../screens/tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import '../models/task.dart';
@@ -59,7 +60,7 @@ class TaskItemTile extends StatelessWidget {
                         ? 'View timer progress'
                         : 'Log progress',
                     onPressed: () => _progress(context),
-                    icon: Icon(
+                    icon: PixelIcon(
                         task.isTimerDriven ? Icons.timer_outlined : Icons.add))
               else
                 Checkbox(
@@ -118,7 +119,7 @@ class TaskItemTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         if (task.dueDate != null) ...[
-                          Icon(Icons.access_time,
+                          PixelIcon(Icons.access_time,
                               size: 12, color: Colors.grey.shade600),
                           const SizedBox(width: 4),
                           Text(
@@ -136,7 +137,7 @@ class TaskItemTile extends StatelessWidget {
               ),
               if (onEdit != null)
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined,
+                  icon: const PixelIcon(Icons.edit_outlined,
                       size: 20, color: Color(0xFF94A3B8)),
                   onPressed: onEdit,
                   splashRadius: 20,
@@ -144,7 +145,7 @@ class TaskItemTile extends StatelessWidget {
                 ),
               if (onDelete != null)
                 IconButton(
-                  icon: const Icon(Icons.delete_outline,
+                  icon: const PixelIcon(Icons.delete_outline,
                       size: 20, color: Color(0xFF94A3B8)),
                   onPressed: onDelete,
                   splashRadius: 20,

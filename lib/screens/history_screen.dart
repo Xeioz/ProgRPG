@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
@@ -79,7 +80,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   final task = _tasks[index];
                   return Card(
                       child: ListTile(
-                          leading: const Icon(Icons.check_circle_outline),
+                          leading: const PixelIcon(Icons.check_circle_outline),
                           title: Text(task.title),
                           subtitle: Text(
                               '${task.goalTitle ?? 'Goal'}\n${task.completedAt == null ? '' : DateFormat('MMM d, yyyy · h:mm a').format(task.completedAt!)}')));

@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,8 @@ import '../widgets/quest_month_grid.dart';
 import 'tasks/quest_progress_screen.dart';
 
 class QuestCalendarScreen extends StatefulWidget {
-  const QuestCalendarScreen({super.key});
+  final bool active;
+  const QuestCalendarScreen({super.key, this.active = true});
   @override
   State<QuestCalendarScreen> createState() => _QuestCalendarScreenState();
 }
@@ -41,8 +43,14 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
   }
 
   @override
+  void didUpdateWidget(covariant QuestCalendarScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active) _load();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _load();
+    if (state == AppLifecycleState.resumed && widget.active) _load();
   }
 
   Future<void> _load({bool more = false}) async {
@@ -160,7 +168,7 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             onPressed: _month.year <= 1900 && _month.month == 1
                 ? null
                 : () => _move(-1),
-            icon: const Icon(Icons.chevron_left)),
+            icon: const PixelIcon(Icons.chevron_left)),
         Expanded(
             child: Text(DateFormat.yMMMM().format(_month),
                 textAlign: TextAlign.center,
@@ -170,7 +178,7 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             onPressed: _month.year >= 2100 && _month.month == 12
                 ? null
                 : () => _move(1),
-            icon: const Icon(Icons.chevron_right))
+            icon: const PixelIcon(Icons.chevron_right))
       ]),
       Center(
           child: TextButton(
@@ -266,7 +274,8 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
                   children: [
                     Expanded(
                         child: ListView(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.fromLTRB(16, 16, 16,
+                                16 + MediaQuery.paddingOf(context).bottom),
                             children: [
                           _filters(),
                           if (_loading) const LinearProgressIndicator(),
@@ -277,12 +286,14 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
                         ])),
                     Expanded(
                         child: ListView(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.fromLTRB(16, 16, 16,
+                                16 + MediaQuery.paddingOf(context).bottom),
                             children: [_agenda()])),
                   ]);
             }
             return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: EdgeInsets.fromLTRB(
+                    16, 0, 16, 24 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   _filters(),
                   if (_loading) const LinearProgressIndicator(),

@@ -113,7 +113,7 @@ void main() {
                   child: RepaintBoundary(key: key, child: child!)),
               home: const DashboardScreen())));
       await drain();
-      for (final page in ['quests', 'timer', 'create', 'stats', 'menu']) {
+      for (final page in ['timer', 'stats', 'home', 'calendar', 'menu']) {
         final box = tester.getSize(find.byKey(ValueKey('nav-$page')));
         expect(box.width, greaterThanOrEqualTo(48));
         expect(box.height, greaterThanOrEqualTo(48));
@@ -137,7 +137,7 @@ void main() {
       final start = find.descendant(
           of: find.byType(PriorityQuestCard),
           matching: find.text('Start linked timer'));
-      await tester.ensureVisible(start);
+      await tester.scrollUntilVisible(start, 180, scrollable: scroll);
       await tester.pumpAndSettle();
       await tester.tap(start);
       await drain();
@@ -161,6 +161,13 @@ void main() {
       await drain();
       expect(dash.priority, isNull);
       expect(timer.session?.isActive, isNot(true));
+      await tester.tap(find.byKey(const ValueKey('nav-calendar')));
+      await drain();
+      expect(find.text('QUEST CALENDAR'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await drain();
+      expect(
+          find.byKey(const ValueKey('home-create-shortcut')), findsOneWidget);
       final task =
           await tester.runAsync(() async => (await db.getTasks()).single);
       NotificationService().questTap.value = {

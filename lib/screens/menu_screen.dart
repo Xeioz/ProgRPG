@@ -1,3 +1,5 @@
+import '../widgets/pixel/pixel_icon.dart';
+import '../widgets/pixel/rpg_frame.dart';
 import 'weekly_progress_screen.dart';
 import 'quest_calendar_screen.dart';
 import 'package:flutter/material.dart';
@@ -209,11 +211,21 @@ class _MenuScreenState extends State<MenuScreen> {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
+            if (label == 'AVATAR REWARDS')
+              const RpgIcon('rewards', size: 24)
+            else
+              PixelIcon(switch (label) {
+                'WEEKLY PROGRESS' => Icons.bar_chart_rounded,
+                'QUEST CALENDAR' => Icons.calendar_month,
+                'EDIT NAME' => Icons.edit_outlined,
+                _ => Icons.history
+              }),
+            const SizedBox(width: 12),
             Expanded(
                 child: Text(label,
                     style: PixelFonts.label(size: 14, color: color))),
             const SizedBox(width: 12),
-            Icon(Icons.chevron_right, color: color, size: 20),
+            PixelIcon(Icons.chevron_right, color: color, size: 20),
           ],
         ),
       ),

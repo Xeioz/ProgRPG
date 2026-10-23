@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 
 class ProgressBarCard extends StatelessWidget {
@@ -109,7 +110,7 @@ class ProgressBarCard extends StatelessWidget {
                   if (targetDate != null)
                     Row(
                       children: [
-                        const Icon(Icons.flag_outlined,
+                        const PixelIcon(Icons.flag_outlined,
                             size: 14, color: Color(0xFF94A3B8)),
                         const SizedBox(width: 4),
                         Text(

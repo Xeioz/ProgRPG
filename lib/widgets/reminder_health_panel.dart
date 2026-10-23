@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -106,7 +107,7 @@ class _ReminderHealthPanelState extends State<ReminderHealthPanel>
         Text(_health['Phone notifications'] ?? 'Checking notification status…'),
         TextButton.icon(
             onPressed: () => setState(() => _expanded = !_expanded),
-            icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+            icon: PixelIcon(_expanded ? Icons.expand_less : Icons.expand_more),
             label: Text(_expanded
                 ? 'Hide reminder settings'
                 : 'Settings and notification tests')),

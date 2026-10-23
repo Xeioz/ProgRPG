@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_border.dart';
+import 'sprite_atlas.dart';
 export 'rpg_border.dart';
+export 'sprite_atlas.dart' show PixelSprites;
 
 /// Resolution-independent stepped frames: artwork stays crisp at every density.
 class RpgFrame extends StatelessWidget {
@@ -83,7 +85,11 @@ class RpgIcon extends StatelessWidget {
       child: SizedBox(
           width: size,
           height: size,
-          child: CustomPaint(painter: _Sprite(kind, color))));
+          child: PixelSprites.bounds.containsKey(PixelSprites.resolve(kind))
+              ? SpriteArt(kind,
+                  tint: color,
+                  fallback: CustomPaint(painter: _Sprite(kind, color)))
+              : CustomPaint(painter: _Sprite(kind, color))));
 }
 
 class _Sprite extends CustomPainter {

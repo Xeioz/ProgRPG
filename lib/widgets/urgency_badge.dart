@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 
@@ -56,7 +57,7 @@ class UrgencyBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: textColor),
+          PixelIcon(icon, size: 12, color: textColor),
           const SizedBox(width: 4),
           Text(
             label,

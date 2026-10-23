@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -59,7 +60,7 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                 TaskFormScreen(initialType: _type)));
                     if (mounted) provider.fetchTasks();
                   },
-                  icon: const Icon(Icons.add),
+                  icon: const PixelIcon(Icons.add),
                   label: const Text('Create a quest'))),
           if (provider.errorMessage != null)
             Padding(
@@ -92,7 +93,8 @@ class _QuestBoardScreenState extends State<QuestBoardScreen> {
                                         : task.status == TaskStatus.completed
                                             ? 'Completed'
                                             : 'Pending'),
-                                    trailing: const Icon(Icons.edit_outlined,
+                                    trailing: const PixelIcon(
+                                        Icons.edit_outlined,
                                         color: PixelColors.gold),
                                     onTap: () async {
                                       await Navigator.push(

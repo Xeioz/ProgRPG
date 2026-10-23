@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -103,7 +104,7 @@ class _ReminderInboxScreenState extends State<ReminderInboxScreen> {
                             style: PixelFonts.body(size: 16)),
                       ..._notices.map((n) => Card(
                             child: ListTile(
-                              leading: Icon(
+                              leading: PixelIcon(
                                   n['read_at'] == null
                                       ? Icons.notifications_active
                                       : Icons.notifications_none,

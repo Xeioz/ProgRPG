@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/task.dart';
@@ -100,7 +101,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                 : 'Complete ${t.title}',
         onPressed: widget.busy ? null : widget.onToggle,
         icon: t.hasProgressTracking
-            ? Icon(t.isTimerDriven ? Icons.timer_outlined : Icons.add,
+            ? PixelIcon(t.isTimerDriven ? Icons.timer_outlined : Icons.add,
                 color: PixelColors.gold, size: 28)
             : AnimatedSwitcher(
                 duration: Duration(milliseconds: reduce ? 0 : 300),
@@ -121,7 +122,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                             width: 2),
                         borderRadius: BorderRadius.circular(2)),
                     child: done
-                        ? const Icon(Icons.check,
+                        ? const PixelIcon(Icons.check,
                             color: PixelColors.bgCanvas, size: 23)
                         : null)));
     return RpgFrame(
@@ -140,11 +141,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                   padding: const EdgeInsets.all(14),
                   child: !widget.compact
                       ? Row(children: [
-                          RpgIcon(
-                              t.questType == QuestType.daily
-                                  ? 'book'
-                                  : 'crystal',
-                              size: 32),
+                          RpgIcon(t.questType.name, size: 32),
                           const SizedBox(width: 10),
                           Expanded(
                               child: Column(
@@ -171,11 +168,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                               Row(children: [
-                                RpgIcon(
-                                    t.questType == QuestType.main
-                                        ? 'folder'
-                                        : 'crystal',
-                                    size: 32),
+                                RpgIcon(t.questType.name, size: 32),
                                 const SizedBox(width: 8),
                                 Expanded(child: title),
                                 check
@@ -198,7 +191,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                     child: Text('+${questXp(t)} XP',
                                         style: PixelFonts.body(
                                             size: 16, color: accent))),
-                                Icon(
+                                PixelIcon(
                                     widget.expanded
                                         ? Icons.expand_less
                                         : Icons.expand_more,

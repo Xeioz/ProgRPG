@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -183,12 +184,13 @@ class _TimerScreenState extends State<TimerScreen> {
                 child: SingleChildScrollView(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
               for (final item in [
-                (0, 'Quests'),
-                (2, 'Create quest'),
-                (3, 'Stats'),
-                (4, 'Menu')
+                (0, 'Home', Icons.home),
+                (2, 'Calendar', Icons.calendar_month),
+                (3, 'Stats', Icons.bar_chart_rounded),
+                (4, 'Menu', Icons.settings_outlined)
               ])
                 ListTile(
+                    leading: PixelIcon(item.$3),
                     title: Text(item.$2),
                     onTap: () => Navigator.pop(context, item.$1)),
             ]))));
@@ -419,7 +421,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 onChanged: (v) => setState(() => _sound = v)),
             TextButton.icon(
                 onPressed: _working ? null : _enableAlarms,
-                icon: const Icon(Icons.notifications_active_outlined),
+                icon: const PixelIcon(Icons.notifications_active_outlined),
                 label: const Text('Enable precise alarms')),
             const SizedBox(height: 12),
             Text(
@@ -430,6 +432,7 @@ class _TimerScreenState extends State<TimerScreen> {
             const SizedBox(height: 20),
             PixelButton(
                 label: 'START ${_mode.name.toUpperCase()}',
+                icon: const PixelIcon(Icons.play_arrow),
                 isLoading: _working,
                 onPressed: _working ? null : () => _start(timer)),
           ]);
@@ -529,12 +532,13 @@ class _TimerScreenState extends State<TimerScreen> {
               if (landscape && !running && widget.onNavigate != null) ...[
                 TextButton.icon(
                     onPressed: _working ? null : _pages,
-                    icon: const Icon(Icons.apps),
+                    icon: const PixelIcon(Icons.apps),
                     label: const Text('Pages')),
                 const SizedBox(height: 12),
               ],
               PixelButton(
                   label: running ? 'PAUSE' : 'RESUME',
+                  icon: PixelIcon(running ? Icons.pause : Icons.play_arrow),
                   isLoading: _working,
                   onPressed: _working
                       ? null
@@ -549,6 +553,7 @@ class _TimerScreenState extends State<TimerScreen> {
               const SizedBox(height: 10),
               PixelButton(
                   label: 'END SESSION',
+                  icon: const PixelIcon(Icons.stop),
                   color: PixelColors.crimsonBright,
                   onPressed: _working ? null : () => _end(timer)),
               if (!running && _alertsDisabled) ...[

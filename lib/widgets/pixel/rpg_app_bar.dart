@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
+import 'pixel_icon.dart';
 
 /// Status-bar safe, inset feature header matching the dashboard navigation frame.
 class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -41,7 +42,10 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final back = leading ??
         (automaticallyImplyLeading && Navigator.canPop(context)
-            ? const BackButton()
+            ? IconButton(
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onPressed: () => Navigator.maybePop(context),
+                icon: const PixelIcon(Icons.arrow_back))
             : null);
     final items = actions ?? const <Widget>[];
     return ColoredBox(

@@ -1,3 +1,4 @@
+import '../../widgets/pixel/pixel_icon.dart';
 import '../../theme/pixel_theme.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
@@ -85,7 +86,7 @@ class _GoalsScreenState extends State<GoalsScreen>
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.calendar_today_outlined),
+                    icon: const PixelIcon(Icons.calendar_today_outlined),
                     label: Text(
                       selectedDate == null
                           ? 'Select Target Date'
@@ -171,7 +172,7 @@ class _GoalsScreenState extends State<GoalsScreen>
         foregroundColor: Colors.white,
         tooltip: 'New Goal',
         onPressed: _showAddGoalDialog,
-        child: const Icon(Icons.add),
+        child: const PixelIcon(Icons.add),
       ),
       body: goalProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -201,7 +202,7 @@ class _GoalsScreenState extends State<GoalsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.flag_outlined,
+              const PixelIcon(Icons.flag_outlined,
                   size: 54, color: Color(0xFFCBD5E1)),
               const SizedBox(height: 12),
               const Text(

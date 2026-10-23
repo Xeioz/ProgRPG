@@ -1,7 +1,7 @@
 name: progress_tracker
 description: "Pixel RPG Habit Tracker — Personal Goal and Task Management System"
 publish_to: 'none'
-version: 1.9.1+20
+version: 1.10.0+21
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -43,6 +43,8 @@ flutter:
         - asset: assets/fonts/VT323-Regular.ttf
   assets:
     - assets/branding/progrpg-icon.png
+    - assets/branding/pixel-icons-atlas.png
+    - assets/branding/progrpg-launcher-foreground.png
     - assets/fonts/Monocraft-OFL.txt
     - assets/fonts/Roboto-OFL.txt
     - assets/avatars/

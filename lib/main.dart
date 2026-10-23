@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'widgets/pixel/realm_intro.dart';
+import 'widgets/pixel/sprite_atlas.dart';
 import 'dart:io';
 import 'services/app_sounds.dart';
 import 'services/app_session.dart';
@@ -42,6 +43,9 @@ void main() async {
   }
 
   await AppSounds.initialize();
+  try {
+    await PixelSprites.preload();
+  } catch (_) {/* Artwork must not block local progress. */}
   runApp(const PixelRPGApp());
 }
 

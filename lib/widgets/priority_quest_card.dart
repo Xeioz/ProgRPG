@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/task.dart';
@@ -85,7 +86,7 @@ class _PinPriorityButtonState extends State<PinPriorityButton> {
                   milestoneTitle: widget.milestoneTitle);
               if (mounted) setState(() => _busy = false);
             },
-      icon: const Icon(Icons.push_pin_outlined),
+      icon: const PixelIcon(Icons.push_pin_outlined),
       label: const Text('Pin as priority'));
 }
 
@@ -132,7 +133,7 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
             const SizedBox(height: 12),
             PixelButton(
                 label: 'Choose priority quest',
-                icon: const Icon(Icons.push_pin_outlined),
+                icon: const PixelIcon(Icons.push_pin_outlined),
                 onPressed:
                     _busy ? null : () => _run(() => choosePriority(context))),
           ] else ...[
@@ -169,7 +170,7 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
             const SizedBox(height: 12),
             PixelButton(
                 label: active ? 'View active timer' : 'Start linked timer',
-                icon: const Icon(Icons.timer_outlined),
+                icon: const PixelIcon(Icons.timer_outlined),
                 onPressed: _busy
                     ? null
                     : () => _run(() async {

@@ -110,6 +110,15 @@ void main() {
       }
 
       Future<void> navigate(String page) async {
+        if (page == 'create') {
+          await navigate('home');
+          final create = find.byKey(const ValueKey('home-create-shortcut'));
+          await tester.ensureVisible(create);
+          await tester.pumpAndSettle();
+          await tester.tap(create);
+          await drain();
+          return;
+        }
         final button = find.byKey(ValueKey('nav-$page'));
         if (button.evaluate().isNotEmpty) {
           await tester.tap(button);
@@ -168,7 +177,7 @@ void main() {
       expect(tester.getCenter(brand).dy, closeTo(brandY, 1));
       expect(tester.getCenter(find.text('DAILY QUESTS')).dx,
           closeTo(width / 2, 1));
-      expect(tester.getCenter(find.byKey(const ValueKey('nav-create'))).dx,
+      expect(tester.getCenter(find.byKey(const ValueKey('nav-home'))).dx,
           closeTo(width / 2, 1));
 
       await tester.ensureVisible(find.byTooltip('Edit daily quests in Board'));
@@ -225,9 +234,8 @@ void main() {
       expect(find.text('Completion history'), findsOneWidget);
       await tester.pageBack();
       await drain();
-      await tester.tap(find.byKey(const ValueKey('nav-create')));
-      await drain();
-      // Progress changes while Stats is covered by another route.
+      await navigate('create');
+      // Stats must refresh after progress changes on another destination.
       await tester.runAsync(() async {
         final mainQuest = (await db.getTasks())
             .firstWhere((task) => task.questType == QuestType.main);
@@ -236,6 +244,7 @@ void main() {
       });
       await tester.pageBack();
       await drain();
+      await navigate('stats');
       await tester.scrollUntilVisible(find.text('4575 TOTAL XP'), -250,
           scrollable: scrollIn(StatsScreen));
       await tester.pumpAndSettle();
@@ -294,10 +303,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<PlayerAvatar>(find.byType(PlayerAvatar).first).id,
           avatarRewards.first.id);
-      await tester.tap(find.byKey(const ValueKey('nav-quests')));
+      await tester.tap(find.byKey(const ValueKey('nav-home')));
       await drain();
-      expect(find.byKey(const ValueKey('nav-create')).hitTestable(),
-          findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('nav-home')).hitTestable(), findsOneWidget);
       expect(tester.getRect(find.byType(PixelNavBar)).bottom,
           lessThanOrEqualTo(config.height - 24));
       await tester.scrollUntilVisible(

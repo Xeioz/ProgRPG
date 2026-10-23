@@ -14,9 +14,11 @@ import 'package:progress_tracker/services/database_service.dart';
 import 'package:progress_tracker/screens/timer_screen.dart';
 import 'package:progress_tracker/screens/timer_stats_view.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
+import 'package:progress_tracker/widgets/pixel/sprite_atlas.dart';
 
 Future<void> fonts(WidgetTester tester) async {
   await tester.runAsync(() async {
+    await PixelSprites.preload();
     for (final font in ['PressStart2P', 'VT323', 'AppSans', 'Monocraft']) {
       await (FontLoader(font)
             ..addFont(rootBundle.load('assets/fonts/$font-Regular.ttf')))

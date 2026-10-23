@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/compass_chart.dart';
 import 'weekly_progress_screen.dart';
 import 'dart:async';
@@ -127,12 +128,12 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 tooltip: 'Completion history',
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const HistoryScreen())),
-                icon: const Icon(Icons.history)),
+                icon: const PixelIcon(Icons.history)),
             if (!_timeView)
               IconButton(
                   tooltip: 'Refresh stats',
                   onPressed: _load,
-                  icon: const Icon(Icons.refresh)),
+                  icon: const PixelIcon(Icons.refresh)),
           ]),
       body: SafeArea(
           top: false,
@@ -196,7 +197,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     context,
                     MaterialPageRoute(
                         builder: (_) => const WeeklyProgressScreen())),
-                icon: const Icon(Icons.calendar_view_week),
+                icon: const PixelIcon(Icons.calendar_view_week),
                 label: const Text('Weekly targets & review')),
             if (_error != null)
               Text(_error!,
@@ -233,7 +234,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               IconButton(
                   tooltip: 'Previous period',
                   onPressed: () => _move(range, -1),
-                  icon: const Icon(Icons.chevron_left)),
+                  icon: const PixelIcon(Icons.chevron_left)),
               Expanded(
                   child: Text(title,
                       textAlign: TextAlign.center,
@@ -243,7 +244,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                   tooltip: 'Next period',
                   onPressed:
                       range.end.isAfter(today) ? null : () => _move(range, 1),
-                  icon: const Icon(Icons.chevron_right)),
+                  icon: const PixelIcon(Icons.chevron_right)),
             ]),
             if (_anchor != null)
               Align(
@@ -380,7 +381,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             TextButton.icon(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const DailyRecordScreen())),
-                icon: const Icon(Icons.history),
+                icon: const PixelIcon(Icons.history),
                 label: const Text('View daily records')),
           ],
         ));
@@ -416,7 +417,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           child: PixelCard(
               padding: const EdgeInsets.all(12),
               child: Column(children: [
-                Icon(icon, size: 23, color: color),
+                PixelIcon(icon, size: 23, color: color),
                 const SizedBox(height: 10),
                 Text(value, style: PixelFonts.stat(size: 18, color: color)),
                 const SizedBox(height: 10),

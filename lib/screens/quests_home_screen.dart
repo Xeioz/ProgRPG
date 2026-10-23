@@ -1,8 +1,8 @@
+import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/priority_quest_card.dart';
 import '../services/notification_service.dart';
 import '../widgets/level_celebration.dart';
 import '../widgets/quest_details_panel.dart';
-import 'quest_calendar_screen.dart';
 import 'tasks/quest_progress_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -38,6 +38,7 @@ class QuestsHomeScreen extends StatefulWidget {
 class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   int? _expandedMain, _expandedDaily;
   bool _playerExpanded = false;
+  bool _creating = false;
   final Set<int> _saving = {};
   @override
   void initState() {
@@ -97,6 +98,20 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     if (mounted) _syncGamification();
   }
 
+  Future<void> _createQuest() async {
+    if (_creating) return;
+    setState(() => _creating = true);
+    try {
+      await Navigator.push(
+          context, MaterialPageRoute(builder: (_) => const QuestBoardScreen()));
+      if (!mounted) return;
+      await context.read<DashboardProvider>().fetchDashboard(quietly: true);
+      if (mounted) _syncGamification();
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dashboard = context.watch<DashboardProvider>();
@@ -135,6 +150,16 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
 
                     // ── Player Header Card ─────────────────────────────────
                     SliverToBoxAdapter(
+                        child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                    key: const ValueKey('home-create-quest'),
+                                    onPressed: _creating ? null : _createQuest,
+                                    icon: const RpgIcon('plus', size: 24),
+                                    label: const Text('Create quest'))))),
+                    SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                         child: _buildPlayerCard(auth, gam, dashboard),
@@ -157,7 +182,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                                     MaterialPageRoute(
                                                         builder: (_) =>
                                                             const ReminderInboxScreen())),
-                                                icon: const Icon(Icons
+                                                icon: const PixelIcon(Icons
                                                     .notifications_off_outlined),
                                                 label: const Text(
                                                     'Phone reminders need attention')),
@@ -233,31 +258,26 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   context.watch<DashboardProvider>().unreadReminders > 0,
               label:
                   Text('${context.watch<DashboardProvider>().unreadReminders}'),
-              child: const Icon(Icons.notifications_outlined,
+              child: const PixelIcon(Icons.notifications_outlined,
                   color: PixelColors.gold))),
       IconButton(
-          tooltip: 'Quest calendar',
-          icon: const Icon(Icons.calendar_month, color: PixelColors.gold),
-          onPressed: () async {
-            await Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const QuestCalendarScreen()));
-            if (context.mounted) {
-              context.read<DashboardProvider>().fetchDashboard(quietly: true);
-            }
-          }),
+          key: const ValueKey('home-create-shortcut'),
+          tooltip: 'Create quest',
+          onPressed: _creating ? null : _createQuest,
+          icon: const RpgIcon('plus', size: 24)),
       IconButton(
           tooltip: 'Avatar rewards',
           onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const RewardsScreen())),
-          icon: const RpgIcon('crystal', size: 26)),
+          icon: const RpgIcon('rewards', size: 26)),
       IconButton(
           tooltip: 'Edit profile',
           onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
                   builder: (_) => const ProfileSetupScreen(editing: true))),
-          icon:
-              const Icon(Icons.person_outline, color: PixelColors.textBright)),
+          icon: const PixelIcon(Icons.person_outline,
+              color: PixelColors.textBright)),
     ];
     final brand = Text('ProgRPG',
         key: const ValueKey('app-brand'),
@@ -280,7 +300,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   actions[1],
                   const Spacer(),
                   actions[2],
-                  actions[3]
+                  actions[3],
                 ]),
                 IgnorePointer(child: brand),
               ]));
@@ -320,7 +340,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                 tooltip: 'Avatar rewards',
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const RewardsScreen())),
-                icon: const RpgIcon('crystal', size: 28)),
+                icon: const RpgIcon('rewards', size: 28)),
           ]),
           const SizedBox(height: 14),
           _statusBar('TODAY', total == 0 ? 0 : done / total, '$done/$total',
@@ -332,8 +352,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           TextButton.icon(
               onPressed: () =>
                   setState(() => _playerExpanded = !_playerExpanded),
-              icon:
-                  Icon(_playerExpanded ? Icons.expand_less : Icons.expand_more),
+              icon: PixelIcon(
+                  _playerExpanded ? Icons.expand_less : Icons.expand_more),
               label:
                   Text(_playerExpanded ? 'Hide player stats' : 'Player stats')),
           if (_playerExpanded)
@@ -343,7 +363,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   ? 2
                   : 4;
               final stats = [
-                ('STREAK', '${gam.streak}', 'sword'),
+                ('STREAK', '${gam.streak}', 'streak'),
                 ('DAILY DONE', '$done/$total', 'book'),
                 ('TOTAL XP', '${gam.xp}', 'crystal'),
                 ('AVATARS', '${gam.unlockedAvatars.length}/5', 'stats'),
@@ -443,7 +463,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           IconButton(
             tooltip: 'Edit ${type.name} quests in Board',
             onPressed: () => _openBoard(type),
-            icon: const Icon(
+            icon: const PixelIcon(
               Icons.edit_outlined,
               color: PixelColors.gold,
               size: 22,
@@ -631,7 +651,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           const SizedBox(height: 16),
           PixelButton(
               label: 'Create quest',
-              icon: const Icon(Icons.add),
+              icon: const PixelIcon(Icons.add),
               onPressed: () async {
                 await Navigator.push(
                     context,

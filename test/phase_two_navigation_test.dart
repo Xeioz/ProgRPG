@@ -6,7 +6,7 @@ import 'timer_layout_test.dart' show fonts;
 
 void main() {
   testWidgets(
-      'large text reflows navigation with Create centered and all targets usable',
+      'large text reflows navigation with Home centered and all targets usable',
       (tester) async {
     tester.view.physicalSize = const Size(320, 844);
     tester.view.devicePixelRatio = 1;
@@ -26,14 +26,14 @@ void main() {
                 child: PixelNavBar(
                     currentIndex: 0, onTap: (i) => selected = i)))));
     await tester.pumpAndSettle();
-    for (final label in ['quests', 'timer', 'create', 'stats', 'menu']) {
+    for (final label in ['timer', 'stats', 'home', 'calendar', 'menu']) {
       final target = find.byKey(ValueKey('nav-$label'));
       expect(tester.getSize(target).width, greaterThanOrEqualTo(48));
       expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
       await tester.tap(target);
     }
     expect(selected, 4);
-    expect(tester.getCenter(find.byKey(const ValueKey('nav-create'))).dx,
+    expect(tester.getCenter(find.byKey(const ValueKey('nav-home'))).dx,
         closeTo(160, 1));
     expect(tester.takeException(), isNull);
   });

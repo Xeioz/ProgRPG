@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/compass_chart.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -178,7 +179,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                               range.start.month, range.start.day - 1);
                           _selected = null;
                         }),
-                    icon: const Icon(Icons.chevron_left)),
+                    icon: const PixelIcon(Icons.chevron_left)),
                 Expanded(
                     child: Text(
                         _period == StatsPeriod.month
@@ -197,7 +198,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
                               _anchor = range.end;
                               _selected = null;
                             }),
-                    icon: const Icon(Icons.chevron_right))
+                    icon: const PixelIcon(Icons.chevron_right))
               ]),
               if (_anchor != null)
                 TextButton(

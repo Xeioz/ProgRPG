@@ -1,3 +1,4 @@
+import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -174,7 +175,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                         onPressed: _loading || _week.year <= 1900
                             ? null
                             : () => _move(-1),
-                        icon: const Icon(Icons.chevron_left)),
+                        icon: const PixelIcon(Icons.chevron_left)),
                     Expanded(
                         child: Text(
                             '${DateFormat('MMM d').format(_week)} – ${DateFormat('MMM d, yyyy').format(end)}',
@@ -185,7 +186,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                         onPressed: _loading || _week.year >= 2100
                             ? null
                             : () => _move(1),
-                        icon: const Icon(Icons.chevron_right))
+                        icon: const PixelIcon(Icons.chevron_right))
                   ]),
                   Center(
                       child: TextButton(

@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../theme/pixel_theme.dart';
@@ -52,12 +53,12 @@ class QuestDetailsPanel extends StatelessWidget {
             if (onOpen != null)
               TextButton.icon(
                   onPressed: onOpen,
-                  icon: const Icon(Icons.menu_book),
+                  icon: const PixelIcon(Icons.menu_book),
                   label: const Text('View quest')),
             if (onEdit != null)
               TextButton.icon(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: const PixelIcon(Icons.edit_outlined),
                   label: const Text('Edit quest')),
           ]),
         ],

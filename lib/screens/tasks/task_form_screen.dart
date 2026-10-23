@@ -1,3 +1,4 @@
+import '../../widgets/pixel/pixel_icon.dart';
 import '../../models/daily_quest_template.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
@@ -307,7 +308,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 widget.onManage!();
                               }
                             },
-                      icon: const Icon(Icons.list_alt))
+                      icon: const PixelIcon(Icons.list_alt))
               ]),
           body: AbsorbPointer(
               absorbing: _busy,
@@ -577,7 +578,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                 children: [
                                   TextButton.icon(
                                       onPressed: _date,
-                                      icon: const Icon(Icons.calendar_today),
+                                      icon:
+                                          const PixelIcon(Icons.calendar_today),
                                       label: const Text('Set deadline')),
                                   if (_due != null)
                                     TextButton(
@@ -612,7 +614,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     ? 'Deleting quest…'
                                     : 'Delete quest',
                                 color: PixelColors.fire,
-                                icon: const Icon(Icons.delete_outline),
+                                icon: const PixelIcon(Icons.delete_outline),
                                 onPressed: _busy ? null : _deleteQuest),
                             const SizedBox(height: 12),
                             const Text(

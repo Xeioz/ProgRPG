@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/app_sounds.dart';
@@ -94,7 +95,7 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                 onPressed: _busy
                     ? null
                     : () => _preview(() => AppSounds.previewFeedback(cue)),
-                icon: const Icon(Icons.volume_up_outlined),
+                icon: const PixelIcon(Icons.volume_up_outlined),
                 label: Text('Preview ${switch (cue) {
                   FeedbackCue.quest => 'quest',
                   FeedbackCue.focus => 'Focus',
@@ -130,7 +131,7 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
           OutlinedButton.icon(
               onPressed:
                   _busy ? null : () => _preview(AppSounds.previewReminder),
-              icon: const Icon(Icons.music_note),
+              icon: const PixelIcon(Icons.music_note),
               label: const Text('Preview reminder chime')),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -143,7 +144,7 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                               'Test notification sent. Check its sound and channel settings.');
                         }
                       }),
-              icon: const Icon(Icons.notifications_active_outlined),
+              icon: const PixelIcon(Icons.notifications_active_outlined),
               label: const Text('Test notification sound')),
           const SizedBox(height: 12),
           TextButton(

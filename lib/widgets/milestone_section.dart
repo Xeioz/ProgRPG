@@ -1,3 +1,4 @@
+import 'pixel/pixel_icon.dart';
 import 'pixel/rpg_frame.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -141,7 +142,7 @@ class _MilestoneSectionState extends State<MilestoneSection> {
                               : () => _command('move',
                                   milestone: widget.milestones[index],
                                   direction: -1),
-                          icon: const Icon(Icons.arrow_upward)),
+                          icon: const PixelIcon(Icons.arrow_upward)),
                       IconButton(
                           tooltip: 'Move milestone down',
                           onPressed: _working ||
@@ -151,7 +152,7 @@ class _MilestoneSectionState extends State<MilestoneSection> {
                               : () => _command('move',
                                   milestone: widget.milestones[index],
                                   direction: 1),
-                          icon: const Icon(Icons.arrow_downward)),
+                          icon: const PixelIcon(Icons.arrow_downward)),
                       IconButton(
                           tooltip: 'Delete milestone',
                           onPressed: _working || widget.disabled
@@ -181,7 +182,7 @@ class _MilestoneSectionState extends State<MilestoneSection> {
                                         milestone: widget.milestones[index]);
                                   }
                                 },
-                          icon: const Icon(Icons.delete_outline)),
+                          icon: const PixelIcon(Icons.delete_outline)),
                     ])
                   ]))),
         if (_error != null)

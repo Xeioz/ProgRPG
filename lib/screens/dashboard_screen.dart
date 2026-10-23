@@ -15,14 +15,14 @@ import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
-import 'quest_board_screen.dart';
+import 'quest_calendar_screen.dart';
 import 'timer_screen.dart';
 import 'stats_screen.dart';
 import 'menu_screen.dart';
 import 'tasks/quest_progress_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// ROOT SHELL — four destinations and a central Create action
+// ROOT SHELL — five destinations; Home is the central navigation item.
 // ──────────────────────────────────────────────────────────────────────────────
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -194,27 +194,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         return;
       }
       if (!mounted) return;
-      if (index == 2) {
-        await Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const QuestBoardScreen()));
-        if (!mounted) return;
-        await timer.setFocusPageVisible(_currentIndex == 1);
-        if (!mounted) return;
-        await context.read<DashboardProvider>().fetchDashboard(quietly: true);
-      } else {
-        setState(() {
-          _currentIndex = index;
-          _visited.add(index);
-        });
-        if (index == 0) {
-          context.read<DashboardProvider>().fetchDashboard(quietly: true);
-        }
+      setState(() {
+        _currentIndex = index;
+        _visited.add(index);
+        if (index == 3) _statsRevision++;
+      });
+      if (index == 0) {
+        context.read<DashboardProvider>().fetchDashboard(quietly: true);
       }
     } finally {
       if (mounted) {
         setState(() {
           _navigating = false;
-          if (index == 2) _statsRevision++;
         });
       }
     }
@@ -255,7 +246,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                   onNavigate: _navigate)
             else
               const SizedBox.shrink(),
-            const SizedBox.shrink(),
+            if (_visited.contains(2))
+              QuestCalendarScreen(active: _currentIndex == 2 && !_navigating)
+            else
+              const SizedBox.shrink(),
             if (_visited.contains(3))
               StatsScreen(
                   active: _currentIndex == 3 && !_navigating,
@@ -298,11 +292,11 @@ class PixelNavBar extends StatelessWidget {
   });
 
   static const _items = [
-    _NavItem(icon: Icons.auto_awesome, label: 'QUESTS'),
-    _NavItem(icon: Icons.timer_outlined, label: 'TIMER'),
-    _NavItem(icon: Icons.add, label: 'CREATE'),
-    _NavItem(icon: Icons.bar_chart_rounded, label: 'STATS'),
-    _NavItem(icon: Icons.settings_outlined, label: 'MENU'),
+    _NavItem(index: 1, icon: 'timer', label: 'TIMER'),
+    _NavItem(index: 3, icon: 'stats', label: 'STATS'),
+    _NavItem(index: 0, icon: 'home', label: 'HOME'),
+    _NavItem(index: 2, icon: 'calendar', label: 'CALENDAR'),
+    _NavItem(index: 4, icon: 'gear', label: 'MENU'),
   ];
 
   @override
@@ -318,21 +312,24 @@ class PixelNavBar extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (large) ...[
-                    Text(_items[currentIndex].label,
-                        style: PixelFonts.label(), textAlign: TextAlign.center),
+                    Text(
+                        _items
+                            .firstWhere((item) => item.index == currentIndex)
+                            .label,
+                        style: PixelFonts.label(),
+                        textAlign: TextAlign.center),
                     const SizedBox(height: 8)
                   ],
                   Row(
                       children: List.generate(_items.length, (i) {
-                    final active = i == currentIndex;
+                    final active = _items[i].index == currentIndex;
                     return Expanded(
                         child: Semantics(
                             button: true,
                             selected: active,
-                            label: i == 2 ? 'Create quest' : _items[i].label,
+                            label: _items[i].label,
                             child: Tooltip(
-                                message:
-                                    i == 2 ? 'Create quest' : _items[i].label,
+                                message: _items[i].label,
                                 child: Material(
                                     color: active
                                         ? PixelColors.gold
@@ -345,7 +342,7 @@ class PixelNavBar extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(10),
                                         onTap: () {
                                           AppSounds.click();
-                                          onTap(i);
+                                          onTap(_items[i].index);
                                         },
                                         child: ConstrainedBox(
                                             constraints: const BoxConstraints(
@@ -363,18 +360,11 @@ class PixelNavBar extends StatelessWidget {
                                                     children: [
                                                       ExcludeSemantics(
                                                           child: RpgIcon(
-                                                              const [
-                                                                'sword',
-                                                                'timer',
-                                                                'plus',
-                                                                'stats',
-                                                                'gear'
-                                                              ][i],
+                                                              _items[i].icon,
                                                               size: i == 2
                                                                   ? 28
                                                                   : 22,
-                                                              color: active ||
-                                                                      i == 2
+                                                              color: active
                                                                   ? null
                                                                   : PixelColors
                                                                       .navInactive)),
@@ -382,28 +372,30 @@ class PixelNavBar extends StatelessWidget {
                                                         const SizedBox(
                                                             height: 4),
                                                         ExcludeSemantics(
-                                                            child: Text(
-                                                                _items[i].label[
-                                                                        0] +
-                                                                    _items[i]
-                                                                        .label
-                                                                        .substring(
-                                                                            1)
-                                                                        .toLowerCase(),
-                                                                textAlign:
-                                                                    TextAlign
-                                                                        .center,
-                                                                style: TextStyle(
-                                                                    fontFamily:
-                                                                        'Monocraft',
-                                                                    fontSize:
-                                                                        12,
-                                                                    height: 1.2,
-                                                                    color: active
-                                                                        ? PixelColors
-                                                                            .gold
-                                                                        : PixelColors
-                                                                            .navInactive)))
+                                                            child: FittedBox(
+                                                                fit: BoxFit
+                                                                    .scaleDown,
+                                                                child: Text(
+                                                                    _items[i].label[
+                                                                            0] +
+                                                                        _items[i]
+                                                                            .label
+                                                                            .substring(
+                                                                                1)
+                                                                            .toLowerCase(),
+                                                                    textAlign:
+                                                                        TextAlign
+                                                                            .center,
+                                                                    style: TextStyle(
+                                                                        fontFamily:
+                                                                            'Monocraft',
+                                                                        fontSize:
+                                                                            12,
+                                                                        height:
+                                                                            1.2,
+                                                                        color: active
+                                                                            ? PixelColors.gold
+                                                                            : PixelColors.navInactive))))
                                                       ],
                                                     ]))))))));
                   })),
@@ -412,7 +404,9 @@ class PixelNavBar extends StatelessWidget {
 }
 
 class _NavItem {
-  final IconData icon;
+  final String icon;
   final String label;
-  const _NavItem({required this.icon, required this.label});
+  final int index;
+  const _NavItem(
+      {required this.index, required this.icon, required this.label});
 }

@@ -1,3 +1,4 @@
+import '../../widgets/pixel/pixel_icon.dart';
 import '../../theme/pixel_theme.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
@@ -68,7 +69,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.edit_outlined, color: Color(0xFF2563EB)),
+                      PixelIcon(Icons.edit_outlined, color: Color(0xFF2563EB)),
                       SizedBox(width: 8),
                       Text(
                         'Edit Goal',
@@ -133,7 +134,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.calendar_today_outlined),
+                    icon: const PixelIcon(Icons.calendar_today_outlined),
                     label: Text(
                       selectedDate == null
                           ? 'Set Target Date'
@@ -300,7 +301,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                 value: 'edit',
                 child: Row(
                   children: [
-                    Icon(Icons.edit_outlined,
+                    PixelIcon(Icons.edit_outlined,
                         color: Color(0xFF2563EB), size: 20),
                     SizedBox(width: 8),
                     Text('Edit Goal'),
@@ -311,7 +312,8 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                 value: 'delete',
                 child: Row(
                   children: [
-                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                    PixelIcon(Icons.delete_outline,
+                        color: Colors.red, size: 20),
                     SizedBox(width: 8),
                     Text('Delete Goal', style: TextStyle(color: Colors.red)),
                   ],
@@ -324,7 +326,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFF2563EB),
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
+        icon: const PixelIcon(Icons.add),
         label: const Text('Add Task'),
         onPressed: () async {
           final navigator = Navigator.of(context);
@@ -461,7 +463,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                   child: Center(
                     child: Column(
                       children: [
-                        const Icon(Icons.assignment_add,
+                        const PixelIcon(Icons.assignment_add,
                             size: 48, color: Color(0xFFCBD5E1)),
                         const SizedBox(height: 12),
                         const Text(
@@ -471,7 +473,7 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
-                          icon: const Icon(Icons.add),
+                          icon: const PixelIcon(Icons.add),
                           label: const Text('Create First Task'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF2563EB),

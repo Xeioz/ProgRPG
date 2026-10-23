@@ -1,3 +1,4 @@
+import 'pixel_icon.dart';
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
@@ -351,7 +352,7 @@ class PixelQuestTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               border: Border.all(color: iconColor.withValues(alpha: 0.4)),
             ),
-            child: Icon(iconData, color: iconColor, size: 20),
+            child: PixelIcon(iconData, color: iconColor, size: 20),
           ),
           const SizedBox(width: 10),
           Expanded(
