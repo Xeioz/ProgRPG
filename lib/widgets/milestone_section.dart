@@ -1,4 +1,5 @@
 import 'pixel/pixel_icon.dart';
+import 'pixel/pixel_motion.dart';
 import 'pixel/rpg_frame.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -102,89 +103,109 @@ class _MilestoneSectionState extends State<MilestoneSection> {
         for (var index = 0; index < widget.milestones.length; index++)
           Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: PixelCard(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                    CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: widget.milestones[index]['done'] == 1,
-                        onChanged: _working || widget.disabled
-                            ? null
-                            : (done) => _command('toggle',
-                                milestone: widget.milestones[index],
-                                done: done),
-                        title: Text(
-                            '${index + 1}. ${widget.milestones[index]['title']}')),
-                    if ((widget.milestones[index]['note'] as String)
-                        .isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(widget.milestones[index]['note'] as String)
-                    ],
-                    const SizedBox(height: 16),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      if (widget.milestones[index]['done'] == 0)
-                        PinPriorityButton(
-                            task: widget.task,
-                            milestoneId: widget.milestones[index]['id'] as int,
-                            milestoneTitle:
-                                widget.milestones[index]['title'] as String),
-                      TextButton(
-                          onPressed: _working || widget.disabled
-                              ? null
-                              : () => _edit(widget.milestones[index]),
-                          child: const Text('Edit stage')),
-                      IconButton(
-                          tooltip: 'Move milestone up',
-                          onPressed: _working || widget.disabled || index == 0
-                              ? null
-                              : () => _command('move',
-                                  milestone: widget.milestones[index],
-                                  direction: -1),
-                          icon: const PixelIcon(Icons.arrow_upward)),
-                      IconButton(
-                          tooltip: 'Move milestone down',
-                          onPressed: _working ||
-                                  widget.disabled ||
-                                  index == widget.milestones.length - 1
-                              ? null
-                              : () => _command('move',
-                                  milestone: widget.milestones[index],
-                                  direction: 1),
-                          icon: const PixelIcon(Icons.arrow_downward)),
-                      IconButton(
-                          tooltip: 'Delete milestone',
-                          onPressed: _working || widget.disabled
-                              ? null
-                              : () async {
-                                  final remove = await showDialog<bool>(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                              title: const Text(
-                                                  'Delete milestone?'),
-                                              content: const Text(
-                                                  'The stage count and any quest completion XP will be recalculated.'),
-                                              actions: [
-                                                TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                            ctx, false),
-                                                    child: const Text('Keep')),
-                                                TextButton(
-                                                    onPressed: () =>
-                                                        Navigator.pop(
-                                                            ctx, true),
-                                                    child: const Text('Delete'))
-                                              ]));
-                                  if (remove == true && mounted) {
-                                    await _command('delete',
-                                        milestone: widget.milestones[index]);
-                                  }
-                                },
-                          icon: const PixelIcon(Icons.delete_outline)),
-                    ])
-                  ]))),
+              child: PixelHighlight(
+                  revision: (
+                    widget.milestones[index]['done'],
+                    index == widget.milestones.indexWhere((m) => m['done'] == 0)
+                  ),
+                  child: PixelCard(
+                      goldBorder: index ==
+                          widget.milestones.indexWhere((m) => m['done'] == 0),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (index ==
+                                widget.milestones
+                                    .indexWhere((m) => m['done'] == 0))
+                              Text('NEXT STAGE',
+                                  style: PixelFonts.label(
+                                      color: PixelColors.gold)),
+                            CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                value: widget.milestones[index]['done'] == 1,
+                                onChanged: _working || widget.disabled
+                                    ? null
+                                    : (done) => _command('toggle',
+                                        milestone: widget.milestones[index],
+                                        done: done),
+                                title: Text(
+                                    '${index + 1}. ${widget.milestones[index]['title']}')),
+                            if ((widget.milestones[index]['note'] as String)
+                                .isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              Text(widget.milestones[index]['note'] as String)
+                            ],
+                            const SizedBox(height: 16),
+                            Wrap(spacing: 8, runSpacing: 8, children: [
+                              if (widget.milestones[index]['done'] == 0)
+                                PinPriorityButton(
+                                    task: widget.task,
+                                    milestoneId:
+                                        widget.milestones[index]['id'] as int,
+                                    milestoneTitle: widget.milestones[index]
+                                        ['title'] as String),
+                              TextButton(
+                                  onPressed: _working || widget.disabled
+                                      ? null
+                                      : () => _edit(widget.milestones[index]),
+                                  child: const Text('Edit stage')),
+                              IconButton(
+                                  tooltip: 'Move milestone up',
+                                  onPressed: _working ||
+                                          widget.disabled ||
+                                          index == 0
+                                      ? null
+                                      : () => _command('move',
+                                          milestone: widget.milestones[index],
+                                          direction: -1),
+                                  icon: const PixelIcon(Icons.arrow_upward)),
+                              IconButton(
+                                  tooltip: 'Move milestone down',
+                                  onPressed: _working ||
+                                          widget.disabled ||
+                                          index == widget.milestones.length - 1
+                                      ? null
+                                      : () => _command('move',
+                                          milestone: widget.milestones[index],
+                                          direction: 1),
+                                  icon: const PixelIcon(Icons.arrow_downward)),
+                              IconButton(
+                                  tooltip: 'Delete milestone',
+                                  onPressed: _working || widget.disabled
+                                      ? null
+                                      : () async {
+                                          final remove = await showDialog<bool>(
+                                              context: context,
+                                              builder: (ctx) => AlertDialog(
+                                                      title: const Text(
+                                                          'Delete milestone?'),
+                                                      content: const Text(
+                                                          'The stage count and any quest completion XP will be recalculated.'),
+                                                      actions: [
+                                                        TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, false),
+                                                            child: const Text(
+                                                                'Keep')),
+                                                        TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, true),
+                                                            child: const Text(
+                                                                'Delete'))
+                                                      ]));
+                                          if (remove == true && mounted) {
+                                            await _command('delete',
+                                                milestone:
+                                                    widget.milestones[index]);
+                                          }
+                                        },
+                                  icon: const PixelIcon(Icons.delete_outline)),
+                            ])
+                          ])))),
         if (_error != null)
           Semantics(
               liveRegion: true,

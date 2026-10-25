@@ -169,7 +169,10 @@ object ReminderAlarms {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(TAP, r.optString("payload"))
             val tap = PendingIntent.getActivity(c, id, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val logo = android.graphics.BitmapFactory.decodeResource(c.resources, R.drawable.progrpg_notification_large,
+                android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 })
             val notification = NotificationCompat.Builder(c, CHANNEL)
+                .setLargeIcon(logo)
                 .setSmallIcon(R.drawable.ic_notification).setContentTitle(r.getString("title"))
                 .setContentText(r.getString("body")).setStyle(NotificationCompat.BigTextStyle().bigText(r.getString("body")))
                 .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(tap).build()

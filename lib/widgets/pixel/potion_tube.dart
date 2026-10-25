@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'pixel_motion.dart';
 
 /// Chart values remain numeric; only their visual vessel changes.
 class PotionTube extends StatelessWidget {
@@ -18,15 +19,24 @@ class PotionTube extends StatelessWidget {
       child: SizedBox(
           width: 38,
           height: height,
-          child: CustomPaint(
-              painter: _PotionPainter(fractions, colors, selected))));
+          child: PixelValues(
+              values: fractions,
+              builder: (context, values, phase) => CustomPaint(
+                  painter: _PotionPainter(
+                      values,
+                      colors,
+                      selected,
+                      phase > .8 &&
+                          phase < 1 &&
+                          fractions.any((v) => v > 0))))));
 }
 
 class _PotionPainter extends CustomPainter {
   final List<double> fractions;
   final List<Color> colors;
   final bool selected;
-  _PotionPainter(this.fractions, this.colors, this.selected);
+  final bool sparkle;
+  _PotionPainter(this.fractions, this.colors, this.selected, this.sparkle);
   @override
   void paint(Canvas c, Size size) {
     c.scale(size.width / 14, size.height / 48);
@@ -68,6 +78,10 @@ class _PotionPainter extends CustomPainter {
       cursor -= amount;
     }
     c.restore();
+    if (sparkle) {
+      block(11, 4, 3, 1, const Color(0xffffd45c));
+      block(12, 3, 1, 3, const Color(0xffffd45c));
+    }
     c.drawPath(
         outline,
         p
@@ -87,6 +101,7 @@ class _PotionPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PotionPainter old) =>
+      sparkle != old.sparkle ||
       selected != old.selected ||
       !listEquals(fractions, old.fractions) ||
       !listEquals(colors, old.colors);

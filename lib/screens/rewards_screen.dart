@@ -67,7 +67,25 @@ class _RewardsScreenState extends State<RewardsScreen> {
                                             ? PixelColors.gold
                                             : PixelColors.textMuted)),
                             const SizedBox(height: 8),
-                            Text(badge.description)
+                            Text(badge.description),
+                            const SizedBox(height: 8),
+                            if (game.progressBadgeIds.contains(badge.id))
+                              Text('Unlocked · yours to keep',
+                                  style:
+                                      PixelFonts.body(color: PixelColors.gold))
+                            else ...[
+                              Text(
+                                  '${(game.badgeProgress[badge.id] ?? 0).floor().clamp(0, badge.id == 'seven_days' ? 7 : badge.id == 'focus_hour' ? 60 : 1)} / ${badge.id == 'seven_days' ? '7 distinct dates' : badge.id == 'focus_hour' ? '60 active Focus minutes' : '1 qualifying record'}'),
+                              const SizedBox(height: 8),
+                              PixelProgressBar(
+                                  value: (game.badgeProgress[badge.id] ?? 0) /
+                                      (badge.id == 'seven_days'
+                                          ? 7
+                                          : badge.id == 'focus_hour'
+                                              ? 60
+                                              : 1),
+                                  fillColor: PixelColors.gold),
+                            ]
                           ])),
               ])),
           const SizedBox(height: 24),

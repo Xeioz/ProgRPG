@@ -1,4 +1,5 @@
 import 'pixel_icon.dart';
+import 'pixel_motion.dart';
 import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
@@ -58,48 +59,52 @@ class PixelProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
-    final filled = (clamped * segments).round();
 
     return Semantics(
       label: label ?? 'Progress',
       value: '${(clamped * 100).round()} percent',
       child: ExcludeSemantics(
-          child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (label != null) ...[
-            Text(label!,
-                style:
-                    PixelFonts.label(size: 14, color: PixelColors.textMuted)),
-            const SizedBox(height: 3),
-          ],
-          Container(
-            height: height,
-            decoration: BoxDecoration(
-              color: PixelColors.bgCanvas,
-              borderRadius: BorderRadius.circular(3),
-              border: Border.all(color: PixelColors.frameOuter, width: 1.5),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: Row(
-                children: List.generate(segments, (i) {
-                  final isFilled = i < filled;
-                  return Expanded(
-                    child: Container(
-                      margin: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(
-                        color: isFilled ? fillColor : emptyColor,
-                        borderRadius: BorderRadius.circular(1),
+          child: PixelValues(
+              values: [clamped],
+              entrance: false,
+              builder: (context, values, phase) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (label != null) ...[
+                        Text(label!,
+                            style: PixelFonts.label(
+                                size: 14, color: PixelColors.textMuted)),
+                        const SizedBox(height: 3),
+                      ],
+                      Container(
+                        height: height,
+                        decoration: BoxDecoration(
+                          color: PixelColors.bgCanvas,
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(
+                              color: PixelColors.frameOuter, width: 1.5),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: Row(
+                            children: List.generate(segments, (i) {
+                              final isFilled =
+                                  i < (values.first * segments).round();
+                              return Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.all(1.5),
+                                  decoration: BoxDecoration(
+                                    color: isFilled ? fillColor : emptyColor,
+                                    borderRadius: BorderRadius.circular(1),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ),
                       ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          ),
-        ],
-      )),
+                    ],
+                  ))),
     );
   }
 }
@@ -137,11 +142,21 @@ class PixelButton extends StatelessWidget {
               onPressed!();
             },
       style: ElevatedButton.styleFrom(
-          backgroundColor: PixelColors.bgCardDark,
-          foregroundColor: foreground,
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          shape: RpgBorder(side: BorderSide(color: color, width: 2))),
+              backgroundColor: PixelColors.bgCardDark,
+              foregroundColor: foreground,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              shape: RpgBorder(side: BorderSide(color: color, width: 2)))
+          .copyWith(
+              animationDuration: Duration(
+                  milliseconds:
+                      MediaQuery.disableAnimationsOf(context) ? 0 : 120),
+              backgroundColor: WidgetStateProperty.resolveWith((states) =>
+                  states.contains(WidgetState.pressed)
+                      ? Color.lerp(PixelColors.bgCardDark, color, .22)
+                      : PixelColors.bgCardDark),
+              elevation: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.pressed) ? 0 : 3)),
       child: isLoading
           ? Semantics(
               label: 'Saving',

@@ -57,6 +57,27 @@ extension WeeklyProgressStorage on DatabaseService {
               where: 'user_id = ?', whereArgs: [currentUserId]))
           .map((r) => r['badge'] as String)
           .toSet();
+  Future<Map<String, double>> progressBadgeProgress() async {
+    final db = await database;
+    final result = <String, double>{};
+    final queries = {
+      'first_step':
+          'SELECT COUNT(*) AS n FROM progress_entries WHERE user_id = ?',
+      'project_finisher':
+          "SELECT COUNT(*) AS n FROM quest_completions WHERE user_id = ? AND quest_type = 'main' AND active = 1",
+      'focus_hour':
+          "SELECT COALESCE(SUM(milliseconds),0) / 60000.0 AS n FROM timer_daily WHERE user_id = ? AND mode = 'focus'",
+      'seven_days':
+          "SELECT COUNT(DISTINCT day) AS n FROM daily_entries WHERE user_id = ? AND status = 'completed'",
+    };
+    for (final query in queries.entries) {
+      result[query.key] =
+          ((await db.rawQuery(query.value, [currentUserId])).single['n'] as num)
+              .toDouble();
+    }
+    return result;
+  }
+
   Future<void> refreshProgressBadges() async {
     await (await database).transaction((txn) async {
       final tests = <String, String>{

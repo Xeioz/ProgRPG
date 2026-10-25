@@ -2,6 +2,8 @@
 
 Offline Flutter goal and quest tracker with a pixel-RPG interface and name-only local setup.
 
+See [FINAL_MOTION_POLISH.md](FINAL_MOTION_POLISH.md) for the 1.15.0 Final candidate: finite chart and progress animations, reduced-motion support, reward progress and matching notification branding.
+
 See [REMINDER_RELIABILITY.md](REMINDER_RELIABILITY.md) for the 1.14.0 reminder test release: native Android quest alarms, retained receiver diagnostics and the background-delivery acceptance procedure. See [PIXEL_GUIDE_ONBOARDING.md](PIXEL_GUIDE_ONBOARDING.md) for the optional Pip tutorial.
 
 See [FINAL_QUEST_MANAGEMENT.md](FINAL_QUEST_MANAGEMENT.md) for 1.8.1: confirmed deletion from Edit Quest, unsaved-edit protection, safe return navigation and final acceptance checks.

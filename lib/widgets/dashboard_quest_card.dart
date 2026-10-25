@@ -281,14 +281,10 @@ class AnimatedDashboardBar extends StatelessWidget {
       this.height = 14,
       this.segments = 20});
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-      tween: Tween(begin: value, end: value),
-      duration: Duration(
-          milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 400),
-      builder: (context, v, _) => PixelProgressBar(
-          value: v,
-          fillColor: fillColor,
-          emptyColor: emptyColor,
-          height: height,
-          segments: segments));
+  Widget build(BuildContext context) => PixelProgressBar(
+      value: value,
+      fillColor: fillColor,
+      emptyColor: emptyColor,
+      height: height,
+      segments: segments);
 }

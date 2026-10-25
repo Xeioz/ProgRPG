@@ -1,4 +1,5 @@
 import 'pixel/pixel_icon.dart';
+import 'pixel/pixel_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/task.dart';
@@ -120,92 +121,99 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
   Widget build(BuildContext context) {
     final pin = context.watch<DashboardProvider>().priority;
     final active = context.watch<TimerProvider?>()?.session?.isActive == true;
-    return PixelCard(
-        goldBorder: true,
-        padding: const EdgeInsets.all(16),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('PRIORITY QUEST',
-              style: PixelFonts.title(color: PixelColors.gold)),
-          const SizedBox(height: 12),
-          if (pin == null) ...[
-            const Text('Choose the quest that matters most next.'),
-            const SizedBox(height: 12),
-            PixelButton(
-                label: 'Choose priority quest',
-                icon: const PixelIcon(Icons.push_pin_outlined),
-                onPressed:
-                    _busy ? null : () => _run(() => choosePriority(context))),
-          ] else ...[
-            InkWell(
-                onTap: _busy
-                    ? null
-                    : () => _run(() async {
-                          await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      QuestProgressScreen(task: pin.task)));
-                        }),
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(pin.task.title,
-                              style: PixelFonts.body(size: 20)),
-                          if (pin.milestoneTitle != null) ...[
-                            const SizedBox(height: 8),
-                            Text('Next action: ${pin.milestoneTitle}')
-                          ],
-                          const SizedBox(height: 8),
-                          Text(pin.task.hasProgressTracking
-                              ? pin.task.progressLabel
-                              : 'Not completed yet'),
-                          const SizedBox(height: 8),
-                          Text(questDeadline(pin.task)),
-                          if (pin.task.questType == QuestType.daily)
-                            const Text('Priority for today only'),
-                        ]))),
-            const SizedBox(height: 12),
-            PixelButton(
-                label: active ? 'View active timer' : 'Start linked timer',
-                icon: const PixelIcon(Icons.timer_outlined),
-                onPressed: _busy
-                    ? null
-                    : () => _run(() async {
-                          await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      TimerScreen(initialTask: pin.task)));
-                        })),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, children: [
-              TextButton(
-                  onPressed:
-                      _busy ? null : () => _run(() => choosePriority(context)),
-                  child: const Text('Change priority')),
-              TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() =>
-                          context.read<DatabaseService>().unpinPriority()),
-                  child: const Text('Unpin')),
-              TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () => _run(() async {
-                            await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        QuestProgressScreen(task: pin.task)));
-                          }),
-                  child: const Text('View quest')),
-            ]),
-          ],
-          if (_busy) const LinearProgressIndicator(),
-        ]));
+    return PixelHighlight(
+        revision: (pin?.task.id, pin?.milestoneId),
+        child: PixelCard(
+            goldBorder: true,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('PRIORITY QUEST',
+                      style: PixelFonts.title(color: PixelColors.gold)),
+                  const SizedBox(height: 12),
+                  if (pin == null) ...[
+                    const Text('Choose the quest that matters most next.'),
+                    const SizedBox(height: 12),
+                    PixelButton(
+                        label: 'Choose priority quest',
+                        icon: const PixelIcon(Icons.push_pin_outlined),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => choosePriority(context))),
+                  ] else ...[
+                    InkWell(
+                        onTap: _busy
+                            ? null
+                            : () => _run(() async {
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => QuestProgressScreen(
+                                              task: pin.task)));
+                                }),
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(pin.task.title,
+                                      style: PixelFonts.body(size: 20)),
+                                  if (pin.milestoneTitle != null) ...[
+                                    const SizedBox(height: 8),
+                                    Text('Next action: ${pin.milestoneTitle}')
+                                  ],
+                                  const SizedBox(height: 8),
+                                  Text(pin.task.hasProgressTracking
+                                      ? pin.task.progressLabel
+                                      : 'Not completed yet'),
+                                  const SizedBox(height: 8),
+                                  Text(questDeadline(pin.task)),
+                                  if (pin.task.questType == QuestType.daily)
+                                    const Text('Priority for today only'),
+                                ]))),
+                    const SizedBox(height: 12),
+                    PixelButton(
+                        label:
+                            active ? 'View active timer' : 'Start linked timer',
+                        icon: const PixelIcon(Icons.timer_outlined),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() async {
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => TimerScreen(
+                                              initialTask: pin.task)));
+                                })),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: [
+                      TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _run(() => choosePriority(context)),
+                          child: const Text('Change priority')),
+                      TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _run(() => context
+                                  .read<DatabaseService>()
+                                  .unpinPriority()),
+                          child: const Text('Unpin')),
+                      TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _run(() async {
+                                    await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) => QuestProgressScreen(
+                                                task: pin.task)));
+                                  }),
+                          child: const Text('View quest')),
+                    ]),
+                  ],
+                  if (_busy) const LinearProgressIndicator(),
+                ])));
   }
 }

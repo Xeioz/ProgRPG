@@ -34,6 +34,7 @@ class _TimerStatsViewState extends State<TimerStatsView>
   StatsPeriod _period = StatsPeriod.week;
   DateTime? _anchor, _selected;
   bool _loading = false, _reload = false;
+  int _request = 0;
   Timer? _refresh;
   static const _colors = {
     'focus': TrackerColors.blue,
@@ -54,9 +55,11 @@ class _TimerStatsViewState extends State<TimerStatsView>
   Future<void> _load() async {
     if (_loading) {
       _reload = true;
+      _request++;
       return;
     }
     _loading = true;
+    final request = ++_request;
     try {
       TimerStats data;
       if (widget.load != null) {
@@ -72,14 +75,14 @@ class _TimerStatsViewState extends State<TimerStatsView>
             sessions: await db.timerSessionRecords(
                 start: range.start, end: range.end));
       }
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() {
           _data = data;
           _error = null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() => _error = 'Could not load timer records. Tap to retry.');
       }
     } finally {
@@ -115,7 +118,10 @@ class _TimerStatsViewState extends State<TimerStatsView>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      TickerMode(enabled: widget.active, child: _buildPage(context));
+
+  Widget _buildPage(BuildContext context) {
     final data = _data;
     if (data == null) {
       return Center(
@@ -272,6 +278,8 @@ class _TimerStatsViewState extends State<TimerStatsView>
                                           width: 56,
                                           child: Column(children: [
                                             PotionTube(
+                                                key: ValueKey(
+                                                    'time-tube-$d-$_period'),
                                                 height: 140,
                                                 selected: _selected == d,
                                                 fractions: values

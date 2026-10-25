@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../theme/pixel_theme.dart';
 import 'pixel_widgets.dart';
 import 'rpg_border.dart';
+import 'pixel_motion.dart';
+import '../tutorial/pip_hint.dart';
 
 class TrackerColors {
   static const blue = Color(0xff36b9ed);
@@ -121,56 +123,74 @@ class _CompassChartState extends State<CompassChart> {
                                   }
                                 }
                               },
-                              child: CustomPaint(
-                                  painter:
-                                      _CompassPainter(widget.slices, _selected),
-                                  child: Center(
-                                      child: ExcludeSemantics(
-                                          child: SizedBox(
-                                              width: c.maxWidth * .40,
-                                              child: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                        total == 0
-                                                            ? '—'
-                                                            : widget.totalValue,
-                                                        textAlign:
-                                                            TextAlign.center,
-                                                        maxLines: 2,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: PixelFonts.stat(
-                                                            size: math
-                                                                .min(
-                                                                    30,
-                                                                    c.maxWidth *
-                                                                        .43 /
-                                                                        (math.max(1, widget.totalValue.length) *
-                                                                            .7 *
-                                                                            MediaQuery.textScalerOf(context).scale(
-                                                                                1)))
-                                                                .clamp(14, 30)
-                                                                .toDouble(),
-                                                            color: PixelColors
-                                                                .gold)),
-                                                    const SizedBox(height: 6),
-                                                    FittedBox(
-                                                        fit: BoxFit.scaleDown,
-                                                        child: Text(
-                                                            widget.centerLabel,
-                                                            textAlign: TextAlign
-                                                                .center,
-                                                            style: const TextStyle(
-                                                                fontFamily:
-                                                                    'Monocraft',
-                                                                fontSize: 10,
-                                                                color: Color(
-                                                                    0xffe7c47e),
-                                                                letterSpacing:
-                                                                    1.1)))
-                                                  ])))))))))),
+                              child: PixelValues(
+                                  values: widget.slices
+                                      .map((s) => s.value)
+                                      .toList(),
+                                  builder: (context, values, phase) =>
+                                      CustomPaint(
+                                          painter: _CompassPainter(
+                                              widget.slices, _selected, phase),
+                                          child: Center(
+                                              child: ExcludeSemantics(
+                                                  child: SizedBox(
+                                                      width: c.maxWidth * .40,
+                                                      child: Column(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                                total == 0
+                                                                    ? '—'
+                                                                    : _selected ==
+                                                                            null
+                                                                        ? widget
+                                                                            .totalValue
+                                                                        : widget.slices[_selected!].ringLabel ??
+                                                                            '${widget.slices[_selected!].value.round()}',
+                                                                textAlign:
+                                                                    TextAlign
+                                                                        .center,
+                                                                maxLines: 2,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style: PixelFonts.stat(
+                                                                    size: math
+                                                                        .min(
+                                                                            30,
+                                                                            c.maxWidth *
+                                                                                .43 /
+                                                                                (math.max(1, widget.totalValue.length) * .7 * MediaQuery.textScalerOf(context).scale(1)))
+                                                                        .clamp(14, 30)
+                                                                        .toDouble(),
+                                                                    color: PixelColors.gold)),
+                                                            const SizedBox(
+                                                                height: 6),
+                                                            FittedBox(
+                                                                fit: BoxFit
+                                                                    .scaleDown,
+                                                                child: Text(
+                                                                    _selected == null
+                                                                        ? widget
+                                                                            .centerLabel
+                                                                        : widget
+                                                                            .slices[
+                                                                                _selected!]
+                                                                            .label,
+                                                                    textAlign:
+                                                                        TextAlign
+                                                                            .center,
+                                                                    style: const TextStyle(
+                                                                        fontFamily:
+                                                                            'Monocraft',
+                                                                        fontSize:
+                                                                            10,
+                                                                        color: Color(
+                                                                            0xffe7c47e),
+                                                                        letterSpacing:
+                                                                            1.1)))
+                                                          ]))))))))))),
           const SizedBox(height: 12),
           if (_selected != null)
             Semantics(
@@ -218,7 +238,13 @@ class _CompassChartState extends State<CompassChart> {
           if (total == 0)
             Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(widget.emptyLabel, textAlign: TextAlign.center)),
+                child: Column(children: [
+                  Text(widget.emptyLabel, textAlign: TextAlign.center),
+                  PipHint(
+                      message: widget.centerLabel == 'RECORDED'
+                          ? 'Pip: Start a timer session to build your effort record.'
+                          : 'Pip: Complete a quest to begin your progress record.')
+                ])),
           if (_selected != null)
             Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -231,7 +257,8 @@ class _CompassChartState extends State<CompassChart> {
 class _CompassPainter extends CustomPainter {
   final List<CompassSlice> slices;
   final int? selected;
-  _CompassPainter(this.slices, this.selected);
+  final double reveal;
+  _CompassPainter(this.slices, this.selected, this.reveal);
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero), r = size.shortestSide / 2;
@@ -262,7 +289,9 @@ class _CompassPainter extends CustomPainter {
             for (var i = 0; i < slices.length; i++) {
               final end =
                   start + math.max(0, slices[i].value) / total * math.pi * 2;
-              if (angle >= start && angle < end) {
+              if (angle >= start &&
+                  angle < end &&
+                  angle < math.pi * 2 * reveal) {
                 if (angle - start > .024 && end - angle > .024 ||
                     slices[i].value == total) {
                   color = selected == i && distance > .86
@@ -298,7 +327,8 @@ class _CompassPainter extends CustomPainter {
                   color: Color(0xff101020))),
           textDirection: TextDirection.ltr)
         ..layout();
-      if (sweep >= .45 &&
+      if (start + math.pi / 2 + sweep <= math.pi * 2 * reveal &&
+          sweep >= .45 &&
           label.width + 8 < r * .69 * sweep &&
           label.height < r * .27) {
         final angle = start + sweep / 2;
@@ -311,7 +341,8 @@ class _CompassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CompassPainter oldDelegate) {
-    if (selected != oldDelegate.selected ||
+    if (reveal != oldDelegate.reveal ||
+        selected != oldDelegate.selected ||
         slices.length != oldDelegate.slices.length) {
       return true;
     }

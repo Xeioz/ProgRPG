@@ -1,3 +1,4 @@
+import '../widgets/tutorial/pip_hint.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -215,6 +216,10 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                     if (data.targets.isEmpty)
                       const Text(
                           'No targets set for this week. Start with one realistic target.'),
+                    if (data.targets.isEmpty)
+                      const PipHint(
+                          message:
+                              'Pip: Choose one achievable weekly target, then review what helped you move forward.'),
                     for (final target in data.targets)
                       Padding(
                           padding: const EdgeInsets.only(bottom: 16),

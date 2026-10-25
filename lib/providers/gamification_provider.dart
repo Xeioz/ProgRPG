@@ -120,6 +120,7 @@ class GamificationProvider extends ChangeNotifier {
       '⚔';
 
   Set<String> progressBadgeIds = {};
+  Map<String, double> badgeProgress = const {};
   Future<void> reload() async {
     final state = await _db.getPlayerState();
     if (!isRewardRefresh) {
@@ -129,6 +130,7 @@ class GamificationProvider extends ChangeNotifier {
     }
     await _db.refreshProgressBadges();
     progressBadgeIds = await _db.earnedProgressBadges();
+    badgeProgress = Map.unmodifiable(await _db.progressBadgeProgress());
     _xp = state['xp'] as int;
     _gold = state['gold'] as int;
     _owned = List<String>.from(jsonDecode(state['owned'] as String));

@@ -223,6 +223,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  Widget _page(int index, Widget child) =>
+      TickerMode(enabled: _currentIndex == index, child: child);
+
   @override
   Widget build(BuildContext context) {
     final running = context
@@ -262,29 +265,41 @@ class _DashboardScreenState extends State<DashboardScreen>
           body: IndexedStack(
             index: _currentIndex,
             children: [
-              QuestsHomeScreen(
-                  guidePlayerKey: _guideTargets['player'],
-                  guideCreateKey: _guideTargets['create']),
+              _page(
+                  0,
+                  QuestsHomeScreen(
+                      guidePlayerKey: _guideTargets['player'],
+                      guideCreateKey: _guideTargets['create'])),
               if (_visited.contains(1))
-                TimerScreen(
-                    embedded: true,
-                    visible: _currentIndex == 1 && !_navigating,
-                    onNavigate: _navigate)
+                _page(
+                    1,
+                    TimerScreen(
+                        embedded: true,
+                        visible: _currentIndex == 1 && !_navigating,
+                        onNavigate: _navigate))
               else
                 const SizedBox.shrink(),
               if (_visited.contains(2))
-                QuestCalendarScreen(active: _currentIndex == 2 && !_navigating)
+                _page(
+                    2,
+                    QuestCalendarScreen(
+                        active: _currentIndex == 2 && !_navigating))
               else
                 const SizedBox.shrink(),
               if (_visited.contains(3))
-                StatsScreen(
-                    active: _currentIndex == 3 && !_navigating,
-                    revision: _statsRevision)
+                _page(
+                    3,
+                    StatsScreen(
+                        active: _currentIndex == 3 && !_navigating,
+                        revision: _statsRevision))
               else
                 const SizedBox.shrink(),
               if (_visited.contains(4))
-                MenuScreen(
-                    onReplayTutorial: () async => _guide.currentState?.replay())
+                _page(
+                    4,
+                    MenuScreen(
+                        onReplayTutorial: () async =>
+                            _guide.currentState?.replay()))
               else
                 const SizedBox.shrink(),
             ],

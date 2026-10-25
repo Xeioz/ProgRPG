@@ -135,6 +135,8 @@ class NotificationService {
   static const _details = NotificationDetails(
       android: AndroidNotificationDetails(
           reminderChannel, 'ProgRPG quest reminders',
+          largeIcon:
+              DrawableResourceAndroidBitmap('progrpg_notification_large'),
           channelDescription:
               'Daily time reminders and Main/Side deadline reminders',
           sound: RawResourceAndroidNotificationSound('reminder_chime'),
@@ -415,6 +417,8 @@ class NotificationService {
         const NotificationDetails(
             android: AndroidNotificationDetails(
                 'progrpg_reminders_chime_v2', 'ProgRPG quest reminders',
+                largeIcon:
+                    DrawableResourceAndroidBitmap('progrpg_notification_large'),
                 importance: Importance.high,
                 priority: Priority.high,
                 playSound: true,
@@ -704,6 +708,8 @@ class NotificationService {
         android: AndroidNotificationDetails(
           'task_updates_channel',
           'Task updates',
+          largeIcon:
+              DrawableResourceAndroidBitmap('progrpg_notification_large'),
           channelDescription: 'Confirmation when a task is created',
           importance: Importance.high,
           priority: Priority.high,
@@ -818,6 +824,8 @@ class NotificationService {
         'Open ProgRPG â†’ Timer to manage this session.',
         NotificationDetails(
             android: AndroidNotificationDetails('timer_status', 'Active timer',
+                largeIcon: const DrawableResourceAndroidBitmap(
+                    'progrpg_notification_large'),
                 importance: Importance.low,
                 priority: Priority.low,
                 ongoing: true,
@@ -890,6 +898,8 @@ NotificationDetails timerAlertDetails(bool sound, {bool focus = false}) {
           sound
               ? (focus ? 'Focus completion' : 'Timer alarms')
               : 'Silent timer alarms',
+          largeIcon:
+              const DrawableResourceAndroidBitmap('progrpg_notification_large'),
           importance: Importance.high,
           priority: Priority.high,
           sound: sound

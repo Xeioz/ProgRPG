@@ -1,4 +1,6 @@
 import '../widgets/pixel/pixel_icon.dart';
+import '../widgets/pixel/pixel_motion.dart';
+import '../widgets/tutorial/pip_hint.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -203,7 +205,14 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
     ]);
   }
 
-  Widget _agenda() {
+  Widget _agenda() => PixelValues(
+      values: const [1],
+      entrance: false,
+      revision: (_selected, _unscheduled, _type, _completed),
+      builder: (context, _, phase) =>
+          Opacity(opacity: .75 + phase * .25, child: _agendaBody()));
+
+  Widget _agendaBody() {
     final selected = _unscheduled
         ? _quests
         : _quests
@@ -217,6 +226,10 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
         Text(_unscheduled
             ? 'No unscheduled quests match these filters.'
             : 'No deadlines on this date.'),
+      if (!_loading && selected.isEmpty)
+        const PipHint(
+            message:
+                'Pip: Give a Main or Side quest a deadline to see it on your calendar.'),
       for (final task in selected)
         Padding(
             padding: const EdgeInsets.only(bottom: 16),

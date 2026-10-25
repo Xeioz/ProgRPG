@@ -1,5 +1,6 @@
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/compass_chart.dart';
+import '../widgets/pixel/pixel_motion.dart';
 import 'weekly_progress_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   ProgressStats? _data;
   String? _error;
   bool _loading = false, _reload = false;
+  int _request = 0;
   bool _timeView = false;
   Timer? _timer;
 
@@ -49,23 +51,25 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   Future<void> _load() async {
     if (_loading) {
       _reload = true;
+      _request++;
       return;
     }
     _loading = true;
+    final request = ++_request;
     try {
       final data = await (widget.load?.call() ??
           StatsService(context.read<DatabaseService>()).load(
               range: StatsRange.forDate(
                   _anchor ?? context.read<DatabaseService>().clock(),
                   _period)));
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() {
           _data = data;
           _error = null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && request == _request) {
         setState(() {
           _error = 'Could not load progress. Please retry.';
         });
@@ -118,7 +122,10 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      TickerMode(enabled: widget.active, child: _buildPage(context));
+
+  Widget _buildPage(BuildContext context) {
     final data = _data;
     return Scaffold(
       appBar: RpgAppBar.adaptive(context,
@@ -423,7 +430,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               child: Column(children: [
                 PixelIcon(icon, size: 23, color: color),
                 const SizedBox(height: 10),
-                Text(value, style: PixelFonts.stat(size: 18, color: color)),
+                if (int.tryParse(value.replaceAll('%', '')) != null)
+                  PixelCount(
+                      value: int.parse(value.replaceAll('%', '')),
+                      suffix: value.endsWith('%') ? '%' : '',
+                      style: PixelFonts.stat(size: 18, color: color))
+                else
+                  Text(value, style: PixelFonts.stat(size: 18, color: color)),
                 const SizedBox(height: 10),
                 Text(label,
                     style: PixelFonts.label(
@@ -455,11 +468,16 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                 Text(score == null ? '—' : '${score.round()}',
                     style: PixelFonts.body(size: 16)),
                 const SizedBox(height: 5),
-                PotionTube(height: 124, selected: chosen, fractions: [
-                  score == null ? 0 : score / 100
-                ], colors: [
-                  score == 0 ? PixelColors.fire : PixelColors.xpBlueBright
-                ]),
+                PotionTube(
+                    key: ValueKey('habit-tube-${d.day}-$_period'),
+                    height: 124,
+                    selected: chosen,
+                    fractions: [
+                      score == null ? 0 : score / 100
+                    ],
+                    colors: [
+                      score == 0 ? PixelColors.fire : PixelColors.xpBlueBright
+                    ]),
                 const SizedBox(height: 5),
                 Text('${d.day.day}',
                     style: PixelFonts.body(
