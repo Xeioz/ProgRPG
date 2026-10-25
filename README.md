@@ -25,7 +25,7 @@ See [DASHBOARD_REDESIGN.md](DASHBOARD_REDESIGN.md) for the RPG dashboard preview
 - Local productivity scores, Player Stats, daily/weekly/monthly charts.
 - Main/side quests with deadline reminders and an unread reminder inbox.
 - Persistent XP, reversible completion rewards and permanent milestone avatars.
-- Rounded floating navigation with Timer, Stats and a central Create action.
+- Compact pixel navigation with Timer, Stats, central Home, Calendar and Menu; quest creation is available from the top bar.
 - Five original pixel avatars unlocked at levels 10–50, with a collection and equip screen.
 - Android backup export and validated restore, with a pre-restore recovery copy.
 - Copyable startup diagnostics and a release build that checks the existing signing identity.
