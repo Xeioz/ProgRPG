@@ -81,11 +81,18 @@ extension LocalProgress on DatabaseService {
     final existing = await restoreLocalProfile();
     if (existing == null) {
       final now = DateTime.now().toIso8601String();
-      final id = await db.insert('users', {
-        'name': trimmed,
-        'email': 'local-$now@device.invalid',
-        'password_hash': '',
-        'created_at': now,
+      final id = await db.transaction((txn) async {
+        final created = await txn.insert('users', {
+          'name': trimmed,
+          'email': 'local-$now@device.invalid',
+          'password_hash': '',
+          'created_at': now,
+        });
+        await txn.insert('app_metadata', {
+          'key': tutorialProgressKey(created),
+          'value': jsonEncode(const TutorialProgress().toJson())
+        });
+        return created;
       });
       setCurrentUserId(id);
     } else {

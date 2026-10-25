@@ -1,5 +1,6 @@
 import '../widgets/pixel/pixel_icon.dart';
 import 'saved_activities_screen.dart';
+import '../widgets/activity_stopped_notice.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -50,6 +51,18 @@ class _TimerScreenState extends State<TimerScreen> {
   bool _immersive = false;
   bool _sound = true, _working = false, _allowPop = false, _confirming = false;
   TimerProvider? _routeTimer;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _stopNotice;
+  void _clearStopNotice() {
+    _stopNotice?.close();
+    _stopNotice = null;
+  }
+
+  @override
+  void didUpdateWidget(covariant TimerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.visible && !widget.visible) _clearStopNotice();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +77,7 @@ class _TimerScreenState extends State<TimerScreen> {
       SnackBar(content: Text(text, style: PixelFonts.body(size: 16))));
   @override
   void dispose() {
+    _clearStopNotice();
     if (_routeTimer != null) unawaited(_routeTimer!.releaseFocusRoute());
     if (_immersive) {
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
@@ -123,11 +137,12 @@ class _TimerScreenState extends State<TimerScreen> {
     if (!mounted) return;
     setState(() => _working = false);
     if (saved) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Activity stopped. Recorded time and XP kept.'),
-          action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () => timer.setActivitySaved(id, true))));
+      _stopNotice = showActivityStoppedNotice(
+          context, () => timer.setActivitySaved(id, true));
+      final current = _stopNotice;
+      current!.closed.then((_) {
+        if (identical(_stopNotice, current)) _stopNotice = null;
+      });
     }
   }
 

@@ -18,12 +18,14 @@ import '../widgets/player_avatar.dart';
 import '../services/device_files.dart';
 import '../models/progression_policy.dart';
 import 'backup_screen.dart';
+import 'tutorial_library_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // MENU SCREEN — Tab 4: Settings & Profile
 // ──────────────────────────────────────────────────────────────────────────────
 class MenuScreen extends StatefulWidget {
-  const MenuScreen({super.key});
+  final Future<void> Function()? onReplayTutorial;
+  const MenuScreen({super.key, this.onReplayTutorial});
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -111,6 +113,14 @@ class _MenuScreenState extends State<MenuScreen> {
                     ),
                     child: Column(
                       children: [
+                        _menuRow(
+                            'TUTORIAL & GUIDE',
+                            PixelColors.gold,
+                            () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) => TutorialLibraryScreen(
+                                        onReplay: widget.onReplayTutorial)))),
                         _menuRow(
                             'WEEKLY PROGRESS',
                             PixelColors.emerald,
@@ -217,6 +227,7 @@ class _MenuScreenState extends State<MenuScreen> {
               const RpgIcon('rewards', size: 24)
             else
               PixelIcon(switch (label) {
+                'TUTORIAL & GUIDE' => Icons.menu_book,
                 'WEEKLY PROGRESS' => Icons.bar_chart_rounded,
                 'QUEST CALENDAR' => Icons.calendar_month,
                 'EDIT NAME' => Icons.edit_outlined,

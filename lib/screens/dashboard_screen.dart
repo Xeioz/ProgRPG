@@ -19,13 +19,16 @@ import 'quest_calendar_screen.dart';
 import 'timer_screen.dart';
 import 'stats_screen.dart';
 import 'menu_screen.dart';
+import 'quest_board_screen.dart';
+import '../widgets/tutorial/guided_tour_host.dart';
 import 'tasks/quest_progress_screen.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // ROOT SHELL — five destinations; Home is the central navigation item.
 // ──────────────────────────────────────────────────────────────────────────────
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final bool offerTutorial;
+  const DashboardScreen({super.key, this.offerTutorial = false});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -33,6 +36,11 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
+  final _guide = GlobalKey<GuidedTourHostState>();
+  final Map<String, GlobalKey> _guideTargets = {
+    for (final id in ['player', 'create', 'timer', 'stats', 'calendar', 'menu'])
+      id: GlobalKey()
+  };
   int _statsRevision = 0;
   int _currentIndex = 0;
   final Set<int> _visited = {0};
@@ -67,7 +75,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       _refresh();
       _scheduleMidnight();
       _reconcile();
-      _notificationTap();
+      await _notificationTap();
+      if (mounted && widget.offerTutorial) {
+        await _guide.currentState?.offerIfEligible();
+      }
     });
   }
 
@@ -77,6 +88,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (!mounted || _openingNotification || service.questTap.value == null) {
       return;
     }
+    _guide.currentState?.suspend();
     final data = service.questTap.value!;
     service.questTap.value = null;
     _openingNotification = true;
@@ -225,6 +237,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
+          if (_guide.currentState?.isOpen == true) return;
           if (timerOnly && running) {
             context.read<TimerProvider>().command('pause');
           } else {
@@ -232,47 +245,68 @@ class _DashboardScreenState extends State<DashboardScreen>
           }
         }
       },
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: PixelColors.bgCanvas,
-        body: IndexedStack(
-          index: _currentIndex,
-          children: [
-            const QuestsHomeScreen(),
-            if (_visited.contains(1))
-              TimerScreen(
-                  embedded: true,
-                  visible: _currentIndex == 1 && !_navigating,
-                  onNavigate: _navigate)
-            else
-              const SizedBox.shrink(),
-            if (_visited.contains(2))
-              QuestCalendarScreen(active: _currentIndex == 2 && !_navigating)
-            else
-              const SizedBox.shrink(),
-            if (_visited.contains(3))
-              StatsScreen(
-                  active: _currentIndex == 3 && !_navigating,
-                  revision: _statsRevision)
-            else
-              const SizedBox.shrink(),
-            if (_visited.contains(4))
-              const MenuScreen()
-            else
-              const SizedBox.shrink(),
-          ],
-        ),
-        bottomNavigationBar:
-            timerOnly || MediaQuery.viewInsetsOf(context).bottom > 0
-                ? null
-                : SafeArea(
-                    top: false,
-                    minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                    child: PixelNavBar(
-                      currentIndex: _currentIndex,
-                      onTap: _navigate,
+      child: GuidedTourHost(
+        key: _guide,
+        targets: _guideTargets,
+        onPage: _navigate,
+        currentPage: () => _currentIndex,
+        onCreate: () async {
+          if (!mounted) return;
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const QuestBoardScreen()));
+          if (mounted) await _refresh();
+        },
+        child: Scaffold(
+          extendBody: true,
+          backgroundColor: PixelColors.bgCanvas,
+          body: IndexedStack(
+            index: _currentIndex,
+            children: [
+              QuestsHomeScreen(
+                  guidePlayerKey: _guideTargets['player'],
+                  guideCreateKey: _guideTargets['create']),
+              if (_visited.contains(1))
+                TimerScreen(
+                    embedded: true,
+                    visible: _currentIndex == 1 && !_navigating,
+                    onNavigate: _navigate)
+              else
+                const SizedBox.shrink(),
+              if (_visited.contains(2))
+                QuestCalendarScreen(active: _currentIndex == 2 && !_navigating)
+              else
+                const SizedBox.shrink(),
+              if (_visited.contains(3))
+                StatsScreen(
+                    active: _currentIndex == 3 && !_navigating,
+                    revision: _statsRevision)
+              else
+                const SizedBox.shrink(),
+              if (_visited.contains(4))
+                MenuScreen(
+                    onReplayTutorial: () async => _guide.currentState?.replay())
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
+          bottomNavigationBar:
+              timerOnly || MediaQuery.viewInsetsOf(context).bottom > 0
+                  ? null
+                  : SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      child: PixelNavBar(
+                        currentIndex: _currentIndex,
+                        guideKeys: {
+                          1: _guideTargets['timer']!,
+                          3: _guideTargets['stats']!,
+                          2: _guideTargets['calendar']!,
+                          4: _guideTargets['menu']!
+                        },
+                        onTap: _navigate,
+                      ),
                     ),
-                  ),
+        ),
       ),
     );
   }
@@ -284,11 +318,13 @@ class _DashboardScreenState extends State<DashboardScreen>
 class PixelNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final Map<int, GlobalKey>? guideKeys;
 
   const PixelNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.guideKeys,
   });
 
   static const _items = [
@@ -324,80 +360,84 @@ class PixelNavBar extends StatelessWidget {
                       children: List.generate(_items.length, (i) {
                     final active = _items[i].index == currentIndex;
                     return Expanded(
-                        child: Semantics(
-                            button: true,
-                            selected: active,
-                            label: _items[i].label,
-                            child: Tooltip(
-                                message: _items[i].label,
-                                child: Material(
-                                    color: active
-                                        ? PixelColors.gold
-                                            .withValues(alpha: .15)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: InkWell(
-                                        key: ValueKey(
-                                            'nav-${_items[i].label.toLowerCase()}'),
+                        child: KeyedSubtree(
+                            key: guideKeys?[_items[i].index],
+                            child: Semantics(
+                                button: true,
+                                selected: active,
+                                label: _items[i].label,
+                                child: Tooltip(
+                                    message: _items[i].label,
+                                    child: Material(
+                                        color: active
+                                            ? PixelColors.gold.withValues(
+                                                alpha: .15)
+                                            : Colors.transparent,
                                         borderRadius: BorderRadius.circular(10),
-                                        onTap: () {
-                                          AppSounds.click();
-                                          onTap(_items[i].index);
-                                        },
-                                        child: ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                                minHeight: 48, minWidth: 48),
-                                            child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        vertical: 4),
-                                                child: Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      ExcludeSemantics(
-                                                          child: RpgIcon(
-                                                              _items[i].icon,
-                                                              size: i == 2
-                                                                  ? 28
-                                                                  : 22,
-                                                              color: active
-                                                                  ? null
-                                                                  : PixelColors
-                                                                      .navInactive)),
-                                                      if (!large) ...[
-                                                        const SizedBox(
-                                                            height: 4),
-                                                        ExcludeSemantics(
-                                                            child: FittedBox(
-                                                                fit: BoxFit
-                                                                    .scaleDown,
-                                                                child: Text(
-                                                                    _items[i].label[
-                                                                            0] +
-                                                                        _items[i]
-                                                                            .label
-                                                                            .substring(
-                                                                                1)
-                                                                            .toLowerCase(),
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    style: TextStyle(
-                                                                        fontFamily:
-                                                                            'Monocraft',
-                                                                        fontSize:
-                                                                            12,
-                                                                        height:
-                                                                            1.2,
-                                                                        color: active
-                                                                            ? PixelColors.gold
-                                                                            : PixelColors.navInactive))))
-                                                      ],
-                                                    ]))))))));
+                                        child: InkWell(
+                                            key: ValueKey(
+                                                'nav-${_items[i].label.toLowerCase()}'),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            onTap: () {
+                                              AppSounds.click();
+                                              onTap(_items[i].index);
+                                            },
+                                            child: ConstrainedBox(
+                                                constraints:
+                                                    const BoxConstraints(
+                                                        minHeight: 48,
+                                                        minWidth: 48),
+                                                child: Padding(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(vertical: 4),
+                                                    child: Column(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .center,
+                                                        children: [
+                                                          ExcludeSemantics(
+                                                              child: RpgIcon(
+                                                                  _items[i]
+                                                                      .icon,
+                                                                  size: i == 2
+                                                                      ? 28
+                                                                      : 22,
+                                                                  color: active
+                                                                      ? null
+                                                                      : PixelColors
+                                                                          .navInactive)),
+                                                          if (!large) ...[
+                                                            const SizedBox(
+                                                                height: 4),
+                                                            ExcludeSemantics(
+                                                                child: FittedBox(
+                                                                    fit: BoxFit
+                                                                        .scaleDown,
+                                                                    child: Text(
+                                                                        _items[i].label[0] +
+                                                                            _items[i]
+                                                                                .label
+                                                                                .substring(
+                                                                                    1)
+                                                                                .toLowerCase(),
+                                                                        textAlign:
+                                                                            TextAlign
+                                                                                .center,
+                                                                        style: TextStyle(
+                                                                            fontFamily:
+                                                                                'Monocraft',
+                                                                            fontSize:
+                                                                                12,
+                                                                            height:
+                                                                                1.2,
+                                                                            color: active
+                                                                                ? PixelColors.gold
+                                                                                : PixelColors.navInactive))))
+                                                          ],
+                                                        ])))))))));
                   })),
                 ]))));
   }

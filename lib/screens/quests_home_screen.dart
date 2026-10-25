@@ -29,7 +29,8 @@ import '../models/progression_policy.dart';
 // Player Header Card + Daily / Main / Side Quests
 // ──────────────────────────────────────────────────────────────────────────────
 class QuestsHomeScreen extends StatefulWidget {
-  const QuestsHomeScreen({super.key});
+  final GlobalKey? guidePlayerKey, guideCreateKey;
+  const QuestsHomeScreen({super.key, this.guidePlayerKey, this.guideCreateKey});
 
   @override
   State<QuestsHomeScreen> createState() => _QuestsHomeScreenState();
@@ -161,7 +162,9 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                        child: _buildPlayerCard(auth, gam, dashboard),
+                        child: KeyedSubtree(
+                            key: widget.guidePlayerKey,
+                            child: _buildPlayerCard(auth, gam, dashboard)),
                       ),
                     ),
                     SliverToBoxAdapter(
@@ -259,11 +262,13 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   Text('${context.watch<DashboardProvider>().unreadReminders}'),
               child: const PixelIcon(Icons.notifications_outlined,
                   color: PixelColors.gold))),
-      IconButton(
-          key: const ValueKey('home-create-shortcut'),
-          tooltip: 'Create quest',
-          onPressed: _creating ? null : _createQuest,
-          icon: const RpgIcon('plus', size: 24)),
+      KeyedSubtree(
+          key: widget.guideCreateKey,
+          child: IconButton(
+              key: const ValueKey('home-create-shortcut'),
+              tooltip: 'Create quest',
+              onPressed: _creating ? null : _createQuest,
+              icon: const RpgIcon('plus', size: 24))),
       IconButton(
           tooltip: 'Avatar rewards',
           onPressed: () => Navigator.push(context,

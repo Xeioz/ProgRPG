@@ -7,6 +7,7 @@ import '../providers/timer_provider.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
+import '../widgets/activity_stopped_notice.dart';
 
 class SavedActivitiesScreen extends StatefulWidget {
   const SavedActivitiesScreen({super.key});
@@ -19,6 +20,18 @@ class _SavedActivitiesScreenState extends State<SavedActivitiesScreen> {
   bool _loading = false, _more = true;
   int? _stopping;
   String? _error;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _stopNotice;
+  void _clearStopNotice() {
+    _stopNotice?.close();
+    _stopNotice = null;
+  }
+
+  @override
+  void dispose() {
+    _clearStopNotice();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -65,16 +78,15 @@ class _SavedActivitiesScreenState extends State<SavedActivitiesScreen> {
     }
     await _load(refresh: true);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Activity stopped. Time, XP and history kept.'),
-      action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            if (await timer.setActivitySaved(id, true) && mounted) {
-              await _load(refresh: true);
-            }
-          }),
-    ));
+    _stopNotice = showActivityStoppedNotice(context, () async {
+      if (await timer.setActivitySaved(id, true) && mounted) {
+        await _load(refresh: true);
+      }
+    });
+    final current = _stopNotice;
+    current!.closed.then((_) {
+      if (identical(_stopNotice, current)) _stopNotice = null;
+    });
   }
 
   @override
@@ -117,8 +129,13 @@ class _SavedActivitiesScreenState extends State<SavedActivitiesScreen> {
                                     TextButton.icon(
                                         onPressed: _stopping != null
                                             ? null
-                                            : () => Navigator.pop(context,
-                                                TimerSession.fromRow(record)),
+                                            : () {
+                                                _clearStopNotice();
+                                                Navigator.pop(
+                                                    context,
+                                                    TimerSession.fromRow(
+                                                        record));
+                                              },
                                         icon: const PixelIcon(Icons.play_arrow),
                                         label: const Text('Continue activity')),
                                     TextButton.icon(

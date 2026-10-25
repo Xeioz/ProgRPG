@@ -11,6 +11,7 @@ import '../models/goal.dart';
 import '../models/avatar_reward.dart';
 import '../models/progression_policy.dart';
 import '../models/task.dart';
+import '../models/tutorial_progress.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';
 import '../models/weekly_progress.dart';

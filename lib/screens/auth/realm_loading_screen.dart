@@ -30,8 +30,8 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen> {
       setState(() => _busy = false);
       return;
     }
-    Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const DashboardScreen()));
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+        builder: (_) => const DashboardScreen(offerTutorial: true)));
   }
 
   @override
