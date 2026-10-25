@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_sounds.dart';
+import 'native_reminder_alarms.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -60,6 +61,28 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool? _testSupported, _testAndroid;
+  bool _nativeAlarms = true;
+  final _alarms = NativeReminderAlarms();
+  bool get usesNativeAlarms => _android && _nativeAlarms;
+  Future<List<PendingNotificationRequest>> _pendingAlarms() => usesNativeAlarms
+      ? _alarms.pending()
+      : _plugin.pendingNotificationRequests();
+  Future<void> _cancelAlarm(int id) async {
+    if (usesNativeAlarms) await _alarms.cancel(id);
+    await _plugin.cancel(id);
+  }
+
+  Future<void> _cancelLegacy(int id) async {
+    try {
+      await _plugin.cancel(id);
+    } catch (_) {
+      await _record(
+          'Legacy alarm $id could not be cancelled; native scheduling continues.',
+          error: true);
+    }
+  }
+
+  Future<void> openBackgroundSettings() => _alarms.backgroundSettings();
   DateTime Function() now = DateTime.now;
   Future<String> Function() timeZoneName = () async =>
       await const MethodChannel('progrpg/device')
@@ -67,7 +90,9 @@ class NotificationService {
       (throw StateError('Could not read the phone time zone.'));
   static bool _zonesReady = false;
   @visibleForTesting
-  NotificationService.testing({bool android = true, String zone = 'UTC'}) {
+  NotificationService.testing(
+      {bool android = true, String zone = 'UTC', bool nativeAndroid = false}) {
+    _nativeAlarms = nativeAndroid;
     timeZoneName = () async => zone;
     _testSupported = true;
     _testAndroid = android;
@@ -146,8 +171,13 @@ class NotificationService {
     lastAttempt = '${now().toLocal().toIso8601String()}: $message';
     reminderWarning.value = error ? message : null;
     try {
-      await (await SharedPreferences.getInstance())
-          .setString('reminder_last_attempt', lastAttempt!);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('reminder_last_attempt', lastAttempt!);
+      if (error) await prefs.setString('reminder_last_error', lastAttempt!);
+      final events = prefs.getStringList('reminder_events') ?? [];
+      events.add(lastAttempt!);
+      await prefs.setStringList('reminder_events',
+          events.skip((events.length - 20).clamp(0, events.length)).toList());
     } catch (_) {}
   }
 
@@ -177,7 +207,7 @@ class NotificationService {
     final channel = (await android?.getNotificationChannels())
         ?.where((c) => c.id == reminderChannel)
         .firstOrNull;
-    final pending = await _plugin.pendingNotificationRequests();
+    final pending = await _pendingAlarms();
     final prefs = await SharedPreferences.getInstance();
     return {
       'Phone notifications': await _allowed() ? 'Allowed' : 'Blocked',
@@ -196,8 +226,66 @@ class NotificationService {
       'Last scheduling attempt': lastAttempt ??
           prefs.getString('reminder_last_attempt') ??
           'None recorded',
+      'Last scheduling error (retained)':
+          prefs.getString('reminder_last_error') ?? 'None recorded',
+      'Recent scheduling events': (prefs.getStringList('reminder_events') ?? [])
+          .reversed
+          .take(8)
+          .join('\n'),
+      'Test alarm registered':
+          pending.any((p) => p.id == reminderTestId) ? 'Yes' : 'No',
+      ...await _nativeHealth(),
       'Delivery':
           'Registration is not confirmation that an alert was seen or heard.'
+    };
+  }
+
+  Future<Map<String, String>> _nativeHealth() async {
+    if (!usesNativeAlarms) return {};
+    final records = await _alarms.records();
+    final health = await _alarms.health();
+    String next(String kind) {
+      final rows = records
+          .where((r) => kind == 'daily'
+              ? r['kind'] == 'daily'
+              : kind == 'test'
+                  ? r['kind'] == 'test'
+                  : ['main', 'side'].contains(r['kind']))
+          .toList()
+        ..sort((a, b) => (a['epoch'] as num).compareTo(b['epoch'] as num));
+      if (rows.isEmpty) return 'None';
+      final r = rows.first;
+      return '${DateTime.fromMillisecondsSinceEpoch((r['epoch'] as num).toInt()).toLocal()} · alarm ${r['id']} · ${r['timing']}';
+    }
+
+    final events = jsonDecode(health['events'] as String? ?? '[]') as List;
+    return {
+      'Alarm engine': '${health['engine']}',
+      'Device': '${health['device']}',
+      'Battery optimization exemption': health['batteryUnrestricted'] == true
+          ? 'Exempt'
+          : 'Not exempt; check app background settings if delivery fails',
+      'Daily alarms registered':
+          '${records.where((r) => r['kind'] == 'daily').length}',
+      'Main/Side alarms registered': '${records.where((r) => [
+            'main',
+            'side'
+          ].contains(r['kind'])).length}',
+      'Alarm token check': records.every((r) => r['tokenPresent'] == true)
+          ? 'Saved alarm tokens present (not a delivery receipt)'
+          : 'Missing token; use Refresh and repair alarms',
+      'Next Daily reminder': next('daily'),
+      'Next deadline reminder': next('deadline'),
+      'Next test alarm': next('test'),
+      'Last receiver error (retained)': health['lastError'] == ''
+          ? 'None recorded'
+          : NativeReminderAlarms.describeEvent(health['lastError']),
+      'Receiver events': events.isEmpty
+          ? 'None yet'
+          : events.reversed
+              .take(8)
+              .map(NativeReminderAlarms.describeEvent)
+              .join('\n'),
     };
   }
 
@@ -213,6 +301,19 @@ class NotificationService {
                     AndroidFlutterLocalNotificationsPlugin>()
                 ?.canScheduleExactNotifications() ==
             true;
+    if (usesNativeAlarms) {
+      await _cancelLegacy(reminderTestId);
+      final result = await _alarms.schedule(
+          id: reminderTestId,
+          title: 'ProgRPG scheduled test',
+          body: 'Background reminder test. No quest progress is changed.',
+          payload: '',
+          kind: 'test',
+          at: now().add(const Duration(minutes: 1)));
+      await _record(
+          'One-minute test verified: ${result['epoch']} (${result['timing']}); receiver delivery not yet confirmed');
+      return;
+    }
     await _plugin.zonedSchedule(
         reminderTestId,
         'ProgRPG scheduled test',
@@ -274,6 +375,15 @@ class NotificationService {
     if (launch?.didNotificationLaunchApp == true) {
       _receivePayload(launch?.notificationResponse?.payload);
     }
+    if (usesNativeAlarms) {
+      NativeReminderAlarms.channel.setMethodCallHandler((call) async {
+        if (call.method == 'reminderTap') {
+          _receivePayload(call.arguments as String?);
+        }
+      });
+      final payload = await _alarms.launchPayload();
+      if (payload != null) _receivePayload(payload);
+    }
     _initialized = true;
   }
 
@@ -313,28 +423,52 @@ class NotificationService {
   }
 
   Future<void> scheduleTaskReminder(Task task,
-          {bool requestPermission = true}) =>
-      _serialize(() => _scheduleTaskReminder(task, requestPermission));
+          {bool requestPermission = true, bool force = false}) =>
+      _serialize(
+          () => _scheduleTaskReminder(task, requestPermission, force: force));
 
-  Future<void> _scheduleTaskReminder(Task task, bool request) async {
+  Future<void> _scheduleTaskReminder(Task task, bool request,
+      {bool force = false}) async {
     if (!_supported) return;
     await init();
     try {
       if (task.questType == QuestType.daily) {
-        await _scheduleDailyReminder(task, request);
+        if (usesNativeAlarms) {
+          await _scheduleNativeDaily(task, request, force: force);
+        } else {
+          await _scheduleDailyReminder(task, request);
+        }
         return;
       }
       if (task.status == TaskStatus.completed ||
           task.dueDate == null ||
           !task.dueDate!.isAfter(now())) {
-        await _plugin.cancel(task.id);
+        await _cancelAlarm(task.id);
         return;
       }
       await _checkAllowed(request);
       final instant = task.reminderAt ??
           task.dueDate!.subtract(const Duration(minutes: 15));
-      final pending = await _plugin.pendingNotificationRequests();
+      final pending = await _pendingAlarms();
       final existing = pending.where((p) => p.id == task.id).firstOrNull;
+      if (usesNativeAlarms &&
+          existing != null &&
+          !instant.isAfter(now()) &&
+          force) {
+        // A one-shot record is removed when its receiver starts. A remaining
+        // record can be explicitly repaired without replaying a posted alert.
+        await _alarms.schedule(
+            id: task.id,
+            title: 'Quest due soon: ${task.title}',
+            body: 'This quest is due soon. Open ProgRPG to view its deadline.',
+            payload: _payload(task),
+            kind: task.questType.name,
+            at: now().add(const Duration(seconds: 2)),
+            deadline: task.dueDate);
+        await _record(
+            'Quest ${task.id}: overdue alarm registration repaired; delivery not confirmed');
+        return;
+      }
       if (existing != null &&
           existing.payload == _payload(task) &&
           !instant.isAfter(now())) {
@@ -346,11 +480,15 @@ class NotificationService {
         final state =
             (await SharedPreferences.getInstance()).getString(_key(task));
         if (state == 'registered' || state == 'immediate') return;
-        await _plugin.cancel(task.id);
+        await _cancelAlarm(task.id);
         await _postDueSoon(task, request: false);
         return;
       }
-      await _plugin.cancel(task.id);
+      if (usesNativeAlarms) {
+        await _cancelLegacy(task.id);
+      } else {
+        await _plugin.cancel(task.id);
+      }
       final precise = _android &&
           await _plugin
                   .resolvePlatformSpecificImplementation<
@@ -358,18 +496,30 @@ class NotificationService {
                   ?.canScheduleExactNotifications() ==
               true;
       final due = task.dueDate!.toLocal();
-      await _plugin.zonedSchedule(
-          task.id,
-          'Quest due soon: ${task.title}',
-          'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
-          tz.TZDateTime.from(instant.toUtc(), tz.UTC),
-          _details,
-          payload: _payload(task),
-          androidScheduleMode: precise
-              ? AndroidScheduleMode.exactAllowWhileIdle
-              : AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime);
+      if (usesNativeAlarms) {
+        await _alarms.schedule(
+            id: task.id,
+            title: 'Quest due soon: ${task.title}',
+            body:
+                'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+            payload: _payload(task),
+            kind: task.questType.name,
+            at: instant,
+            deadline: task.dueDate);
+      } else {
+        await _plugin.zonedSchedule(
+            task.id,
+            'Quest due soon: ${task.title}',
+            'Due ${due.month}/${due.day} at ${due.hour.toString().padLeft(2, '0')}:${due.minute.toString().padLeft(2, '0')}',
+            tz.TZDateTime.from(instant.toUtc(), tz.UTC),
+            _details,
+            payload: _payload(task),
+            androidScheduleMode: precise
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime);
+      }
       await _mark(task, 'registered');
       await _record(
           'Quest ${task.id}: registered for ${instant.toLocal().toIso8601String()} (${precise ? 'precise' : 'approximate'})');
@@ -378,10 +528,60 @@ class NotificationService {
       await _record(
           error is StateError
               ? error.message.toString()
-              : 'Reminder scheduling failed (${error.runtimeType}). Open reminder diagnostics and retry.',
+              : 'Reminder scheduling failed (${error is PlatformException ? error.code : error.runtimeType}). Open reminder diagnostics and retry.',
           error: true);
       rethrow;
     }
+  }
+
+  Future<void> _scheduleNativeDaily(Task task, bool request,
+      {bool force = false}) async {
+    if (task.dailyReminderMinute == null) {
+      await _cancelAlarm(task.id);
+      return;
+    }
+    await _checkAllowed(request);
+    final local = now().toLocal();
+    final day =
+        '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+    final payload = jsonEncode({
+      'kind': 'quest',
+      'taskId': task.id,
+      'userId': task.userId,
+      'dailyMinute': task.dailyReminderMinute,
+      'title': task.title,
+      'starts': day,
+      'skipToday':
+          task.status == TaskStatus.completed && task.occurrenceDay == day
+    });
+    final existing =
+        (await _alarms.records()).where((r) => r['id'] == task.id).firstOrNull;
+    final precise = await _plugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.canScheduleExactNotifications() ==
+        true;
+    if (!force &&
+        existing != null &&
+        existing['payload'] == payload &&
+        existing['timing'] == (precise ? 'precise' : 'approximate') &&
+        existing['tokenPresent'] == true &&
+        DateTime.fromMillisecondsSinceEpoch((existing['epoch'] as num).toInt())
+            .isAfter(now())) {
+      return;
+    }
+    await _cancelLegacy(task.id);
+    final result = await _alarms.schedule(
+        id: task.id,
+        title: 'Daily quest: ${task.title}',
+        body: 'Time for ${task.title}. Open ProgRPG to record your progress.',
+        payload: payload,
+        kind: 'daily',
+        dailyMinute: task.dailyReminderMinute,
+        skipToday:
+            task.status == TaskStatus.completed && task.occurrenceDay == day);
+    await _record(
+        'Daily quest ${task.id}: native alarm verified for ${result['epoch']} (${result['timing']})');
   }
 
   Future<void> _scheduleDailyReminder(Task task, bool request) async {
@@ -406,7 +606,7 @@ class NotificationService {
       'zone': zone.name,
       'starts': '${next.year}-${next.month}-${next.day}'
     });
-    final pending = await _plugin.pendingNotificationRequests();
+    final pending = await _pendingAlarms();
     if (pending.any((p) => p.id == task.id && p.payload == payload)) return;
     final precise = !_android ||
         await _plugin
@@ -446,7 +646,7 @@ class NotificationService {
   Future<void> cancelReminder(int id) async {
     if (!_supported) return;
     await init();
-    await _plugin.cancel(id);
+    await _cancelAlarm(id);
     await _plugin.cancel(-id);
   }
 
@@ -516,6 +716,7 @@ class NotificationService {
   Future<void> resetAfterRestore(List<Task> tasks) async {
     if (!_supported) return;
     await init();
+    if (usesNativeAlarms) await _alarms.cancelAll();
     await _plugin.cancelAll();
     final prefs = await SharedPreferences.getInstance();
     for (final key
@@ -526,18 +727,37 @@ class NotificationService {
     await reconcile(tasks);
   }
 
-  Future<void> reconcile(List<Task> tasks) async {
+  Future<void> reconcile(List<Task> tasks, {bool force = false}) async {
     if (!_supported) return;
     await init();
+    // Retire legacy scheduled quest alarms on upgrade. Immediate notifications
+    // and timer alarms keep their existing plugin implementation.
+    if (usesNativeAlarms) {
+      List<PendingNotificationRequest> legacyRequests = [];
+      try {
+        legacyRequests = await _plugin.pendingNotificationRequests();
+      } catch (_) {
+        await _record(
+            'Legacy alarm cache could not be read; native repair continues.',
+            error: true);
+      }
+      for (final legacy in legacyRequests) {
+        if ((legacy.id > 0 && legacy.id < timerStatusId) ||
+            legacy.id == reminderTestId) {
+          await _cancelLegacy(legacy.id);
+        }
+      }
+    }
     final ids = tasks.expand((t) => [t.id, -t.id]).toSet();
-    for (final pending in await _plugin.pendingNotificationRequests()) {
+    for (final pending in await _pendingAlarms()) {
       if (pending.id >= timerStatusId) continue;
-      if (!ids.contains(pending.id)) await _plugin.cancel(pending.id);
+      if (!ids.contains(pending.id)) await _cancelAlarm(pending.id);
     }
     String? failure;
     for (final task in tasks) {
       try {
-        await scheduleTaskReminder(task, requestPermission: false);
+        await scheduleTaskReminder(task,
+            requestPermission: false, force: force);
       } catch (_) {
         failure =
             reminderWarning.value ?? 'Phone reminders could not be refreshed.';
@@ -594,8 +814,8 @@ class NotificationService {
     final countdown = s.targetMs != null;
     await _plugin.show(
         timerStatusId,
-        '${s.mode.name.toUpperCase()} • ${s.state}',
-        'Open ProgRPG → Timer to manage this session.',
+        '${s.mode.name.toUpperCase()} â€¢ ${s.state}',
+        'Open ProgRPG â†’ Timer to manage this session.',
         NotificationDetails(
             android: AndroidNotificationDetails('timer_status', 'Active timer',
                 importance: Importance.low,

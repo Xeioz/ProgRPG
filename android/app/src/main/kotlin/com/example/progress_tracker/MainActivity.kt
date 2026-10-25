@@ -27,9 +27,54 @@ class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
     private var exportData: String? = null
     private val io = Executors.newSingleThreadExecutor()
+    private var reminders: MethodChannel? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(ReminderAlarms.TAP)?.let {
+            reminders?.invokeMethod("reminderTap", it, object : MethodChannel.Result {
+                override fun success(result: Any?) { intent.removeExtra(ReminderAlarms.TAP) }
+                override fun error(code: String, message: String?, details: Any?) { }
+                override fun notImplemented() { }
+            })
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        reminders = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/reminders").also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method in setOf("schedule", "pending", "cancel", "cancelAll", "health")) {
+                    // Persisting and restoring alarms must not block Flutter's UI thread.
+                    io.execute {
+                        try {
+                            val response: Any? = when (call.method) {
+                                "schedule" -> ReminderAlarms.schedule(applicationContext, call.arguments as Map<*, *>)
+                                "pending" -> ReminderAlarms.pending(applicationContext)
+                                "cancel" -> { ReminderAlarms.cancel(applicationContext, (call.arguments as Number).toInt()); null }
+                                "cancelAll" -> { ReminderAlarms.clear(applicationContext); null }
+                                else -> ReminderAlarms.health(applicationContext)
+                            }
+                            runOnUiThread { result.success(response) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("REMINDER_${e.javaClass.simpleName}",
+                                "Android reminder operation failed (${e.javaClass.simpleName}).", null) }
+                        }
+                    }
+                } else {
+                    try {
+                        when (call.method) {
+                            "launchPayload" -> { val payload = intent.getStringExtra(ReminderAlarms.TAP); intent.removeExtra(ReminderAlarms.TAP); result.success(payload) }
+                            "backgroundSettings" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))); result.success(null) }
+                            else -> result.notImplemented()
+                        }
+                    } catch (e: Exception) {
+                        result.error("REMINDER_${e.javaClass.simpleName}", "Android reminder operation failed (${e.javaClass.simpleName}).", null)
+                    }
+                }
+            }
+        }
         audio = RpgAudio(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "progrpg/device")
             .setMethodCallHandler { call, result ->
@@ -147,6 +192,7 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         audio?.release()
         audio = null
+        io.shutdown()
         super.onDestroy()
     }
 

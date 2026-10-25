@@ -61,13 +61,19 @@ class _ReminderHealthPanelState extends State<ReminderHealthPanel>
           .toList()
         ..sort((a, b) =>
             (a.reminderAt ?? a.dueDate!).compareTo(b.reminderAt ?? b.dueDate!));
-      health['Next deadline reminder'] = future.isEmpty
+      health[
+          service.usesNativeAlarms
+              ? 'Next deadline in quest data'
+              : 'Next deadline reminder'] = future.isEmpty
           ? 'None'
           : (future.first.reminderAt ??
                   future.first.dueDate!.subtract(const Duration(minutes: 15)))
               .toLocal()
               .toString()
               .substring(0, 16);
+      health['Daily reminders enabled in quests'] =
+          '${tasks.where((t) => t.questType == QuestType.daily && t.dailyReminderMinute != null).length}';
+      health['Main/Side quests with future deadlines'] = '${future.length}';
       if (context.mounted) setState(() => _health = health);
     } catch (_) {
       if (context.mounted) {
@@ -114,7 +120,7 @@ class _ReminderHealthPanelState extends State<ReminderHealthPanel>
         if (_expanded) ...[
           const SizedBox(height: 12),
           const Text(
-              'Main and Side quests remind 15 minutes before the deadline. The in-app inbox does not confirm Android delivery.'),
+              'Daily reminders use their chosen local time. Main and Side quests remind 15 minutes before the deadline. Android runs scheduled reminders without keeping ProgRPG open. Receiver events show what actually ran; they do not prove you saw or heard an alert.'),
           const SizedBox(height: 16),
           for (final item in _health.entries)
             Padding(
@@ -188,6 +194,20 @@ class _ReminderHealthPanelState extends State<ReminderHealthPanel>
             TextButton(
                 onPressed: _busy ? null : () => _run(_refresh),
                 child: const Text('Refresh status')),
+            TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => _run(() async {
+                          await service.reconcile(
+                              await context.read<DatabaseService>().getTasks(),
+                              force: true);
+                        }),
+                child: const Text('Refresh and repair alarms')),
+            if (service.usesNativeAlarms)
+              TextButton(
+                  onPressed:
+                      _busy ? null : () => _run(service.openBackgroundSettings),
+                  child: const Text('App background settings')),
             TextButton(
                 onPressed: _busy
                     ? null
