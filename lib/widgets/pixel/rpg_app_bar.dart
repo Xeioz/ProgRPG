@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
 import 'pixel_icon.dart';
@@ -40,23 +41,24 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
       Size.fromHeight(height + (bottom?.preferredSize.height ?? 0));
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     final back = leading ??
         (automaticallyImplyLeading && Navigator.canPop(context)
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: () => Navigator.maybePop(context),
-                icon: const PixelIcon(Icons.arrow_back))
+                icon: PixelIcon(Icons.arrow_back, color: palette.textBright))
             : null);
     final items = actions ?? const <Widget>[];
     return ColoredBox(
-        color: PixelColors.bgCanvas,
+        color: palette.bgCanvas,
         child: SafeArea(
             bottom: false,
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: RpgFrame(
-                    trim: const Color(0xffc99d63),
-                    background: PixelColors.navBg,
+                    trim: palette.border,
+                    background: palette.navBg,
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     child: Column(children: [
@@ -81,8 +83,7 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                                           child: DefaultTextStyle(
                                               style: PixelFonts.title(
                                                   size: 14,
-                                                  color:
-                                                      const Color(0xffe8c895)),
+                                                  color: palette.accent),
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               textAlign: TextAlign.center,

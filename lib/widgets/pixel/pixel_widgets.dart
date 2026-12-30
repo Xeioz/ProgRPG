@@ -1,6 +1,7 @@
 import 'pixel_icon.dart';
 import 'pixel_motion.dart';
 import 'package:flutter/material.dart';
+import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
 import 'rpg_frame.dart';
 import '../../services/app_sounds.dart';
@@ -26,9 +27,10 @@ class PixelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     return RpgFrame(
-        trim: goldBorder ? const Color(0xffc99d63) : const Color(0xffcbc7b4),
-        background: background ?? const Color(0xff242037),
+        trim: goldBorder ? palette.border : palette.trimMuted,
+        background: background ?? palette.bgCard,
         ornate: goldBorder,
         padding: padding.add(const EdgeInsets.all(6)),
         child: child);
@@ -41,7 +43,7 @@ class PixelCard extends StatelessWidget {
 class PixelProgressBar extends StatelessWidget {
   final double value; // 0.0 to 1.0
   final Color fillColor;
-  final Color emptyColor;
+  final Color? emptyColor;
   final int segments;
   final double height;
   final String? label;
@@ -50,7 +52,7 @@ class PixelProgressBar extends StatelessWidget {
     super.key,
     required this.value,
     this.fillColor = PixelColors.crimson,
-    this.emptyColor = const Color(0xFF2a2a3e),
+    this.emptyColor,
     this.segments = 20,
     this.height = 14,
     this.label,
@@ -59,6 +61,8 @@ class PixelProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
+    final palette = context.realm;
+    final trackEmpty = emptyColor ?? palette.barTrack;
 
     return Semantics(
       label: label ?? 'Progress',
@@ -73,16 +77,16 @@ class PixelProgressBar extends StatelessWidget {
                       if (label != null) ...[
                         Text(label!,
                             style: PixelFonts.label(
-                                size: 14, color: PixelColors.textMuted)),
+                                size: 14, color: palette.textMuted)),
                         const SizedBox(height: 3),
                       ],
                       Container(
                         height: height,
                         decoration: BoxDecoration(
-                          color: PixelColors.bgCanvas,
+                          color: palette.bgCanvas,
                           borderRadius: BorderRadius.circular(3),
                           border: Border.all(
-                              color: PixelColors.frameOuter, width: 1.5),
+                              color: palette.frameOutline, width: 1.5),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(2),
@@ -94,7 +98,7 @@ class PixelProgressBar extends StatelessWidget {
                                 child: Container(
                                   margin: const EdgeInsets.all(1.5),
                                   decoration: BoxDecoration(
-                                    color: isFilled ? fillColor : emptyColor,
+                                    color: isFilled ? fillColor : trackEmpty,
                                     borderRadius: BorderRadius.circular(1),
                                   ),
                                 ),
@@ -112,7 +116,7 @@ class PixelProgressBar extends StatelessWidget {
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL BUTTON — tactile 3D retro button with pressed animation
 // ──────────────────────────────────────────────────────────────────────────────
-class PixelButton extends StatelessWidget {
+class PixelButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final Color color;
@@ -129,57 +133,91 @@ class PixelButton extends StatelessWidget {
       this.fontSize = 10,
       this.icon,
       this.isLoading = false});
+
+  @override
+  State<PixelButton> createState() => _PixelButtonState();
+}
+
+class _PixelButtonState extends State<PixelButton> {
+  bool _pressed = false;
+
   @override
   Widget build(BuildContext context) {
-    final foreground = textColor == PixelColors.bgCanvas
-        ? PixelColors.textBright
-        : textColor ?? PixelColors.textBright;
-    return ElevatedButton(
-      onPressed: isLoading || onPressed == null
-          ? null
-          : () {
-              AppSounds.click();
-              onPressed!();
-            },
-      style: ElevatedButton.styleFrom(
-              backgroundColor: PixelColors.bgCardDark,
-              foregroundColor: foreground,
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              shape: RpgBorder(side: BorderSide(color: color, width: 2)))
-          .copyWith(
-              animationDuration: Duration(
-                  milliseconds:
-                      MediaQuery.disableAnimationsOf(context) ? 0 : 120),
-              backgroundColor: WidgetStateProperty.resolveWith((states) =>
-                  states.contains(WidgetState.pressed)
-                      ? Color.lerp(PixelColors.bgCardDark, color, .22)
-                      : PixelColors.bgCardDark),
-              elevation: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.pressed) ? 0 : 3)),
-      child: isLoading
-          ? Semantics(
-              label: 'Saving',
-              liveRegion: true,
-              child: const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2)))
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                  if (icon != null) ...[icon!, const SizedBox(width: 8)],
-                  Flexible(
-                      child: Text(label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                              fontFamily: 'Monocraft',
-                              fontFamilyFallback: const ['AppSans'],
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: foreground))),
-                ]),
+    final palette = context.realm;
+    final enabled = !widget.isLoading && widget.onPressed != null;
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final foreground =
+        widget.textColor == PixelColors.bgCanvas || widget.textColor == null
+            ? palette.textBright
+            : widget.textColor!;
+    final fillBase = palette.bgCardDark;
+
+    return Listener(
+      onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onPointerUp: enabled ? (_) => setState(() => _pressed = false) : null,
+      onPointerCancel:
+          enabled ? (_) => setState(() => _pressed = false) : null,
+      child: AnimatedContainer(
+        duration: Duration(milliseconds: reduce ? 0 : 90),
+        transform:
+            Matrix4.translationValues(0, (_pressed && !reduce) ? 2.0 : 0.0, 0),
+        child: ElevatedButton(
+          onPressed: !enabled
+              ? null
+              : () {
+                  AppSounds.click();
+                  widget.onPressed!();
+                },
+          style: ElevatedButton.styleFrom(
+                  backgroundColor: fillBase,
+                  foregroundColor: foreground,
+                  minimumSize: const Size(48, 48),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  shape: RpgBorder(
+                      side: BorderSide(color: widget.color, width: 2)))
+              .copyWith(
+                  animationDuration: Duration(milliseconds: reduce ? 0 : 120),
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.pressed)) {
+                      return Color.lerp(fillBase, widget.color, .24);
+                    }
+                    if (states.contains(WidgetState.hovered)) {
+                      return Color.lerp(fillBase, widget.color, .12);
+                    }
+                    return fillBase;
+                  }),
+                  elevation: WidgetStateProperty.resolveWith((states) =>
+                      states.contains(WidgetState.pressed) ? 0 : 3)),
+          child: widget.isLoading
+              ? Semantics(
+                  label: 'Saving',
+                  liveRegion: true,
+                  child: const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2)))
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (widget.icon != null) ...[
+                      widget.icon!,
+                      const SizedBox(width: 8)
+                    ],
+                    Flexible(
+                        child: Text(widget.label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontFamily: 'Monocraft',
+                                fontFamilyFallback: const ['AppSans'],
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: foreground))),
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

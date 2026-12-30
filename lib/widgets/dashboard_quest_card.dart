@@ -1,6 +1,7 @@
 import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../models/progression_policy.dart';
 import '../theme/pixel_theme.dart';
@@ -69,15 +70,16 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     final t = widget.task;
     final done = t.status == TaskStatus.completed;
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final palette = context.realm;
     final accent = t.questType == QuestType.main
-        ? PixelColors.gold
-        : PixelColors.xpBlueBright;
+        ? palette.accent
+        : palette.secondary;
     final titleText = Text(t.title,
         maxLines: widget.compact ? 2 : 3,
         overflow: TextOverflow.ellipsis,
         style: PixelFonts.body(
                 size: 18,
-                color: done ? PixelColors.textMuted : PixelColors.textBright)
+                color: done ? palette.textMuted : palette.textBright)
             .copyWith(
                 fontWeight: FontWeight.w700,
                 decoration:
@@ -123,26 +125,24 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                        color: done
-                            ? PixelColors.emerald
-                            : const Color(0xff171522),
+                        color: done ? PixelColors.emerald : palette.bgCanvas,
                         border: Border.all(
                             color: done
                                 ? PixelColors.emerald
-                                : const Color(0xffded8c2),
+                                : palette.trimMuted,
                             width: 2),
                         borderRadius: BorderRadius.circular(2)),
                     child: done
-                        ? const PixelIcon(Icons.check,
-                            color: PixelColors.bgCanvas, size: 23)
+                        ? PixelIcon(Icons.check,
+                            color: palette.bgCanvas, size: 23)
                         : null)));
     return RpgFrame(
         trim: done
             ? const Color(0xff7fa98b)
             : t.questType == QuestType.main
-                ? const Color(0xffc99d63)
-                : const Color(0xffcbc7b4),
-        background: done ? const Color(0xff1c1e2b) : const Color(0xff242037),
+                ? palette.border
+                : palette.trimMuted,
+        background: done ? palette.bgCardDark : palette.bgCard,
         padding: EdgeInsets.zero,
         child: Stack(children: [
           InkWell(

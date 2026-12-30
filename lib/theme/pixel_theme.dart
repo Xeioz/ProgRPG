@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/realm_theme.dart';
 import '../widgets/pixel/rpg_border.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -66,41 +67,33 @@ class PixelColors {
 class PixelFonts {
   PixelFonts._();
 
-  /// Primary pixel/retro font — used for all headings, stats, labels, buttons
-  static TextStyle title(
-          {double size = 16, Color color = PixelColors.textBright}) =>
-      TextStyle(
-          fontFamily: 'Monocraft',
-          fontSize: size < 16 ? 16 : size,
-          color: color,
-          height: 1.4);
+  /// Primary pixel/retro font — inherits active theme ink color unless specified
+  static TextStyle title({double size = 16, Color? color}) => TextStyle(
+      fontFamily: 'Monocraft',
+      fontSize: size < 16 ? 16 : size,
+      color: color,
+      height: 1.4);
 
   /// Control labels retain a 14 logical-pixel floor and system text scaling.
-  static TextStyle label(
-          {double size = 14, Color color = PixelColors.textBright}) =>
-      TextStyle(
-          fontFamily: 'Monocraft',
-          fontFamilyFallback: const ['AppSans'],
-          fontSize: size < 14 ? 14 : size,
-          fontWeight: FontWeight.w600,
-          color: color,
-          height: 1.4);
+  static TextStyle label({double size = 14, Color? color}) => TextStyle(
+      fontFamily: 'Monocraft',
+      fontFamilyFallback: const ['AppSans'],
+      fontSize: size < 14 ? 14 : size,
+      fontWeight: FontWeight.w600,
+      color: color,
+      height: 1.4);
 
-  /// Reading text uses the bundled sans font; pixel art stays in headings.
-  static TextStyle body(
-          {double size = 16, Color color = PixelColors.textBright}) =>
-      TextStyle(
-          fontFamily: 'Monocraft',
-          fontFamilyFallback: const ['AppSans'],
-          fontSize: size < 16 ? 16 : size,
-          color: color,
-          height: 1.4);
+  /// Reading text inherits the active theme ink color for crisp dark & light contrast.
+  static TextStyle body({double size = 16, Color? color}) => TextStyle(
+      fontFamily: 'Monocraft',
+      fontFamilyFallback: const ['AppSans'],
+      fontSize: size < 16 ? 16 : size,
+      color: color,
+      height: 1.4);
 
   /// Large stat numbers — bold and crisp
-  static TextStyle stat(
-          {double size = 22, Color color = PixelColors.textBright}) =>
-      TextStyle(
-          fontFamily: 'Monocraft', fontSize: size, color: color, height: 1.2);
+  static TextStyle stat({double size = 22, Color? color}) => TextStyle(
+      fontFamily: 'Monocraft', fontSize: size, color: color, height: 1.2);
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -198,95 +191,118 @@ Widget pixelDatePickerBuilder(BuildContext context, Widget? child) {
 class PixelTheme {
   PixelTheme._();
 
-  static ThemeData get theme => ThemeData(
+  static ThemeData get theme => themeFor('midnight_rpg');
+
+  static ThemeData themeFor(String themeId) {
+    final palette = realmPaletteFor(themeId);
+    final isLight = palette.brightness == Brightness.light;
+    final baseText = isLight
+        ? ThemeData.light().textTheme
+        : ThemeData.dark().textTheme;
+    return ThemeData(
         useMaterial3: false,
-        scaffoldBackgroundColor: PixelColors.bgCanvas,
-        colorScheme: const ColorScheme.dark(
-          primary: PixelColors.gold,
-          secondary: PixelColors.xpBlueBright,
-          surface: PixelColors.bgCard,
-          error: PixelColors.crimsonBright,
+        brightness: palette.brightness,
+        extensions: [RealmPaletteExtension(palette)],
+        pageTransitionsTheme: PageTransitionsTheme(
+          builders: {
+            for (final platform in TargetPlatform.values)
+              platform: const _RpgPageTransitionsBuilder(),
+          },
         ),
-        textTheme: ThemeData.dark().textTheme.apply(
+        scaffoldBackgroundColor: palette.bgCanvas,
+        colorScheme: isLight
+            ? ColorScheme.light(
+                primary: palette.accent,
+                secondary: palette.secondary,
+                surface: palette.bgCard,
+                error: PixelColors.crimson,
+              )
+            : ColorScheme.dark(
+                primary: palette.accent,
+                secondary: palette.secondary,
+                surface: palette.bgCard,
+                error: PixelColors.crimsonBright,
+              ),
+        textTheme: baseText.apply(
               fontFamily: 'Monocraft',
               fontFamilyFallback: const ['AppSans'],
-              bodyColor: PixelColors.textBright,
-              displayColor: PixelColors.textBright,
+              bodyColor: palette.textBright,
+              displayColor: palette.textBright,
             ),
         datePickerTheme: DatePickerThemeData(
-          backgroundColor: PixelColors.bgCard,
-          shape: const RpgBorder(
-              side: BorderSide(color: PixelColors.gold, width: 3)),
-          headerBackgroundColor: PixelColors.navBg,
-          headerForegroundColor: PixelColors.gold,
-          headerHeadlineStyle: PixelFonts.title(size: 24),
-          headerHelpStyle: PixelFonts.label(),
-          weekdayStyle: PixelFonts.label(color: PixelColors.textMuted),
-          dayStyle: PixelFonts.label(),
-          yearStyle: PixelFonts.label(),
+          backgroundColor: palette.bgCard,
+          shape: RpgBorder(
+              side: BorderSide(color: palette.accent, width: 3)),
+          headerBackgroundColor: palette.navBg,
+          headerForegroundColor: palette.accent,
+          headerHeadlineStyle:
+              PixelFonts.title(size: 24, color: palette.textBright),
+          headerHelpStyle: PixelFonts.label(color: palette.textBright),
+          weekdayStyle: PixelFonts.label(color: palette.textMuted),
+          dayStyle: PixelFonts.label(color: palette.textBright),
+          yearStyle: PixelFonts.label(color: palette.textBright),
           dayShape: WidgetStateProperty.resolveWith((states) => RpgBorder(
               side: states.contains(WidgetState.selected)
-                  ? const BorderSide(color: PixelColors.gold)
+                  ? BorderSide(color: palette.accent)
                   : BorderSide.none)),
           dayForegroundColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.disabled)
-                  ? PixelColors.textMuted.withValues(alpha: .45)
+                  ? palette.textMuted.withValues(alpha: .45)
                   : states.contains(WidgetState.selected)
-                      ? PixelColors.bgCanvas
-                      : PixelColors.textBright),
+                      ? palette.bgCanvas
+                      : palette.textBright),
           dayBackgroundColor: WidgetStateProperty.resolveWith((states) =>
               states.contains(WidgetState.selected)
-                  ? PixelColors.gold
+                  ? palette.accent
                   : Colors.transparent),
-          todayBorder:
-              const BorderSide(color: PixelColors.xpBlueBright, width: 2),
+          todayBorder: BorderSide(color: palette.secondary, width: 2),
           todayForegroundColor: WidgetStateProperty.resolveWith((states) =>
               states.contains(WidgetState.selected)
-                  ? PixelColors.bgCanvas
-                  : PixelColors.xpBlueBright),
+                  ? palette.bgCanvas
+                  : palette.secondary),
           confirmButtonStyle: TextButton.styleFrom(
-              textStyle: PixelFonts.label(), shape: const RpgBorder()),
+              textStyle: PixelFonts.label(color: palette.accent),
+              shape: const RpgBorder()),
           cancelButtonStyle: TextButton.styleFrom(
-              textStyle: PixelFonts.label(), shape: const RpgBorder()),
+              textStyle: PixelFonts.label(color: palette.textBright),
+              shape: const RpgBorder()),
         ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: PixelColors.navBg,
-          shape: RpgBorder(),
+        appBarTheme: AppBarTheme(
+          backgroundColor: palette.navBg,
+          shape: const RpgBorder(),
           centerTitle: true,
           toolbarHeight: 76,
-          foregroundColor: PixelColors.textBright,
+          foregroundColor: palette.textBright,
           elevation: 0,
           titleTextStyle: TextStyle(
             fontFamily: 'Monocraft',
-            color: PixelColors.textGold,
+            color: palette.accent,
             fontSize: 13,
             letterSpacing: 1,
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: PixelColors.navBg,
-          indicatorColor: PixelColors.bevelGold.withValues(alpha: 0.25),
+          backgroundColor: palette.navBg,
+          indicatorColor: palette.accent.withValues(alpha: 0.22),
           labelTextStyle: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return const TextStyle(
+              return TextStyle(
                   fontFamily: 'Monocraft',
-                  fontFamilyFallback: ['AppSans'],
-                  color: PixelColors.navActive,
+                  fontFamilyFallback: const ['AppSans'],
+                  color: palette.accent,
                   fontSize: 14);
             }
-            return const TextStyle(
+            return TextStyle(
                 fontFamily: 'Monocraft',
-                fontFamilyFallback: ['AppSans'],
-                color: PixelColors.navInactive,
+                fontFamilyFallback: const ['AppSans'],
+                color: palette.textMuted,
                 fontSize: 14);
           }),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return const IconThemeData(
-                  color: PixelColors.navActive, size: 22);
+              return IconThemeData(color: palette.accent, size: 22);
             }
-            return const IconThemeData(
-                color: PixelColors.navInactive, size: 22);
+            return IconThemeData(color: palette.textMuted, size: 22);
           }),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -294,99 +310,160 @@ class PixelTheme {
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           filled: true,
-          fillColor: PixelColors.bgCanvas,
-          labelStyle: const TextStyle(
+          fillColor: palette.bgCanvas,
+          labelStyle: TextStyle(
               fontFamily: 'Monocraft',
-              fontFamilyFallback: ['AppSans'],
-              color: PixelColors.textMuted,
+              fontFamilyFallback: const ['AppSans'],
+              color: palette.textMuted,
               fontSize: 16),
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
               fontFamily: 'Monocraft',
-              fontFamilyFallback: ['AppSans'],
-              color: PixelColors.textMuted,
+              fontFamilyFallback: const ['AppSans'],
+              color: palette.textMuted,
               fontSize: 16),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide:
-                const BorderSide(color: PixelColors.bevelDark, width: 2),
+            borderSide: BorderSide(color: palette.border, width: 2),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide:
-                const BorderSide(color: PixelColors.bevelDark, width: 2),
+            borderSide: BorderSide(color: palette.border, width: 2),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide:
-                const BorderSide(color: PixelColors.bevelGold, width: 2),
+            borderSide: BorderSide(color: palette.accent, width: 2),
           ),
         ),
-        cardTheme: const CardThemeData(
-          color: PixelColors.bgCard,
+        cardTheme: CardThemeData(
+          color: palette.bgCard,
           elevation: 0,
-          shape:
-              RpgBorder(side: BorderSide(color: Color(0xffcbc7b4), width: 2)),
+          shape: RpgBorder(side: BorderSide(color: palette.border, width: 2)),
         ),
-        dialogTheme: const DialogThemeData(
-          backgroundColor: PixelColors.bgCardDark,
-          shape: RpgBorder(),
+        dialogTheme: DialogThemeData(
+          backgroundColor: palette.bgCardDark,
+          shape: const RpgBorder(),
         ),
-        bottomSheetTheme: const BottomSheetThemeData(
-            backgroundColor: PixelColors.bgCardDark,
-            shape: RpgBorder(),
+        bottomSheetTheme: BottomSheetThemeData(
+            backgroundColor: palette.bgCardDark,
+            shape: const RpgBorder(),
             clipBehavior: Clip.antiAlias),
-        popupMenuTheme: const PopupMenuThemeData(
-            color: PixelColors.bgCardDark, shape: RpgBorder()),
+        popupMenuTheme: PopupMenuThemeData(
+            color: palette.bgCardDark, shape: const RpgBorder()),
         materialTapTargetSize: MaterialTapTargetSize.padded,
         chipTheme: ChipThemeData(
-          backgroundColor: PixelColors.bgCardDark,
-          selectedColor: PixelColors.gold,
-          disabledColor: PixelColors.bgCanvas,
-          labelStyle: PixelFonts.label(),
-          secondaryLabelStyle: PixelFonts.label(color: PixelColors.bgCanvas),
+          backgroundColor: palette.bgCardDark,
+          selectedColor: palette.accent,
+          disabledColor: palette.bgCanvas,
+          labelStyle: PixelFonts.label(color: palette.textBright),
+          secondaryLabelStyle: PixelFonts.label(color: palette.bgCanvas),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          shape: const RpgBorder(side: BorderSide(color: Color(0xffcbc7b4))),
+          shape: RpgBorder(side: BorderSide(color: palette.border)),
         ),
         filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: PixelColors.bgCardDark,
-          foregroundColor: PixelColors.gold,
-          textStyle: PixelFonts.label(size: 16),
+          backgroundColor: palette.bgCardDark,
+          foregroundColor: palette.accent,
+          textStyle: PixelFonts.label(size: 16, color: palette.accent),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           shape: const RpgBorder(),
         )),
         outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 48),
-          textStyle: PixelFonts.label(size: 16),
+          textStyle: PixelFonts.label(size: 16, color: palette.textBright),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           shape: const RpgBorder(),
         )),
         elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
-                backgroundColor: PixelColors.bgCardDark,
-                foregroundColor: PixelColors.gold,
+                backgroundColor: palette.bgCardDark,
+                foregroundColor: palette.accent,
                 minimumSize: const Size(48, 48),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 shape: const RpgBorder(),
-                textStyle: PixelFonts.label(size: 16))),
+                textStyle: PixelFonts.label(size: 16, color: palette.accent))),
         textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
-          shape: const RpgBorder(
-              side: BorderSide(color: PixelColors.bevelLight, width: 1)),
+          shape: RpgBorder(
+              side: BorderSide(color: palette.border, width: 1)),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           minimumSize: const Size(48, 48),
-          textStyle: PixelFonts.label(size: 16),
+          textStyle: PixelFonts.label(size: 16, color: palette.accent),
         )),
-        snackBarTheme: const SnackBarThemeData(
-          backgroundColor: PixelColors.bgCard,
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: palette.bgCard,
           contentTextStyle: TextStyle(
               fontFamily: 'Monocraft',
-              fontFamilyFallback: ['AppSans'],
-              color: PixelColors.textBright,
+              fontFamilyFallback: const ['AppSans'],
+              color: palette.textBright,
               fontSize: 16),
         ),
       );
+  }
+}
+
+/// Theme-aligned RPG entry & exit transition: crisp directional slide + fade
+/// with a subtle active-realm horizon border sweep on both push (entry) and
+/// pop (exit). Respects reduced-motion accessibility settings.
+class _RpgPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _RpgPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+
+    final enter = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final exit = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeInOutCubic,
+    );
+
+    final palette = context.realm;
+
+    return FadeTransition(
+      opacity: enter,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([enter, exit]),
+        child: child,
+        builder: (context, content) {
+          final enterX = (1 - enter.value) * 0.10;
+          final exitX = -exit.value * 0.08;
+          final sweepOpacity = (enter.value > 0 && enter.value < 1)
+              ? (1 - (enter.value - 0.5).abs() * 2).clamp(0.0, 1.0)
+              : 0.0;
+          return FractionalTranslation(
+            translation: Offset(enterX + exitX, 0),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                color: palette.stageBg.withValues(alpha: exit.value * 0.24),
+                border: sweepOpacity > 0.02
+                    ? Border(
+                        left: BorderSide(
+                          color:
+                              palette.accent.withValues(alpha: sweepOpacity * 0.8),
+                          width: 2.5,
+                        ),
+                      )
+                    : null,
+              ),
+              child: content,
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

@@ -4,6 +4,7 @@ import '../widgets/tutorial/pip_hint.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
@@ -174,7 +175,7 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
         Expanded(
             child: Text(DateFormat.yMMMM().format(_month),
                 textAlign: TextAlign.center,
-                style: PixelFonts.title(color: PixelColors.gold))),
+                style: PixelFonts.title(color: context.realm.accent))),
         IconButton(
             tooltip: 'Next month',
             onPressed: _month.year >= 2100 && _month.month == 12
@@ -220,7 +221,7 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             .toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(_unscheduled ? 'UNSCHEDULED' : DateFormat.yMMMMd().format(_selected),
-          style: PixelFonts.title(color: PixelColors.gold)),
+          style: PixelFonts.title(color: context.realm.accent)),
       const SizedBox(height: 16),
       if (!_loading && selected.isEmpty)
         Text(_unscheduled
@@ -254,7 +255,7 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
                                                       .read<DatabaseService>()
                                                       .clock())
                                               ? PixelColors.fire
-                                              : PixelColors.textMuted)),
+                                              : context.realm.textMuted)),
                               if (task.dueDate != null) ...[
                                 const SizedBox(height: 12),
                                 Text(

@@ -1,5 +1,8 @@
 import '../widgets/pixel/pixel_icon.dart';
+import '../widgets/pip_overlay.dart';
 import '../widgets/priority_quest_card.dart';
+import '../widgets/weekly_boss_card.dart';
+import '../models/realm_theme.dart';
 import '../services/notification_service.dart';
 import '../widgets/level_celebration.dart';
 import '../widgets/quest_details_panel.dart';
@@ -30,7 +33,13 @@ import '../models/progression_policy.dart';
 // ──────────────────────────────────────────────────────────────────────────────
 class QuestsHomeScreen extends StatefulWidget {
   final GlobalKey? guidePlayerKey, guideCreateKey;
-  const QuestsHomeScreen({super.key, this.guidePlayerKey, this.guideCreateKey});
+  final VoidCallback? onOpenBossBattle;
+  const QuestsHomeScreen({
+    super.key,
+    this.guidePlayerKey,
+    this.guideCreateKey,
+    this.onOpenBossBattle,
+  });
 
   @override
   State<QuestsHomeScreen> createState() => _QuestsHomeScreenState();
@@ -40,6 +49,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   int? _expandedMain, _expandedDaily;
   bool _playerExpanded = false;
   bool _creating = false;
+  String? _upgradeFlash;
   final Set<int> _saving = {};
   final Set<String> _celebrating = {};
   bool _completedTodayExpanded = false;
@@ -89,6 +99,16 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           ),
         ),
       );
+    } else if (completed) {
+      final xpGain = questXp(task);
+      final dmg = task.questType == QuestType.daily ? 35 : 80;
+      notifyPipCelebration('Nice clear! +$xpGain XP · Boss -$dmg HP!');
+      setState(() {
+        _upgradeFlash = '+$xpGain XP · BOSS -$dmg HP';
+      });
+      Future<void>.delayed(const Duration(milliseconds: 2400), () {
+        if (mounted) setState(() => _upgradeFlash = null);
+      });
     }
     await dash.fetchDashboard(quietly: true);
     if (!mounted) return;
@@ -127,14 +147,15 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final dashboard = context.watch<DashboardProvider>();
     final auth = context.watch<AuthProvider>();
     final gam = context.watch<GamificationProvider>();
+    final palette = context.realm;
 
     return LevelCelebrationHost(
         child: Scaffold(
-      backgroundColor: const Color(0xff181825),
+      backgroundColor: palette.bgCanvas,
       appBar: PreferredSize(
           preferredSize: Size.fromHeight(_topBarHeight(context)),
           child: ColoredBox(
-              color: PixelColors.bgCanvas,
+              color: palette.bgCanvas,
               child: SafeArea(
                   bottom: false,
                   child: Padding(
@@ -147,8 +168,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         child: dashboard.isLoading
             ? _buildPixelLoader()
             : RefreshIndicator(
-                color: PixelColors.gold,
-                backgroundColor: PixelColors.bgCard,
+                color: palette.accent,
+                backgroundColor: palette.bgCard,
                 onRefresh: () async {
                   await dashboard.fetchDashboard();
                   _syncGamification();
@@ -156,20 +177,33 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    // ── Top status bar ────────────────────────────────────
-
-                    // ── Player Header Card ─────────────────────────────────
+                    if (_upgradeFlash != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                          child: _upgradeBanner(palette),
+                        ),
+                      ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         child: KeyedSubtree(
                             key: widget.guidePlayerKey,
                             child: _buildPlayerCard(auth, gam, dashboard)),
                       ),
                     ),
                     SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                        child: WeeklyBossCard(
+                          miniStrip: true,
+                          onTapBattle: widget.onOpenBossBattle,
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
                         child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                            padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
                             child: ValueListenableBuilder<String?>(
                                 valueListenable:
                                     NotificationService().reminderWarning,
@@ -190,42 +224,25 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                                     'Phone reminders need attention')),
                                           const PriorityQuestCard(),
                                         ])))),
-                    // ── Quests Title ──────────────────────────────────────
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Center(
-                          child: Text(
-                            'QUESTS',
-                            style: TextStyle(
-                              fontFamily: 'Monocraft',
-                              fontSize: 14,
-                              color: PixelColors.textBright,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ),
-                      ),
+                    SliverToBoxAdapter(
+                      child: _questsDivider(palette),
                     ),
-                    // ── Daily Quests ──────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: _buildDailyQuestsSection(dashboard),
                       ),
                     ),
-                    // ── Main Quests ───────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: _buildMainQuestsSection(context, dashboard),
                       ),
                     ),
-                    // ── Side Quests ───────────────────────────────────────
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.fromLTRB(12, 0, 12,
-                            24 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(14, 0, 14,
+                            110 + MediaQuery.paddingOf(context).bottom),
                         child: _buildSideQuestsSection(dashboard),
                       ),
                     ),
@@ -235,6 +252,66 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       ),
     ));
   }
+
+  Widget _upgradeBanner(RealmPalette palette) => AnimatedOpacity(
+        duration: const Duration(milliseconds: 250),
+        opacity: _upgradeFlash == null ? 0 : 1,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: palette.bgCard,
+            border: Border.all(color: PixelColors.emerald, width: 2),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const PixelIcon(Icons.auto_awesome,
+                  size: 18, color: PixelColors.emerald),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _upgradeFlash ?? '',
+                  style: PixelFonts.label(
+                      size: 14, color: PixelColors.emerald),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _questsDivider(RealmPalette palette) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Divider(
+                color: palette.border.withValues(alpha: 0.45),
+                thickness: 1,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                'QUESTS',
+                style: TextStyle(
+                  fontFamily: 'Monocraft',
+                  fontSize: 14,
+                  color: palette.accent,
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Divider(
+                color: palette.border.withValues(alpha: 0.45),
+                thickness: 1,
+              ),
+            ),
+          ],
+        ),
+      );
 
   // ── Top Status Bar ─────────────────────────────────────────────────────────
   double _topBarHeight(BuildContext context) =>
@@ -280,16 +357,17 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               context,
               MaterialPageRoute(
                   builder: (_) => const ProfileSetupScreen(editing: true))),
-          icon: const PixelIcon(Icons.person_outline,
-              color: PixelColors.textBright)),
+          icon: PixelIcon(Icons.person_outline,
+              color: context.realm.textBright)),
     ];
+    final palette = context.realm;
     final brand = Text('ProgRPG',
         key: const ValueKey('app-brand'),
         textAlign: TextAlign.center,
-        style: PixelFonts.title(size: 11, color: const Color(0xffe8c895)));
+        style: PixelFonts.title(size: 11, color: palette.accent));
     return RpgFrame(
-        trim: const Color(0xffc99d63),
-        background: PixelColors.navBg,
+        trim: palette.border,
+        background: palette.navBg,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: _topBarHeight(context) > 72
             ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -313,13 +391,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   // ── Player Header Card ─────────────────────────────────────────────────────
   Widget _buildPlayerCard(
       AuthProvider auth, GamificationProvider gam, DashboardProvider dash) {
+    final palette = context.realm;
     final daily =
         dash.upcomingTasks.where((t) => t.questType == QuestType.daily);
     final total = daily.length;
     final done = daily.where((t) => t.status == TaskStatus.completed).length;
     return RpgFrame(
         ornate: true,
-        trim: const Color(0xffc99d63),
+        trim: palette.border,
         padding: const EdgeInsets.all(16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -333,12 +412,57 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   Text((auth.user?['name'] ?? 'Hero').toString().toUpperCase(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: PixelFonts.body(size: 20)
+                      style: PixelFonts.body(
+                              size: 20, color: palette.textBright)
                           .copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  Text(
-                      'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
-                      style: PixelFonts.label(color: const Color(0xffe8c895))),
+                  Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                            'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
+                            style: PixelFonts.label(color: palette.accent)),
+                        if (gam.streak > 0)
+                          Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                  color: palette.bgCanvas,
+                                  border: Border.all(
+                                      color: PixelColors.fire, width: 1),
+                                  borderRadius: BorderRadius.circular(3)),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const RpgIcon('streak', size: 14),
+                                    const SizedBox(width: 4),
+                                    Text('${gam.streak}d',
+                                        style: PixelFonts.label(
+                                            size: 14, color: PixelColors.fire)),
+                                  ])),
+                        if (gam.streakShields > 0)
+                          Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                  color: palette.bgCanvas,
+                                  border: Border.all(
+                                      color: palette.secondary, width: 1),
+                                  borderRadius: BorderRadius.circular(3)),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    PixelIcon(Icons.shield_outlined,
+                                        size: 14, color: palette.secondary),
+                                    const SizedBox(width: 4),
+                                    Text('${gam.streakShields}',
+                                        style: PixelFonts.label(
+                                            size: 14,
+                                            color: palette.secondary)),
+                                  ])),
+                      ]),
                 ])),
             IconButton(
                 tooltip: 'Avatar rewards',
@@ -381,9 +505,9 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4, vertical: 8),
                           decoration: BoxDecoration(
-                              color: const Color(0xff1b182b),
-                              border:
-                                  Border.all(color: const Color(0xff806446)),
+                              color: palette.bgCanvas,
+                              border: Border.all(
+                                  color: palette.border.withValues(alpha: 0.7)),
                               borderRadius: BorderRadius.circular(4)),
                           child: Column(children: [
                             SizedBox(
@@ -394,7 +518,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                     child: Text(stat.$1,
                                         textAlign: TextAlign.center,
                                         style: PixelFonts.label(
-                                            color: const Color(0xffc4b6cd))))),
+                                            color: palette.textMuted)))),
                             const SizedBox(height: 5),
                             Wrap(
                                 alignment: WrapAlignment.center,
@@ -404,8 +528,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                   RpgIcon(stat.$3, size: 16),
                                   Text(stat.$2,
                                       style: PixelFonts.body(
-                                              size: 18,
-                                              color: const Color(0xffe8c895))
+                                              size: 18, color: palette.accent)
                                           .copyWith(
                                               fontWeight: FontWeight.w800))
                                 ]),
@@ -454,27 +577,30 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     }
   }
 
-  Widget _sectionTitle(String title, QuestType type) => Row(
+  Widget _sectionTitle(String title, QuestType type) {
+    final palette = context.realm;
+    return Row(
         children: [
           const SizedBox(width: 48),
           Expanded(
               child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(title,
                       textAlign: TextAlign.center,
                       style: PixelFonts.title(
-                          size: 11, color: const Color(0xffe8c895))))),
+                          size: 11, color: palette.accent)))),
           IconButton(
             tooltip: 'Edit ${type.name} quests in Board',
             onPressed: () => _openBoard(type),
-            icon: const PixelIcon(
+            icon: PixelIcon(
               Icons.edit_outlined,
-              color: PixelColors.gold,
+              color: palette.accent,
               size: 22,
             ),
           ),
         ],
       );
+  }
 
   Widget _details(Task t, {VoidCallback? edit}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -706,7 +832,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                   details: () => showModalBottomSheet<void>(
                                     context: context,
                                     isScrollControlled: true,
-                                    backgroundColor: PixelColors.bgCanvas,
+                                    backgroundColor: context.realm.bgCanvas,
                                     builder: (ctx) => SafeArea(
                                       child: SingleChildScrollView(
                                         padding: const EdgeInsets.all(16),
@@ -740,22 +866,25 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     );
   }
 
-  Widget _emptyState(String msg, QuestType type) => Container(
+  Widget _emptyState(String msg, QuestType type) {
+    final palette = context.realm;
+    return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: PixelColors.bgCard,
+          color: palette.bgCard,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: PixelColors.bevelDark, width: 1.5),
+          border: Border.all(
+              color: palette.border.withValues(alpha: 0.65), width: 1.5),
         ),
         child: Column(children: [
           Text(
             msg,
-            style: PixelFonts.body(size: 16, color: PixelColors.textMuted),
+            style: PixelFonts.body(size: 15, color: palette.textMuted),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           PixelButton(
               label: 'Create quest',
               icon: const PixelIcon(Icons.add),
@@ -772,6 +901,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               })
         ]),
       );
+  }
 
   Widget _buildPixelLoader() => const Center(
         child: Column(

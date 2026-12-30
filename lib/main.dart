@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'widgets/pixel/realm_intro.dart';
+import 'widgets/pixel/rpg_web_stage.dart';
 import 'widgets/pixel/sprite_atlas.dart';
 import 'dart:io';
 import 'services/app_sounds.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'services/database_service.dart';
 import 'services/notification_service.dart';
@@ -27,8 +29,10 @@ import 'screens/auth/realm_loading_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize SQLite FFI database factory for desktop platforms (Windows / macOS / Linux)
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+  // Initialize SQLite factory for Web (IndexedDB WASM) and Desktop (FFI)
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
@@ -87,11 +91,17 @@ class PixelRPGApp extends StatelessWidget {
             update: (_, db, dash) => dash ?? DashboardProvider(db),
           ),
         ],
-        child: MaterialApp(
-          title: 'ProgRPG',
-          debugShowCheckedModeBanner: false,
-          theme: PixelTheme.theme,
-          home: const _AppRoot(),
+        child: Consumer<GamificationProvider>(
+          builder: (_, gam, __) => MaterialApp(
+            title: 'ProgRPG',
+            debugShowCheckedModeBanner: false,
+            theme: PixelTheme.themeFor(gam.equippedTheme),
+            builder: (_, child) => RpgWebStage(
+              palette: gam.palette,
+              child: child!,
+            ),
+            home: const _AppRoot(),
+          ),
         ),
       ),
     );

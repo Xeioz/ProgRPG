@@ -97,7 +97,7 @@ class NotificationService {
     _testSupported = true;
     _testAndroid = android;
   }
-  bool get _android => _testAndroid ?? Platform.isAndroid;
+  bool get _android => _testAndroid ?? (!kIsWeb && Platform.isAndroid);
   static const reminderChannel = 'progrpg_reminders_chime_v2';
   static const reminderTestId = 2147483003;
   final ValueNotifier<Map<String, dynamic>?> questTap = ValueNotifier(null);

@@ -71,6 +71,25 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> launchDemoRealm({String name = 'Adventurer'}) async {
+    if (_isLoading) return false;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _user = await _dbService.seedDemoRealm(name: name);
+      return true;
+    } catch (error) {
+      _errorMessage = error is DatabaseException
+          ? error.message
+          : 'Could not load Demo Realm. Please try again.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();

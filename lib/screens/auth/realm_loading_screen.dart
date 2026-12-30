@@ -2,6 +2,7 @@ import '../../widgets/pixel/realm_intro.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/gamification_provider.dart';
 import '../../theme/pixel_theme.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 import '../dashboard_screen.dart';
@@ -30,6 +31,14 @@ class _RealmLoadingScreenState extends State<RealmLoadingScreen> {
       setState(() => _busy = false);
       return;
     }
+    try {
+      await context.read<GamificationProvider>().reload();
+    } on ProviderNotFoundException {
+      // Isolated widget tests may mount RealmLoadingScreen with only DashboardProvider.
+    } catch (_) {
+      // Dashboard loaded cleanly; GamificationProvider will retry on demand.
+    }
+    if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
         builder: (_) => const DashboardScreen(offerTutorial: true)));
   }

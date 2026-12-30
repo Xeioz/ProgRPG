@@ -2,6 +2,7 @@ import 'pixel/pixel_icon.dart';
 import 'pixel/pixel_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/timer_provider.dart';
@@ -121,6 +122,7 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
   Widget build(BuildContext context) {
     final pin = context.watch<DashboardProvider>().priority;
     final active = context.watch<TimerProvider?>()?.session?.isActive == true;
+    final palette = context.realm;
     return PixelHighlight(
         revision: (pin?.task.id, pin?.milestoneId),
         child: PixelCard(
@@ -129,11 +131,39 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('PRIORITY QUEST',
-                      style: PixelFonts.title(color: PixelColors.gold)),
+                  Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        Text('PRIORITY QUEST',
+                            style: PixelFonts.title(color: palette.accent)),
+                        if (pin != null)
+                          Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                  color: palette.bgCanvas,
+                                  border: Border.all(
+                                      color: pin.task.questType ==
+                                              QuestType.main
+                                          ? palette.accent
+                                          : palette.secondary),
+                                  borderRadius: BorderRadius.circular(3)),
+                              child: Text(
+                                  pin.task.questType.name.toUpperCase(),
+                                  style: PixelFonts.label(
+                                      size: 14,
+                                      color: pin.task.questType ==
+                                              QuestType.main
+                                          ? palette.accent
+                                          : palette.secondary))),
+                      ]),
                   const SizedBox(height: 12),
                   if (pin == null) ...[
-                    const Text('Choose the quest that matters most next.'),
+                    Text('Choose the quest that matters most next.',
+                        style: PixelFonts.body(color: palette.textMuted)),
                     const SizedBox(height: 12),
                     PixelButton(
                         label: 'Choose priority quest',
@@ -153,24 +183,61 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                               task: pin.task)));
                                 }),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(pin.task.title,
-                                      style: PixelFonts.body(size: 20)),
+                                      style: PixelFonts.body(
+                                              size: 20,
+                                              color: palette.textBright)
+                                          .copyWith(
+                                              fontWeight: FontWeight.w700)),
                                   if (pin.milestoneTitle != null) ...[
-                                    const SizedBox(height: 8),
-                                    Text('Next action: ${pin.milestoneTitle}')
+                                    const SizedBox(height: 10),
+                                    Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 8),
+                                        decoration: BoxDecoration(
+                                            color: palette.bgCanvas,
+                                            border: Border(
+                                                left: BorderSide(
+                                                    color: palette.accent,
+                                                    width: 3))),
+                                        child: Text(
+                                            'Next action: ${pin.milestoneTitle}',
+                                            style: PixelFonts.body(
+                                                size: 16,
+                                                color: palette.accent))),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  Text(
+                                      pin.task.hasProgressTracking
+                                          ? pin.task.progressLabel
+                                          : 'Not completed yet',
+                                      style: PixelFonts.body(
+                                          size: 16,
+                                          color: pin.task.hasProgressTracking
+                                              ? palette.accent
+                                              : palette.textMuted)),
+                                  if (pin.task.hasProgressTracking) ...[
+                                    const SizedBox(height: 6),
+                                    PixelProgressBar(
+                                        value: pin.task.fraction,
+                                        fillColor: palette.accent,
+                                        height: 10),
                                   ],
                                   const SizedBox(height: 8),
-                                  Text(pin.task.hasProgressTracking
-                                      ? pin.task.progressLabel
-                                      : 'Not completed yet'),
-                                  const SizedBox(height: 8),
-                                  Text(questDeadline(pin.task)),
+                                  Text(questDeadline(pin.task),
+                                      style: PixelFonts.body(
+                                          size: 16,
+                                          color: palette.textMuted)),
                                   if (pin.task.questType == QuestType.daily)
-                                    const Text('Priority for today only'),
+                                    Text('Priority for today only',
+                                        style: PixelFonts.body(
+                                            size: 16,
+                                            color: palette.textMuted)),
                                 ]))),
                     const SizedBox(height: 12),
                     PixelButton(
@@ -186,8 +253,8 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                           builder: (_) => TimerScreen(
                                               initialTask: pin.task)));
                                 })),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, children: [
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
                       TextButton(
                           onPressed: _busy
                               ? null

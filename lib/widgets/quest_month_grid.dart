@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/rpg_frame.dart';
@@ -148,10 +149,11 @@ class QuestMonthGrid extends StatelessWidget {
                                                                       : const Color(
                                                                           0xff51485d),
                                                               background: chosen
-                                                                  ? const Color(
-                                                                      0xff393026)
-                                                                  : PixelColors
-                                                                      .bgCard,
+                                                                  ? Color.lerp(
+                                                                      context.realm.bgCard,
+                                                                      context.realm.accent,
+                                                                      0.22)
+                                                                  : context.realm.bgCard,
                                                               padding:
                                                                   const EdgeInsets
                                                                       .symmetric(
@@ -168,8 +170,8 @@ class QuestMonthGrid extends StatelessWidget {
                                                                         '${day.day}',
                                                                         style: PixelFonts.label(
                                                                             color: isToday
-                                                                                ? PixelColors.xpBlueBright
-                                                                                : PixelColors.textBright)),
+                                                                                ? context.realm.secondary
+                                                                                : context.realm.textBright)),
                                                                     if (items
                                                                         .isNotEmpty) ...[
                                                                       const SizedBox(
@@ -181,13 +183,13 @@ class QuestMonthGrid extends StatelessWidget {
                                                                           children: [
                                                                             if (main >
                                                                                 0)
-                                                                              Container(width: 5, height: 5, color: PixelColors.gold),
+                                                                              Container(width: 5, height: 5, color: context.realm.accent),
                                                                             if (side >
                                                                                 0)
-                                                                              Padding(padding: const EdgeInsets.only(left: 3), child: Container(width: 5, height: 5, color: PixelColors.xpBlueBright)),
+                                                                              Padding(padding: const EdgeInsets.only(left: 3), child: Container(width: 5, height: 5, color: context.realm.secondary)),
                                                                             const SizedBox(width: 3),
                                                                             Text(items.length > 9 ? '9+' : '${items.length}',
-                                                                                style: PixelFonts.label(size: 14, color: overdue > 0 ? PixelColors.fire : PixelColors.textBright))
+                                                                                style: PixelFonts.label(size: 14, color: overdue > 0 ? PixelColors.fire : context.realm.textBright))
                                                                           ])
                                                                     ],
                                                                   ]))))))));

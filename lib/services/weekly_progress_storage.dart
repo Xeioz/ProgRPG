@@ -330,4 +330,71 @@ extension WeeklyProgressStorage on DatabaseService {
           conflictAlgorithm: ConflictAlgorithm.replace);
     });
   }
+
+  Future<WeeklyBossStatus> weeklyBossStatus() async {
+    final now = clock();
+    final start = weekStart(now);
+    final db = await database;
+    final totals = await _weekTotals(db, currentUserId, start, now);
+    return WeeklyBossStatus(
+      boss: WeeklyBossStatus.bossForWeek(start),
+      dailyCount: (totals['daily'] ?? 0).round(),
+      projectCount: (totals['projects'] ?? 0).round(),
+      milestoneCount: (totals['milestones'] ?? 0).round(),
+      focusMinutes: (totals['focus'] ?? 0).round(),
+    );
+  }
+
+  Future<Map<String, HeatmapDay>> activityHeatmap({int weeks = 12}) async {
+    final db = await database;
+    final now = clock();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = today.subtract(Duration(days: weeks * 7));
+    final startKey = localDay(start);
+
+    final dailyRows = await db.rawQuery(
+      '''SELECT day, COUNT(*) AS n FROM daily_entries
+         WHERE user_id = ? AND status = 'completed' AND day >= ?
+         GROUP BY day''',
+      [currentUserId, startKey],
+    );
+    final questRows = await db.rawQuery(
+      '''SELECT substr(completed_at, 1, 10) AS day, COUNT(*) AS n
+         FROM quest_completions
+         WHERE user_id = ? AND active = 1 AND completed_at IS NOT NULL AND substr(completed_at, 1, 10) >= ?
+         GROUP BY substr(completed_at, 1, 10)''',
+      [currentUserId, startKey],
+    );
+    final focusRows = await db.rawQuery(
+      '''SELECT day, COALESCE(SUM(milliseconds), 0) AS ms FROM timer_daily
+         WHERE user_id = ? AND mode = 'focus' AND day >= ?
+         GROUP BY day''',
+      [currentUserId, startKey],
+    );
+
+    final questsByDay = <String, int>{};
+    for (final row in dailyRows) {
+      final d = row['day'] as String;
+      questsByDay[d] = (questsByDay[d] ?? 0) + (row['n'] as num).toInt();
+    }
+    for (final row in questRows) {
+      final d = row['day'] as String;
+      questsByDay[d] = (questsByDay[d] ?? 0) + (row['n'] as num).toInt();
+    }
+    final focusByDay = <String, int>{};
+    for (final row in focusRows) {
+      final d = row['day'] as String;
+      focusByDay[d] = ((row['ms'] as num).toDouble() / 60000).round();
+    }
+
+    final keys = {...questsByDay.keys, ...focusByDay.keys};
+    return {
+      for (final k in keys)
+        k: HeatmapDay(
+          dayKey: k,
+          quests: questsByDay[k] ?? 0,
+          focusMinutes: focusByDay[k] ?? 0,
+        ),
+    };
+  }
 }

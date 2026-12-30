@@ -6,7 +6,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../services/database_service.dart';
+import '../models/armory_item.dart';
 import '../models/avatar_reward.dart';
+import '../models/realm_theme.dart';
 
 class GamificationProvider extends ChangeNotifier {
   bool _disposed = false;
@@ -77,9 +79,9 @@ class GamificationProvider extends ChangeNotifier {
     }
   }
 
-  int _xp = 0, _gold = 0, _streak = 0;
+  int _xp = 0, _gold = 0, _streak = 0, _streakShields = 0;
   List<String> _owned = [];
-  String _avatar = 'default', _theme = 'midnight_rpg';
+  String _avatar = 'default', _theme = 'midnight_rpg', _frame = 'frame_bronze';
   int _tasksToday = 0, _tasksDoneToday = 0;
   double get dailyProgress =>
       _tasksToday == 0 ? 0 : (_tasksDoneToday / _tasksToday).clamp(0.0, 1.0);
@@ -94,13 +96,20 @@ class GamificationProvider extends ChangeNotifier {
   int get gold => _gold;
   int get level => (_xp ~/ 500) + 1;
   int get streak => _streak;
+  int get streakShields => _streakShields;
   int get xpForCurrentLevel => 500;
   int get xpInCurrentLevel => _xp % 500;
   double get levelProgress => xpInCurrentLevel / 500;
   List<String> get ownedItems => List.unmodifiable(_owned);
   String get equippedAvatar => _avatar;
   String get equippedTheme => _theme;
+  String get equippedFrame => _frame;
+  RealmPalette get palette => realmPaletteFor(_theme);
+  HeroFrameTrim get frameTrim => heroFrameFor(_frame);
   bool owns(String id) => _owned.contains(id);
+  bool ownsTheme(RealmPalette p) =>
+      p.isUnlockedForLevel(level) || owns('theme_${p.id}');
+  bool ownsFrame(HeroFrameTrim f) => f.isFree || owns(f.id);
   List<AvatarReward> get unlockedAvatars =>
       avatarRewards.where((reward) => owns(reward.id)).toList();
   AvatarReward? get nextAvatar {
@@ -122,22 +131,81 @@ class GamificationProvider extends ChangeNotifier {
   Set<String> progressBadgeIds = {};
   Map<String, double> badgeProgress = const {};
   Future<void> reload() async {
-    final state = await _db.getPlayerState();
+    late Map<String, Object?> state;
+    try {
+      state = await _db.getPlayerState();
+    } catch (_) {
+      final db = await _db.database;
+      final any = await db.query(
+        'users',
+        columns: ['id'],
+        orderBy: 'id ASC',
+        limit: 1,
+      );
+      if (any.isEmpty) return;
+      _db.setCurrentUserId(any.first['id'] as int);
+      state = await _db.getPlayerState();
+    }
     if (!isRewardRefresh) {
       try {
         await _db.claimRewardFeedback(quiet: true);
       } catch (_) {/* Best-effort audio baseline. */}
     }
     await _db.refreshProgressBadges();
-    progressBadgeIds = await _db.earnedProgressBadges();
-    badgeProgress = Map.unmodifiable(await _db.progressBadgeProgress());
+    final results = await Future.wait<Object?>([
+      _db.earnedProgressBadges(),
+      _db.progressBadgeProgress(),
+      _db.playerMetaValues(),
+      _db.activityStreak(),
+    ]);
+    progressBadgeIds = results[0]! as Set<String>;
+    badgeProgress = Map.unmodifiable(results[1]! as Map<String, double>);
+    final meta = results[2]! as Map<String, String>;
+    final uid = _db.currentUserId;
     _xp = state['xp'] as int;
     _gold = state['gold'] as int;
     _owned = List<String>.from(jsonDecode(state['owned'] as String));
     _avatar = state['avatar'] as String;
     _theme = state['theme'] as String;
-    _streak = await _db.activityStreak();
+    _streakShields =
+        (int.tryParse(meta['streak_shields_$uid'] ?? '') ?? 0).clamp(0, 3);
+    _frame = meta['hero_frame_$uid'] ?? 'frame_bronze';
+    _streak = results[3]! as int;
     notifyListeners();
+  }
+
+  Future<bool> buyStreakShield() async {
+    await ready;
+    final bought = await _db.buyStreakShield(
+      price: streakShieldPrice,
+      maxShields: maxStreakShields,
+    );
+    await reload();
+    return bought;
+  }
+
+  Future<bool> purchaseTheme(RealmPalette p) async {
+    if (!ownsTheme(p)) return false;
+    await equipTheme(p.id);
+    return true;
+  }
+
+  Future<bool> purchaseFrame(HeroFrameTrim f) async {
+    if (ownsFrame(f)) {
+      await equipFrame(f.id);
+      return true;
+    }
+    final bought = await purchase(f.id, f.price);
+    if (bought) {
+      await equipFrame(f.id);
+    }
+    return bought;
+  }
+
+  Future<void> equipFrame(String id) async {
+    await ready;
+    await _db.equipFrame(id);
+    await reload();
   }
 
   Future<bool> purchase(String itemId, int price) async {

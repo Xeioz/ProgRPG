@@ -42,7 +42,7 @@ class PixelIcon extends StatelessWidget {
     Icons.pause: 'pause',
     Icons.stop: 'stop',
     Icons.arrow_back: 'back',
-    Icons.chevron_left: 'back',
+    Icons.chevron_left: 'left',
     Icons.chevron_right: 'right',
     Icons.expand_more: 'down',
     Icons.expand_less: 'up',
@@ -107,6 +107,10 @@ class _ControlPainter extends CustomPainter {
     }
 
     switch (kind) {
+      case 'left':
+        canvas.translate(16, 16);
+        canvas.rotate(3.14159265359);
+        arrow();
       case 'right':
         arrow();
       case 'up':

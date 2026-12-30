@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../models/realm_theme.dart';
 import '../models/timer_session.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
 import '../widgets/quest_link_picker.dart';
+import '../widgets/weekly_boss_card.dart';
 import '../providers/timer_provider.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
@@ -49,6 +51,7 @@ class _TimerScreenState extends State<TimerScreen> {
   bool _background = false;
   bool _alertsDisabled = false;
   bool _immersive = false;
+  bool _showOptions = false;
   bool _sound = true, _working = false, _allowPop = false, _confirming = false;
   TimerProvider? _routeTimer;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _stopNotice;
@@ -335,10 +338,13 @@ class _TimerScreenState extends State<TimerScreen> {
           }
         },
         child: Scaffold(
+          backgroundColor: context.realm.bgCanvas,
           appBar: running || (active && landscape)
               ? null
               : RpgAppBar.adaptive(context,
-                  title: Text('TIMER', style: PixelFonts.title(size: 12))),
+                  title: Text('TIMER',
+                      style: PixelFonts.title(
+                          size: 12, color: context.realm.accent))),
           body: SafeArea(
               top: running || (active && landscape),
               bottom: false,
@@ -475,8 +481,8 @@ class _TimerScreenState extends State<TimerScreen> {
                         label: Text(mode.name.toUpperCase(),
                             style: PixelFonts.label(
                                 color: _mode == mode
-                                    ? PixelColors.bgCanvas
-                                    : PixelColors.textBright)),
+                                    ? context.realm.bgCanvas
+                                    : context.realm.textBright)),
                         selected: mode == _mode,
                         onSelected: _working ||
                                 (mode == TimerMode.open &&
@@ -484,7 +490,11 @@ class _TimerScreenState extends State<TimerScreen> {
                             ? null
                             : (_) => setState(() => _mode = mode)))
                     .toList()),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            if (_mode == TimerMode.focus) ...[
+              const WeeklyBossCard(compactBattle: true),
+              const SizedBox(height: 14),
+            ],
             Text(
                 _mode == TimerMode.focus
                     ? (_background
@@ -493,8 +503,9 @@ class _TimerScreenState extends State<TimerScreen> {
                     : _mode == TimerMode.busy
                         ? 'A countdown for work outside ProgRPG. Continues in the background.'
                         : 'An open-ended stopwatch. Continues until you pause or end it.',
-                style: PixelFonts.body()),
-            const SizedBox(height: 18),
+                style: PixelFonts.body(
+                    size: 14, color: context.realm.textMuted)),
+            const SizedBox(height: 14),
             PixelCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -537,7 +548,7 @@ class _TimerScreenState extends State<TimerScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                   Text('LINK TO A QUEST',
-                      style: PixelFonts.title(color: PixelColors.gold)),
+                      style: PixelFonts.title(color: context.realm.accent)),
                   const SizedBox(height: 16),
                   Text(_linked?.title ?? 'No quest linked • time only'),
                   if (_linked?.isTimerDriven == true)
@@ -568,45 +579,53 @@ class _TimerScreenState extends State<TimerScreen> {
                   ]),
                 ])),
             const SizedBox(height: 16),
-            if (_mode == TimerMode.focus)
-              SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Keep screen awake during Focus'),
-                  subtitle: const Text(
-                      'Prevents automatic screen timeout while Focus runs on this page. Manual lock still works. Uses more battery.'),
-                  value: timer.keepScreenAwake,
-                  onChanged: timer.setKeepScreenAwake),
-            if (_mode == TimerMode.focus)
-              SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Continue Focus in background',
-                      style: PixelFonts.body()),
-                  subtitle: Text(
-                      'Off by default. Enable before starting to count time across other apps and screen lock.',
-                      style: PixelFonts.body(color: PixelColors.textMuted)),
-                  value: _background,
-                  onChanged: (v) => setState(() => _background = v)),
-            SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Timer sound', style: PixelFonts.body()),
-                value: _sound,
-                onChanged: (v) => setState(() => _sound = v)),
-            TextButton.icon(
-                onPressed: _working ? null : _enableAlarms,
-                icon: const PixelIcon(Icons.notifications_active_outlined),
-                label: const Text('Enable precise alarms')),
-            const SizedBox(height: 12),
-            Text(
-                _mode == TimerMode.focus
-                    ? 'Earn 75 XP per 30 active minutes. Rewards start after 5 minutes; breaks earn no XP. XP is paid when you finish or end the session.'
-                    : 'Time is recorded in Time & Focus. Busy and Open do not award XP.',
-                style: PixelFonts.body(color: PixelColors.textMuted)),
-            const SizedBox(height: 20),
             PixelButton(
                 label: 'START ${_mode.name.toUpperCase()}',
                 icon: const PixelIcon(Icons.play_arrow),
                 isLoading: _working,
                 onPressed: _working ? null : () => _start(timer)),
+            const SizedBox(height: 14),
+            TextButton.icon(
+                onPressed: () => setState(() => _showOptions = !_showOptions),
+                icon: PixelIcon(
+                    _showOptions ? Icons.expand_less : Icons.tune),
+                label: Text(_showOptions
+                    ? 'Hide timer options'
+                    : 'Timer options & audio')),
+            if (_showOptions) ...[
+              const SizedBox(height: 8),
+              if (_mode == TimerMode.focus)
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Keep screen awake during Focus'),
+                    subtitle: Text(
+                        'Prevents automatic screen timeout while Focus runs.',
+                        style: PixelFonts.body(
+                            size: 14, color: context.realm.textMuted)),
+                    value: timer.keepScreenAwake,
+                    onChanged: timer.setKeepScreenAwake),
+              if (_mode == TimerMode.focus)
+                SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Continue Focus in background',
+                        style: PixelFonts.body()),
+                    subtitle: Text(
+                        'Enable before starting to count time across apps.',
+                        style: PixelFonts.body(
+                            size: 14, color: context.realm.textMuted)),
+                    value: _background,
+                    onChanged: (v) => setState(() => _background = v)),
+              SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Timer sound', style: PixelFonts.body()),
+                  value: _sound,
+                  onChanged: (v) => setState(() => _sound = v)),
+              TextButton.icon(
+                  onPressed: _working ? null : _enableAlarms,
+                  icon: const PixelIcon(Icons.notifications_active_outlined),
+                  label: const Text('Enable precise alarms')),
+            ],
+            const SizedBox(height: 92),
           ]);
 
   Widget _feedback(String text, Color color) => Padding(
@@ -633,7 +652,7 @@ class _TimerScreenState extends State<TimerScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: PixelFonts.label(size: 18, color: PixelColors.gold)),
+              style: PixelFonts.label(size: 18, color: context.realm.accent)),
           const SizedBox(height: 12),
           Expanded(
               child: Semantics(
@@ -651,7 +670,7 @@ class _TimerScreenState extends State<TimerScreen> {
                                   key: const ValueKey('timer-countdown'),
                                   style: PixelFonts.stat(
                                       size: 100,
-                                      color: PixelColors.xpBlueBright))))))),
+                                      color: context.realm.secondary))))))),
           const SizedBox(height: 12),
           Text(
               s.state == 'paused'
@@ -663,8 +682,8 @@ class _TimerScreenState extends State<TimerScreen> {
                           : 'REMAINING',
               style: PixelFonts.label(
                   color: s.state == 'paused'
-                      ? PixelColors.gold
-                      : PixelColors.textBright)),
+                      ? context.realm.accent
+                      : context.realm.textBright)),
           const SizedBox(height: 16),
           if (s.targetMs != null) ...[
             PixelProgressBar(
@@ -678,7 +697,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 style: PixelFonts.label()),
           ] else
             Text('Open-ended session • no target',
-                style: PixelFonts.label(color: PixelColors.textMuted)),
+                style: PixelFonts.label(color: context.realm.textMuted)),
         ]);
         final controls = Column(
             mainAxisSize: MainAxisSize.min,
@@ -690,15 +709,24 @@ class _TimerScreenState extends State<TimerScreen> {
                 _feedback(timer.notificationWarning!, PixelColors.gold),
               if (timer.screenAwakeWarning != null)
                 _feedback(timer.screenAwakeWarning!, PixelColors.gold),
+              if (s.mode == TimerMode.focus && !(landscape && c.maxWidth >= 560)) ...[
+                WeeklyBossCard(
+                  liveFocusElapsedMs: s.activeMs,
+                  liveBattleActive: running,
+                  livePaused: !running,
+                  compactBattle: true,
+                ),
+                const SizedBox(height: 10),
+              ],
               if (!running) ...[
                 Text(
                     'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
                     textAlign: TextAlign.center,
-                    style: PixelFonts.body()),
+                    style: PixelFonts.body(color: context.realm.textBright)),
                 if (s.mode == TimerMode.focus)
                   Text('Pending: ${s.pendingReward.xp} XP',
                       textAlign: TextAlign.center,
-                      style: PixelFonts.body(color: PixelColors.gold)),
+                      style: PixelFonts.body(color: context.realm.accent)),
                 const SizedBox(height: 12),
               ],
               if (landscape && !running && widget.onNavigate != null) ...[
@@ -736,23 +764,38 @@ class _TimerScreenState extends State<TimerScreen> {
             ]);
         if (landscape && c.maxWidth >= 560) {
           return Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               child: Row(children: [
                 Expanded(
                     flex: 3,
-                    child: LayoutBuilder(builder: (context, panel) {
-                      final minimum = largeText ? 360.0 : 240.0;
-                      if (panel.maxHeight >= minimum) return clock;
-                      return SingleChildScrollView(
-                          child: SizedBox(height: minimum, child: clock));
-                    })),
-                const SizedBox(width: 28),
+                    child: Column(
+                      children: [
+                        if (s.mode == TimerMode.focus) ...[
+                          WeeklyBossCard(
+                            liveFocusElapsedMs: s.activeMs,
+                            liveBattleActive: running,
+                            livePaused: !running,
+                            landscapeBattle: true,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Expanded(
+                          child: LayoutBuilder(builder: (context, panel) {
+                            final minimum = largeText ? 260.0 : 180.0;
+                            if (panel.maxHeight >= minimum) return clock;
+                            return SingleChildScrollView(
+                                child: SizedBox(height: minimum, child: clock));
+                          }),
+                        ),
+                      ],
+                    )),
+                const SizedBox(width: 24),
                 Expanded(
                     flex: 2, child: SingleChildScrollView(child: controls)),
               ]));
         }
-        // Short displays and large text scroll instead of clipping essential controls.
-        if (c.maxHeight < 620 || largeText || !running) {
+        // Short/narrow displays and large text scroll instead of clipping essential controls.
+        if (c.maxHeight < 760 || c.maxWidth < 360 || largeText || !running) {
           return ListView(
               padding: EdgeInsets.fromLTRB(
                   18, 18, 18, 18 + MediaQuery.paddingOf(context).bottom),

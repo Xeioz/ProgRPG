@@ -313,7 +313,13 @@ extension LocalProgress on DatabaseService {
   Future<void> equipItem(String id, {bool theme = false}) async {
     final state = await getPlayerState();
     final owned = List<String>.from(jsonDecode(state['owned'] as String));
-    if (id != 'default' && id != 'midnight_rpg' && !owned.contains(id)) return;
+    final level = ((state['xp'] as int) ~/ 500) + 1;
+    final allowed = theme
+        ? (realmPaletteFor(id).isUnlockedForLevel(level) ||
+            owned.contains(id) ||
+            owned.contains('theme_$id'))
+        : (id == 'default' || owned.contains(id));
+    if (!allowed) return;
     await (await database).update(
       'player_state',
       {theme ? 'theme' : 'avatar': id},
@@ -322,7 +328,131 @@ extension LocalProgress on DatabaseService {
     );
   }
 
-  Future<int> activityStreak({DateTime? now}) async {
+  /// Returns whole calendar days since the hero's most recent completed quest,
+  /// daily entry, progress entry, or finished focus session (null if brand new).
+  Future<int?> daysSinceLastActivity({DateTime? now}) async {
+    final db = await database;
+    final candidates = <DateTime>[];
+
+    Future<void> collect(String query, List<Object?> args) async {
+      final rows = await db.rawQuery(query, args);
+      final raw = rows.isEmpty ? null : rows.single['ts'] as String?;
+      final parsed = raw == null ? null : DateTime.tryParse(raw);
+      if (parsed != null) candidates.add(parsed.toLocal());
+    }
+
+    await collect(
+      "SELECT MAX(completed_at) AS ts FROM daily_entries WHERE user_id = ? AND status = 'completed' AND completed_at IS NOT NULL",
+      [currentUserId],
+    );
+    await collect(
+      'SELECT MAX(earned_at) AS ts FROM task_rewards WHERE user_id = ? AND active = 1 AND earned_at IS NOT NULL',
+      [currentUserId],
+    );
+    await collect(
+      'SELECT MAX(earned_at) AS ts FROM progress_rewards WHERE user_id = ? AND active = 1 AND earned_at IS NOT NULL',
+      [currentUserId],
+    );
+    await collect(
+      'SELECT MAX(ended_at) AS ts FROM timer_sessions WHERE user_id = ? AND ended_at IS NOT NULL',
+      [currentUserId],
+    );
+
+    if (candidates.isEmpty) return null;
+    candidates.sort();
+    final last = candidates.last;
+    final today = (now ?? clock()).toLocal();
+    final lastDay = DateTime(last.year, last.month, last.day);
+    final currentDay = DateTime(today.year, today.month, today.day);
+    return currentDay.difference(lastDay).inDays.clamp(0, 9999);
+  }
+
+  Future<int> streakShieldCount() async {
+    final rows = await (await database).query(
+      'app_metadata',
+      where: 'key = ?',
+      whereArgs: ['streak_shields_$currentUserId'],
+    );
+    if (rows.isEmpty) return 0;
+    return (int.tryParse(rows.single['value'] as String) ?? 0).clamp(0, 3);
+  }
+
+  Future<bool> buyStreakShield({int price = 250, int maxShields = 3}) async {
+    if (price <= 0) return false;
+    await ensurePlayerState();
+    final db = await database;
+    return db.transaction((txn) async {
+      final state = (await txn.query(
+        'player_state',
+        where: 'user_id = ?',
+        whereArgs: [currentUserId],
+      ))
+          .single;
+      final gold = state['gold'] as int;
+      final meta = await txn.query(
+        'app_metadata',
+        where: 'key = ?',
+        whereArgs: ['streak_shields_$currentUserId'],
+      );
+      final current = meta.isEmpty
+          ? 0
+          : (int.tryParse(meta.single['value'] as String) ?? 0);
+      if (gold < price || current >= maxShields) return false;
+      await txn.update(
+        'player_state',
+        {'gold': gold - price},
+        where: 'user_id = ?',
+        whereArgs: [currentUserId],
+      );
+      await txn.insert(
+        'app_metadata',
+        {
+          'key': 'streak_shields_$currentUserId',
+          'value': '${current + 1}',
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      return true;
+    });
+  }
+
+  Future<String> equippedFrame() async {
+    final rows = await (await database).query(
+      'app_metadata',
+      where: 'key = ?',
+      whereArgs: ['hero_frame_$currentUserId'],
+    );
+    if (rows.isEmpty) return 'frame_bronze';
+    return rows.single['value'] as String;
+  }
+
+  Future<void> equipFrame(String frameId) async {
+    final state = await getPlayerState();
+    final owned = List<String>.from(jsonDecode(state['owned'] as String));
+    if (frameId != 'frame_bronze' && !owned.contains(frameId)) return;
+    await (await database).insert(
+      'app_metadata',
+      {
+        'key': 'hero_frame_$currentUserId',
+        'value': frameId,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, String>> playerMetaValues() async {
+    final rows = await (await database).query(
+      'app_metadata',
+      columns: ['key', 'value'],
+      where: 'key IN (?, ?)',
+      whereArgs: ['streak_shields_$currentUserId', 'hero_frame_$currentUserId'],
+    );
+    return {
+      for (final row in rows) row['key'] as String: row['value'] as String,
+    };
+  }
+
+  Future<int> activityStreak({DateTime? now, int? streakShields}) async {
     final rows = await (await database).query(
       'task_rewards',
       columns: ['earned_at'],
@@ -354,10 +484,20 @@ extension LocalProgress on DatabaseService {
     if (!days.contains(cursor)) {
       cursor = cursor.subtract(const Duration(days: 1));
     }
+    var shieldsRemaining = streakShields ?? await streakShieldCount();
     var count = 0;
-    while (days.contains(cursor)) {
-      count++;
-      cursor = cursor.subtract(const Duration(days: 1));
+    while (true) {
+      if (days.contains(cursor)) {
+        count++;
+        cursor = cursor.subtract(const Duration(days: 1));
+      } else if (count > 0 &&
+          shieldsRemaining > 0 &&
+          days.contains(cursor.subtract(const Duration(days: 1)))) {
+        shieldsRemaining--;
+        cursor = cursor.subtract(const Duration(days: 1));
+      } else {
+        break;
+      }
     }
     return count;
   }

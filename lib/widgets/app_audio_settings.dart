@@ -1,6 +1,7 @@
 import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/realm_theme.dart';
 import '../services/app_sounds.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
@@ -47,13 +48,16 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
       });
 
   @override
-  Widget build(BuildContext context) => PixelCard(
+  Widget build(BuildContext context) {
+    final palette = context.realm;
+    return PixelCard(
           child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-              'Original RPG cues for your progress. Each sound can be muted separately.'),
-          const SizedBox(height: 20),
+          Text(
+              'Original RPG cues for your progress. Each sound can be muted separately.',
+              style: PixelFonts.body(size: 15, color: palette.textMuted)),
+          const SizedBox(height: 16),
           for (final cue in FeedbackCue.values) ...[
             ValueListenableBuilder<bool>(
                 valueListenable: AppSounds.preference(cue),
@@ -66,9 +70,9 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                             FeedbackCue.level => 'Level-up sound',
                           },
                           style: PixelFonts.body(
-                              size: 18, color: PixelColors.gold)),
+                              size: 17, color: palette.accent)),
                       subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.only(top: 6),
                           child: Text(
                               switch (cue) {
                                 FeedbackCue.quest =>
@@ -79,7 +83,7 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                                   'A new highest level. Plays instead of other completion cues.',
                               },
                               style: PixelFonts.body(
-                                  size: 14, color: PixelColors.textMuted))),
+                                  size: 14, color: palette.textMuted))),
                       value: enabled,
                       onChanged: _busy
                           ? null
@@ -101,9 +105,9 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                   FeedbackCue.focus => 'Focus',
                   FeedbackCue.level => 'level-up'
                 }} sound')),
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
+            Divider(color: palette.border.withValues(alpha: 0.35)),
+            const SizedBox(height: 10),
           ],
           ValueListenableBuilder<bool>(
               valueListenable: AppSounds.clicks,
@@ -111,29 +115,29 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                     contentPadding: EdgeInsets.zero,
                     title: Text('Button click sounds',
                         style:
-                            PixelFonts.body(size: 18, color: PixelColors.gold)),
+                            PixelFonts.body(size: 17, color: palette.accent)),
                     subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 6),
                         child: Text(
                             'Optional soft clicks for primary actions and navigation. Off by default.',
                             style: PixelFonts.body(
-                                size: 14, color: PixelColors.textMuted))),
+                                size: 14, color: palette.textMuted))),
                     value: enabled,
                     onChanged: _busy
                         ? null
                         : (value) => _run(() => AppSounds.setClicks(value)),
                   )),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           OutlinedButton(
               onPressed: _busy ? null : () => _preview(AppSounds.previewClick),
               child: const Text('Test button click')),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           OutlinedButton.icon(
               onPressed:
                   _busy ? null : () => _preview(AppSounds.previewReminder),
               icon: const PixelIcon(Icons.music_note),
               label: const Text('Preview reminder chime')),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           OutlinedButton.icon(
               onPressed: _busy
                   ? null
@@ -146,21 +150,23 @@ class _AppAudioSettingsState extends State<AppAudioSettings> {
                       }),
               icon: const PixelIcon(Icons.notifications_active_outlined),
               label: const Text('Test notification sound')),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           TextButton(
               onPressed:
                   _busy ? null : () => _run(AppSounds.openNotificationSettings),
               child: const Text('Open notification settings')),
-          const SizedBox(height: 16),
-          const Text(
-              'App cues and previews use media volume. Phone alerts use notification volume and Android channel settings. Silent mode and Do Not Disturb still apply. Sounds are optional; your progress and visual feedback do not depend on audio.'),
+          const SizedBox(height: 12),
+          Text(
+              'Sounds are optional; your progress and visual feedback work in silent mode too.',
+              style: PixelFonts.body(size: 14, color: palette.textMuted)),
           if (_message != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Semantics(
                 liveRegion: true,
                 child: Text(_message!,
-                    style: PixelFonts.body(color: PixelColors.gold))),
+                    style: PixelFonts.body(color: palette.accent))),
           ],
         ],
       ));
+  }
 }

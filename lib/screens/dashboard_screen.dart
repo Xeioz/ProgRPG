@@ -9,10 +9,12 @@ import '../providers/gamification_provider.dart';
 
 import 'package:provider/provider.dart';
 
+import '../models/realm_theme.dart';
 import '../providers/dashboard_provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
+import '../widgets/pip_overlay.dart';
 import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
 import 'quest_calendar_screen.dart';
@@ -35,7 +37,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final _guide = GlobalKey<GuidedTourHostState>();
   final Map<String, GlobalKey> _guideTargets = {
     for (final id in ['player', 'create', 'timer', 'stats', 'calendar', 'menu'])
@@ -43,12 +45,21 @@ class _DashboardScreenState extends State<DashboardScreen>
   };
   int _statsRevision = 0;
   int _currentIndex = 0;
+  int _previousIndex = 0;
+  int _tabDirection = 1;
   final Set<int> _visited = {0};
   bool _navigating = false;
+  late final AnimationController _tabTransition = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+    value: 1.0,
+  );
   Timer? _refreshTimer;
   Timer? _midnightTimer;
   bool _refreshing = false;
   String _day = localDay(DateTime.now());
+
+  static const _navOrder = [1, 3, 0, 2, 4];
 
   @override
   void initState() {
@@ -181,6 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     NotificationService().questTap.removeListener(_notificationTap);
+    _tabTransition.dispose();
     _refreshTimer?.cancel();
     _midnightTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -206,11 +218,20 @@ class _DashboardScreenState extends State<DashboardScreen>
         return;
       }
       if (!mounted) return;
+      final oldPos = _navOrder.indexOf(_currentIndex);
+      final newPos = _navOrder.indexOf(index);
       setState(() {
+        _previousIndex = _currentIndex;
+        _tabDirection = newPos >= oldPos ? 1 : -1;
         _currentIndex = index;
         _visited.add(index);
         if (index == 3) _statsRevision++;
       });
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _tabTransition.value = 1.0;
+      } else {
+        _tabTransition.forward(from: 0.0);
+      }
       if (index == 0) {
         context.read<DashboardProvider>().fetchDashboard(quietly: true);
       }
@@ -223,8 +244,41 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  Widget _page(int index, Widget child) =>
-      TickerMode(enabled: _currentIndex == index, child: child);
+  Widget _page(int index, Widget child) {
+    final isCurrent = _currentIndex == index;
+    final isExiting =
+        _previousIndex == index && _previousIndex != _currentIndex;
+    return AnimatedBuilder(
+      animation: _tabTransition,
+      child: TickerMode(enabled: isCurrent, child: child),
+      builder: (context, content) {
+        final transitioning = _tabTransition.isAnimating;
+        if (!isCurrent && !(isExiting && transitioning)) {
+          return Offstage(offstage: true, child: content);
+        }
+        final t = Curves.easeOutCubic.transform(_tabTransition.value);
+        if (isCurrent) {
+          final dx = transitioning ? (1 - t) * 0.08 * _tabDirection : 0.0;
+          return IgnorePointer(
+            ignoring: false,
+            child: FractionalTranslation(
+              translation: Offset(dx, 0),
+              child: Opacity(opacity: transitioning ? t : 1.0, child: content),
+            ),
+          );
+        }
+        // Exiting previous tab smoothly slides & fades out!
+        final dx = -t * 0.08 * _tabDirection;
+        return IgnorePointer(
+          ignoring: true,
+          child: FractionalTranslation(
+            translation: Offset(dx, 0),
+            child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: content),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -261,47 +315,74 @@ class _DashboardScreenState extends State<DashboardScreen>
         },
         child: Scaffold(
           extendBody: true,
-          backgroundColor: PixelColors.bgCanvas,
-          body: IndexedStack(
-            index: _currentIndex,
+          backgroundColor: context.realm.bgCanvas,
+          body: Stack(
             children: [
               _page(
                   0,
                   QuestsHomeScreen(
                       guidePlayerKey: _guideTargets['player'],
-                      guideCreateKey: _guideTargets['create'])),
+                      guideCreateKey: _guideTargets['create'],
+                      onOpenBossBattle: () => _navigate(1))),
               if (_visited.contains(1))
                 _page(
                     1,
                     TimerScreen(
                         embedded: true,
                         visible: _currentIndex == 1 && !_navigating,
-                        onNavigate: _navigate))
-              else
-                const SizedBox.shrink(),
+                        onNavigate: _navigate)),
               if (_visited.contains(2))
                 _page(
                     2,
                     QuestCalendarScreen(
-                        active: _currentIndex == 2 && !_navigating))
-              else
-                const SizedBox.shrink(),
+                        active: _currentIndex == 2 && !_navigating)),
               if (_visited.contains(3))
                 _page(
                     3,
                     StatsScreen(
                         active: _currentIndex == 3 && !_navigating,
-                        revision: _statsRevision))
-              else
-                const SizedBox.shrink(),
+                        revision: _statsRevision)),
               if (_visited.contains(4))
                 _page(
                     4,
                     MenuScreen(
                         onReplayTutorial: () async =>
-                            _guide.currentState?.replay()))
-              else
-                const SizedBox.shrink(),
+                            _guide.currentState?.replay())),
+              // Theme-aligned accent sweep bar during tab entry/exit transitions
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _tabTransition,
+                    builder: (context, _) {
+                      if (!_tabTransition.isAnimating) {
+                        return const SizedBox.shrink();
+                      }
+                      final p = _tabTransition.value;
+                      return Align(
+                        alignment: _tabDirection > 0
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        child: FractionallySizedBox(
+                          widthFactor: p.clamp(0.0, 1.0),
+                          child: Container(
+                            height: 2.5,
+                            color: context.realm.accent
+                                .withValues(alpha: (1 - p) * 0.9),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              // Floating cross-tab Pip Companion (zero card space wasted!)
+              PipFloatingOverlay(
+                currentTab: _currentIndex,
+                hidden: timerOnly || MediaQuery.viewInsetsOf(context).bottom > 0,
+              ),
             ],
           ),
           bottomNavigationBar:
@@ -352,14 +433,16 @@ class PixelNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final wide = MediaQuery.sizeOf(context).width >= 760;
     return Center(
         heightFactor: 1,
         child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
+            constraints: BoxConstraints(maxWidth: wide ? 440 : 340),
             child: RpgFrame(
-                trim: const Color(0xffc99d63),
-                background: PixelColors.navBg,
+                trim: palette.border,
+                background: palette.navBg,
                 padding: const EdgeInsets.all(12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (large) ...[
@@ -367,7 +450,7 @@ class PixelNavBar extends StatelessWidget {
                         _items
                             .firstWhere((item) => item.index == currentIndex)
                             .label,
-                        style: PixelFonts.label(),
+                        style: PixelFonts.label(color: palette.textBright),
                         textAlign: TextAlign.center),
                     const SizedBox(height: 8)
                   ],
@@ -385,8 +468,8 @@ class PixelNavBar extends StatelessWidget {
                                     message: _items[i].label,
                                     child: Material(
                                         color: active
-                                            ? PixelColors.gold.withValues(
-                                                alpha: .15)
+                                            ? palette.accent
+                                                .withValues(alpha: .16)
                                             : Colors.transparent,
                                         borderRadius: BorderRadius.circular(10),
                                         child: InkWell(
@@ -422,8 +505,8 @@ class PixelNavBar extends StatelessWidget {
                                                                       : 22,
                                                                   color: active
                                                                       ? null
-                                                                      : PixelColors
-                                                                          .navInactive)),
+                                                                      : palette
+                                                                          .textMuted)),
                                                           if (!large) ...[
                                                             const SizedBox(
                                                                 height: 4),
@@ -449,8 +532,8 @@ class PixelNavBar extends StatelessWidget {
                                                                             height:
                                                                                 1.2,
                                                                             color: active
-                                                                                ? PixelColors.gold
-                                                                                : PixelColors.navInactive))))
+                                                                                ? palette.accent
+                                                                                : palette.textMuted))))
                                                           ],
                                                         ])))))))));
                   })),

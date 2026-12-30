@@ -3,6 +3,7 @@ import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../models/weekly_progress.dart';
 import '../services/database_service.dart';
@@ -141,19 +142,21 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
     _load();
   }
 
-  Widget _metric(String name, double value, String unit, double previous) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(name.toUpperCase(),
-            style: PixelFonts.label(color: PixelColors.textMuted)),
-        const SizedBox(height: 12),
-        Text('${formatQuantity(value)} $unit',
-            style: PixelFonts.stat(color: PixelColors.xpBlueBright)),
-        const SizedBox(height: 8),
-        Text('Previous week: ${formatQuantity(previous)} $unit',
-            style: PixelFonts.body(color: PixelColors.textMuted)),
-      ]);
+  Widget _metric(String name, double value, String unit, double previous) {
+    final p = context.realm;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(name.toUpperCase(), style: PixelFonts.label(color: p.textMuted)),
+      const SizedBox(height: 12),
+      Text('${formatQuantity(value)} $unit',
+          style: PixelFonts.stat(color: p.secondary)),
+      const SizedBox(height: 8),
+      Text('Previous week: ${formatQuantity(previous)} $unit',
+          style: PixelFonts.body(color: p.textMuted)),
+    ]);
+  }
   @override
   Widget build(BuildContext context) {
+    final p = context.realm;
     final data = _data;
     final current = weekStart(_db.clock());
     final editable = !_week.isBefore(current), future = _week.isAfter(current);
@@ -181,7 +184,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                         child: Text(
                             '${DateFormat('MMM d').format(_week)} – ${DateFormat('MMM d, yyyy').format(end)}',
                             textAlign: TextAlign.center,
-                            style: PixelFonts.body(color: PixelColors.gold))),
+                            style: PixelFonts.body(color: p.accent))),
                     IconButton(
                         tooltip: 'Next week',
                         onPressed: _loading || _week.year >= 2100
@@ -207,7 +210,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                   if (data != null) ...[
                     const SizedBox(height: 20),
                     Text('WEEKLY TARGETS',
-                        style: PixelFonts.title(color: PixelColors.gold)),
+                        style: PixelFonts.title(color: p.accent)),
                     const SizedBox(height: 12),
                     Text(editable
                         ? 'Targets organize effort; changing them awards no XP.'
@@ -238,7 +241,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                                             color: (target['actual'] as num) >=
                                                     (target['target'] as num)
                                                 ? PixelColors.emerald
-                                                : PixelColors.xpBlueBright)),
+                                                : p.secondary)),
                                     const SizedBox(height: 16),
                                     PixelProgressBar(
                                         value: ((target['actual'] as num) /
@@ -289,7 +292,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                                           ? 'WEEK SO FAR'
                                           : 'WEEK IN REVIEW',
                                   style: PixelFonts.title(
-                                      color: PixelColors.gold)),
+                                      color: p.accent)),
                               const SizedBox(height: 24),
                               _metric('Focus', data.totals['focus']!, 'min',
                                   data.previous['focus']!),
@@ -314,7 +317,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                     if (data.quantities.isNotEmpty) ...[
                       const SizedBox(height: 28),
                       Text('MEASURABLE PROGRESS',
-                          style: PixelFonts.title(color: PixelColors.gold)),
+                          style: PixelFonts.title(color: p.accent)),
                       const SizedBox(height: 16),
                       for (final row in data.quantities)
                         Padding(
@@ -329,14 +332,14 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                                   Text(
                                       '${formatQuantity((row['amount'] as num).toDouble())} ${row['unit']}',
                                       style: PixelFonts.body(
-                                          color: PixelColors.xpBlueBright))
+                                          color: p.secondary))
                                 ]))),
                       const Text(
                           'Quantities stay separate by quest; pages, repetitions and minutes are not added together.'),
                     ],
                     const SizedBox(height: 28),
                     Text('REFLECTION',
-                        style: PixelFonts.title(color: PixelColors.gold)),
+                        style: PixelFonts.title(color: p.accent)),
                     const SizedBox(height: 16),
                     if (data.review case final review?)
                       PixelCard(
@@ -353,7 +356,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                                       .isNotEmpty) ...[
                                     Text(field.value.toUpperCase(),
                                         style: PixelFonts.label(
-                                            color: PixelColors.gold)),
+                                            color: p.accent)),
                                     const SizedBox(height: 12),
                                     Text(review[field.key] as String,
                                         style: PixelFonts.body()
@@ -363,7 +366,7 @@ class _WeeklyProgressScreenState extends State<WeeklyProgressScreen>
                                 Text(
                                     'Saved ${DateFormat.yMMMd().add_jm().format(DateTime.parse(review['updated_at'] as String).toLocal())}',
                                     style: PixelFonts.label(
-                                        color: PixelColors.textMuted)),
+                                        color: p.textMuted)),
                               ]))
                     else
                       Text(future

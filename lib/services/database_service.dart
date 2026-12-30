@@ -6,15 +6,18 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import '../models/goal.dart';
 import '../models/avatar_reward.dart';
+import '../models/realm_theme.dart';
 import '../models/progression_policy.dart';
 import '../models/task.dart';
 import '../models/tutorial_progress.dart';
 import '../models/timer_session.dart';
 import '../models/progress_history.dart';
 import '../models/weekly_progress.dart';
+import '../models/weekly_boss.dart';
 import '../models/priority_quest.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +34,7 @@ part 'linked_progress_storage.dart';
 part 'weekly_progress_storage.dart';
 part 'priority_storage.dart';
 part 'refinement_storage.dart';
+part 'demo_realm_seeder.dart';
 
 /// Central Local Database Service for the standalone offline mobile app.
 /// Replaces the remote PHP/Laravel API service with direct, high-performance SQLite operations.
@@ -66,14 +70,16 @@ class DatabaseService {
   }
 
   Future<Database> _initDB(String filePath) async {
-    if (!kIsWeb &&
-        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (kIsWeb) {
+      databaseFactory = databaseFactoryFfiWebNoWebWorker;
+    } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     }
 
-    final dbPath = await getDatabasesPath();
-    final path = databasePath ?? join(dbPath, filePath);
+    final path = kIsWeb
+        ? (databasePath ?? filePath)
+        : (databasePath ?? join(await getDatabasesPath(), filePath));
 
     return await openDatabase(
       path,
