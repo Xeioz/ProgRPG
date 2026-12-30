@@ -422,78 +422,81 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: _toggleBubble,
-              child: SizedBox(
-                width: 56,
-                height: 60,
-                child: AnimatedBuilder(
-                  animation: Listenable.merge([_idle, _hop]),
-                  builder: (_, __) {
-                    final bobAmp = mood == PipMood.cheering
-                        ? 4.0
-                        : (mood == PipMood.sad || mood == PipMood.lonely)
-                            ? 1.2
-                            : 2.6;
-                    final idleY = _animatingIdle
-                        ? math.sin(_idle.value * math.pi * 2) * bobAmp
-                        : 0.0;
-                    final hopY = _hop.isAnimating
-                        ? -math.sin(_hop.value * math.pi) * 14.0
-                        : 0.0;
-                    final lift = (-idleY - hopY).clamp(-4.0, 18.0);
-                    final shadowScale = (1.0 - lift * 0.025).clamp(0.55, 1.05);
-                    return Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none,
-                      children: [
-                        // Soft floating ground shadow beneath Pip
-                        Positioned(
-                          bottom: 2,
-                          child: Transform.scale(
-                            scaleX: shadowScale,
-                            child: Container(
-                              width: 34,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Transform.translate(
-                          offset: Offset(0, idleY + hopY - 3),
-                          child: SizedBox(
-                            width: 50,
-                            height: 50,
-                            child: CustomPaint(
-                              painter: PipMoodPainter(
-                                mood: mood,
-                                blink: _animatingIdle && _idle.value > .90,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if ((mood == PipMood.sad || mood == PipMood.lonely) &&
-                            !_bubbleOpen)
+              child: RepaintBoundary(
+                child: SizedBox(
+                  width: 56,
+                  height: 60,
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_idle, _hop]),
+                    builder: (_, __) {
+                      final bobAmp = mood == PipMood.cheering
+                          ? 4.0
+                          : (mood == PipMood.sad || mood == PipMood.lonely)
+                              ? 1.2
+                              : 2.6;
+                      final idleY = _animatingIdle
+                          ? math.sin(_idle.value * math.pi * 2) * bobAmp
+                          : 0.0;
+                      final hopY = _hop.isAnimating
+                          ? -math.sin(_hop.value * math.pi) * 14.0
+                          : 0.0;
+                      final lift = (-idleY - hopY).clamp(-4.0, 18.0);
+                      final shadowScale =
+                          (1.0 - lift * 0.025).clamp(0.55, 1.05);
+                      return Stack(
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.none,
+                        children: [
+                          // Soft floating ground shadow beneath Pip
                           Positioned(
-                            right: 2,
-                            top: 2,
-                            child: Container(
-                              width: 11,
-                              height: 11,
-                              decoration: BoxDecoration(
-                                color: palette.secondary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: palette.bgCanvas,
-                                  width: 1.5,
+                            bottom: 2,
+                            child: Transform.scale(
+                              scaleX: shadowScale,
+                              child: Container(
+                                width: 34,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.28),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                             ),
                           ),
-                      ],
-                    );
-                  },
+                          Transform.translate(
+                            offset: Offset(0, idleY + hopY - 3),
+                            child: SizedBox(
+                              width: 50,
+                              height: 50,
+                              child: CustomPaint(
+                                painter: PipMoodPainter(
+                                  mood: mood,
+                                  blink: _animatingIdle && _idle.value > .90,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if ((mood == PipMood.sad || mood == PipMood.lonely) &&
+                              !_bubbleOpen)
+                            Positioned(
+                              right: 2,
+                              top: 2,
+                              child: Container(
+                                width: 11,
+                                height: 11,
+                                decoration: BoxDecoration(
+                                  color: palette.secondary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: palette.bgCanvas,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

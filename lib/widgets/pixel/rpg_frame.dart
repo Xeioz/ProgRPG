@@ -24,14 +24,16 @@ class RpgFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.realm;
     final resolvedTrim = trim ?? (ornate ? palette.border : palette.trimMuted);
-    return CustomPaint(
-        foregroundPainter:
-            _FramePainter(resolvedTrim, palette.frameOutline, ornate),
-        child: ClipPath(
-            clipper: _FrameClipper(),
-            child: Material(
-                color: background ?? palette.bgCard,
-                child: Padding(padding: padding, child: child))));
+    return RepaintBoundary(
+      child: CustomPaint(
+          foregroundPainter:
+              _FramePainter(resolvedTrim, palette.frameOutline, ornate),
+          child: ClipPath(
+              clipper: _FrameClipper(),
+              child: Material(
+                  color: background ?? palette.bgCard,
+                  child: Padding(padding: padding, child: child)))),
+    );
   }
 }
 

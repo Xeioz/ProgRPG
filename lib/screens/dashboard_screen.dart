@@ -248,32 +248,44 @@ class _DashboardScreenState extends State<DashboardScreen>
     final isCurrent = _currentIndex == index;
     final isExiting =
         _previousIndex == index && _previousIndex != _currentIndex;
+    final bounded = RepaintBoundary(
+      child: TickerMode(enabled: isCurrent, child: child),
+    );
     return AnimatedBuilder(
       animation: _tabTransition,
-      child: TickerMode(enabled: isCurrent, child: child),
+      child: bounded,
       builder: (context, content) {
         final transitioning = _tabTransition.isAnimating;
         if (!isCurrent && !(isExiting && transitioning)) {
           return Offstage(offstage: true, child: content);
         }
+        if (isCurrent && !transitioning) {
+          return content!;
+        }
         final t = Curves.easeOutCubic.transform(_tabTransition.value);
         if (isCurrent) {
-          final dx = transitioning ? (1 - t) * 0.08 * _tabDirection : 0.0;
+          final dx = (1 - t) * 0.08 * _tabDirection;
           return IgnorePointer(
             ignoring: false,
             child: FractionalTranslation(
               translation: Offset(dx, 0),
-              child: Opacity(opacity: transitioning ? t : 1.0, child: content),
+              child: FadeTransition(
+                opacity: AlwaysStoppedAnimation<double>(t),
+                child: content,
+              ),
             ),
           );
         }
-        // Exiting previous tab smoothly slides & fades out!
+        // Exiting previous tab smoothly slides & fades out on GPU layer!
         final dx = -t * 0.08 * _tabDirection;
         return IgnorePointer(
           ignoring: true,
           child: FractionalTranslation(
             translation: Offset(dx, 0),
-            child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: content),
+            child: FadeTransition(
+              opacity: AlwaysStoppedAnimation<double>((1 - t).clamp(0.0, 1.0)),
+              child: content,
+            ),
           ),
         );
       },

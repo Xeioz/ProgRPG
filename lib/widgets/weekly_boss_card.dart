@@ -427,15 +427,35 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     required String asset,
     required BossEmotion emotion,
     required double size,
-  }) =>
-      SizedBox(
+  }) {
+    final defeated = emotion == BossEmotion.defeated;
+    final baseImage = Image.asset(
+      asset,
+      width: size,
+      height: size,
+      cacheWidth: (size * 2).round(),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.none,
+      color: defeated ? PixelColors.emerald.withValues(alpha: 0.35) : null,
+      colorBlendMode: defeated ? BlendMode.srcATop : BlendMode.dst,
+      errorBuilder: (_, __, ___) => SizedBox(width: size, height: size),
+    );
+    final staticSprite = defeated
+        ? FadeTransition(
+            opacity: const AlwaysStoppedAnimation<double>(0.65),
+            child: baseImage,
+          )
+        : baseImage;
+
+    return RepaintBoundary(
+      child: SizedBox(
         width: size,
         height: size + 8,
         child: AnimatedBuilder(
           animation: Listenable.merge([_idle, _strike]),
-          builder: (_, __) {
+          child: staticSprite,
+          builder: (_, cachedSprite) {
             final flash = _strike.isAnimating && _strike.value < 0.35;
-            final defeated = emotion == BossEmotion.defeated;
             final bobSpeed = emotion == BossEmotion.enraged
                 ? 4.0
                 : emotion == BossEmotion.shaken
@@ -449,25 +469,15 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                 : 0.0;
             final shadowScale = (1.0 - (-dy * 0.03)).clamp(0.75, 1.1);
 
-            Widget img = Image.asset(
-              asset,
-              width: size,
-              height: size,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.none,
-              color: flash
-                  ? PixelColors.crimsonBright.withValues(alpha: 0.55)
-                  : defeated
-                      ? PixelColors.emerald.withValues(alpha: 0.35)
-                      : null,
-              colorBlendMode:
-                  (flash || defeated) ? BlendMode.srcATop : BlendMode.dst,
-              errorBuilder: (_, __, ___) => SizedBox(width: size, height: size),
-            );
-
-            if (defeated) {
-              img = Opacity(opacity: 0.65, child: img);
-            }
+            final img = flash
+                ? ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      PixelColors.crimsonBright.withValues(alpha: 0.55),
+                      BlendMode.srcATop,
+                    ),
+                    child: cachedSprite!,
+                  )
+                : cachedSprite!;
 
             return Stack(
               alignment: Alignment.center,
@@ -508,7 +518,9 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
             );
           },
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _SlashPainter extends CustomPainter {
