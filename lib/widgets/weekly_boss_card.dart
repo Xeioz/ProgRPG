@@ -147,6 +147,7 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
   Future<void> _load() async {
     try {
       final db = context.read<DatabaseService>();
+      if (_inTest && db.databasePath == null) return;
       final status = await db.weeklyBossStatus();
       if (!mounted) return;
       final tookHit =

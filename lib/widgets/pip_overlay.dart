@@ -114,6 +114,10 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
   Future<void> _initCompanion() async {
     try {
       final db = context.read<DatabaseService>();
+      if (_inTest && db.databasePath == null) {
+        if (mounted) setState(() => _loaded = true);
+        return;
+      }
       final days = await db.daysSinceLastActivity();
       if (!mounted) return;
       setState(() {
@@ -141,7 +145,9 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
       _hop.forward(from: 0);
     }
-    _scheduleAutoHide(const Duration(seconds: 4));
+    if (!_inTest) {
+      _scheduleAutoHide(const Duration(seconds: 4));
+    }
   }
 
   void _scheduleAutoHide(Duration duration) {

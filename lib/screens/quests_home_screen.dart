@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pip_overlay.dart';
 import '../widgets/priority_quest_card.dart';
@@ -50,6 +51,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   bool _playerExpanded = false;
   bool _creating = false;
   String? _upgradeFlash;
+  Timer? _upgradeFlashTimer;
   final Set<int> _saving = {};
   final Set<String> _celebrating = {};
   bool _completedTodayExpanded = false;
@@ -61,6 +63,12 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncGamification();
     });
+  }
+
+  @override
+  void dispose() {
+    _upgradeFlashTimer?.cancel();
+    super.dispose();
   }
 
   void _syncGamification() {
@@ -106,7 +114,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
       setState(() {
         _upgradeFlash = '+$xpGain XP · BOSS -$dmg HP';
       });
-      Future<void>.delayed(const Duration(milliseconds: 2400), () {
+      _upgradeFlashTimer?.cancel();
+      _upgradeFlashTimer = Timer(const Duration(milliseconds: 2400), () {
         if (mounted) setState(() => _upgradeFlash = null);
       });
     }
