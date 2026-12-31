@@ -150,7 +150,13 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
             QuestType.daily => palette.positive,
             QuestType.side => palette.secondary,
           };
+    final questStyle = switch (t.questType) {
+      QuestType.main => RpgFrameStyle.panel,
+      QuestType.daily => RpgFrameStyle.panelDaily,
+      QuestType.side => RpgFrameStyle.panelSide,
+    };
     return RpgFrame(
+        style: questStyle,
         ornate: !done,
         trim: questTrim,
         gemColor: questGem,

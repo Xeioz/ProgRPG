@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../models/weekly_boss.dart';
 import '../services/app_sounds.dart';
 import '../theme/pixel_theme.dart';
 import 'pip_overlay.dart';
 import 'pixel/pixel_widgets.dart';
+import 'pixel/rpg_frame.dart';
 
 enum BossAmbushAction { counter, dodge }
 
@@ -146,7 +146,6 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.realm;
     final screenW = MediaQuery.sizeOf(context).width;
     final bossSize = (screenW * 0.78).clamp(220.0, 310.0);
 
@@ -339,21 +338,21 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            // Folded crimson & gold 16-bit ribbon banner (IDENTICAL to reference!)
+                            const SizedBox(height: 10),
+                            // Authentic 16-bit folded crimson-gold scroll ribbon (IDENTICAL to reference!)
                             ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 340),
+                              constraints: const BoxConstraints(maxWidth: 360),
                               child: _PixelAmbushRibbon(
                                 message: _ambushLine(),
-                                accent: widget.overdue
-                                    ? const Color(0xFFFF5C77)
-                                    : const Color(0xFFE07A5F),
                               ),
                             ),
-                            const SizedBox(height: 18),
-                            // Chunky 3D emerald STRIKE BACK button (IDENTICAL to reference!)
+                            const SizedBox(height: 16),
+                            // Chunky 3D emerald STRIKE BACK pixel button (IDENTICAL to reference!)
                             ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 230),
+                              constraints: const BoxConstraints(
+                                minWidth: 210,
+                                maxWidth: 245,
+                              ),
                               child: PixelButton(
                                 label: 'STRIKE BACK',
                                 color: PixelColors.emerald,
@@ -362,17 +361,16 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
                                 onPressed: _onStrikeBack,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            TextButton(
-                              onPressed: _onDodge,
-                              child: Text(
-                                'DODGE',
-                                style: PixelFonts.label(
-                                  size: 13,
-                                  color: palette.isLight
-                                      ? const Color(0xFFD8D0C0)
-                                      : const Color(0xFFB4ADBF),
-                                ),
+                            const SizedBox(height: 10),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 132,
+                                maxWidth: 165,
+                              ),
+                              child: PixelButton(
+                                label: 'DODGE',
+                                dark: true,
+                                onPressed: _onDodge,
                               ),
                             ),
                           ],
@@ -390,73 +388,53 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
   }
 }
 
-/// 16-bit folded crimson/maroon scroll ribbon banner matching Image 2.
+/// Authentic 16-bit folded crimson/maroon scroll ribbon banner (9-slice pixel art).
 class _PixelAmbushRibbon extends StatelessWidget {
   final String message;
-  final Color accent;
 
-  const _PixelAmbushRibbon({required this.message, required this.accent});
+  const _PixelAmbushRibbon({required this.message});
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _RibbonTailPainter(accent),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 14),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF2B1321),
-          border: Border.all(color: accent, width: 2.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0xAA000000),
-              offset: Offset(0, 6),
-              blurRadius: 12,
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        const Positioned.fill(
+          child: IgnorePointer(
+            child: RpgNineSlice(
+              asset: 'assets/ui/ambush_ribbon.png',
+              imgWidth: 340,
+              imgHeight: 150,
+              left: 56,
+              top: 26,
+              right: 56,
+              bottom: 36,
+              scale: 1.45,
             ),
-          ],
+          ),
         ),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: PixelFonts.body(
-            size: 16,
-            color: const Color(0xFFFDF5E6),
-          ).copyWith(height: 1.45),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(44, 22, 44, 30),
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: PixelFonts.body(
+              size: 16,
+              color: const Color(0xFFFDF2E9),
+            ).copyWith(
+              height: 1.4,
+              shadows: const [
+                Shadow(
+                  color: Color(0xCC12060B),
+                  offset: Offset(0, 1.5),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
-}
-
-class _RibbonTailPainter extends CustomPainter {
-  final Color accent;
-  const _RibbonTailPainter(this.accent);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fill = Paint()
-      ..color = const Color(0xFF3E182B)
-      ..isAntiAlias = false;
-    final trim = Paint()
-      ..color = accent
-      ..isAntiAlias = false;
-
-    final topY = 12.0;
-    final tailH = size.height - 6.0;
-    // Left folded ribbon tail
-    canvas.drawRect(Rect.fromLTWH(0, topY, 16, tailH - 6), fill);
-    canvas.drawRect(Rect.fromLTWH(0, topY + tailH - 9, 16, 3), trim);
-    canvas.drawRect(Rect.fromLTWH(0, topY, 16, 2), trim);
-    // Right folded ribbon tail
-    canvas.drawRect(
-        Rect.fromLTWH(size.width - 16, topY, 16, tailH - 6), fill);
-    canvas.drawRect(
-        Rect.fromLTWH(size.width - 16, topY + tailH - 9, 16, 3), trim);
-    canvas.drawRect(Rect.fromLTWH(size.width - 16, topY, 16, 2), trim);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RibbonTailPainter old) => old.accent != accent;
 }
 
 class _BossAttackFxPainter extends CustomPainter {

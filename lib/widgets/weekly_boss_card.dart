@@ -222,89 +222,112 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     // Single clean HP label — NEVER duplicate numbers!
     final singleHpLabel = defeated ? 'DEFEATED' : '$effectiveHp HP';
 
-    // ── Carved Dungeon-Stone Home Boss Bar (synced moss/ember/rune accents!) ──
+    // ── Authentic 16-Bit Mossy Dungeon-Stone Home Boss Bar (IDENTICAL to reference!) ──
     if (widget.miniStrip) {
-      return RpgFrame(
-        style: RpgFrameStyle.stone,
-        gemColor: status.boss.stoneAccent,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: InkWell(
-          onTap: widget.onTapBattle ?? _pokeBoss,
-          borderRadius: BorderRadius.circular(6),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: palette.bgCanvas.withValues(alpha: 0.75),
-                  border: Border.all(
-                    color: status.boss.stoneAccent.withValues(alpha: 0.85),
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                padding: const EdgeInsets.all(2),
-                child: Image.asset(
-                  status.boss.asset,
-                  fit: BoxFit.contain,
-                  cacheWidth: 104,
-                  filterQuality: FilterQuality.none,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            status.boss.name.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: PixelFonts.label(
-                              size: 14,
-                              color: palette.textBright,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          flex: 0,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              singleHpLabel,
-                              maxLines: 1,
-                              style: PixelFonts.label(
-                                size: 14,
-                                color:
-                                    defeated ? palette.positive : palette.accent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+      return InkWell(
+        onTap: widget.onTapBattle ?? _pokeBoss,
+        borderRadius: BorderRadius.circular(6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 62,
+              height: 62,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/ui/stone_portrait.png',
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.none,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
-                    const SizedBox(height: 6),
-                    PixelProgressBar(
-                      value: defeated ? 1.0 : hpFraction,
-                      fillColor: defeated ? palette.positive : palette.warning,
-                      height: 9,
-                      segments: 18,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(9, 8, 9, 12),
+                    child: Image.asset(
+                      status.boss.asset,
+                      fit: BoxFit.contain,
+                      cacheWidth: 96,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: RpgFrame(
+                style: RpgFrameStyle.stone,
+                gemColor: status.boss.stoneAccent,
+                padding: const EdgeInsets.fromLTRB(12, 11, 16, 11),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  status.boss.name.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PixelFonts.label(
+                                    size: 14,
+                                    color: const Color(0xFFF4F1E8),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                flex: 0,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    singleHpLabel,
+                                    maxLines: 1,
+                                    style: PixelFonts.label(
+                                      size: 14,
+                                      color: defeated
+                                          ? PixelColors.emerald
+                                          : const Color(0xFFFFB84D),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          PixelProgressBar(
+                            value: defeated ? 1.0 : hpFraction,
+                            fillColor: defeated
+                                ? PixelColors.emerald
+                                : const Color(0xFFFFA93A),
+                            height: 9,
+                            segments: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const PixelIcon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: Color(0xFFFFB84D),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
-              PixelIcon(Icons.chevron_right, size: 18, color: palette.accent),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }

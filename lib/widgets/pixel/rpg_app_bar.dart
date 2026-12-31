@@ -47,7 +47,8 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: () => Navigator.maybePop(context),
-                icon: PixelIcon(Icons.arrow_back, color: palette.textBright))
+                icon: const PixelIcon(Icons.arrow_back,
+                    color: Color(0xFFFFE49E)))
             : null);
     final items = actions ?? const <Widget>[];
     return ColoredBox(
@@ -57,12 +58,12 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: RpgFrame(
-                    style: RpgFrameStyle.woodBar,
+                    style: RpgFrameStyle.woodTopBar,
                     ornate: true,
                     trim: palette.border,
                     gemColor: palette.secondary,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Column(children: [
                       SizedBox(
                           height: height - 20,
@@ -87,17 +88,21 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                             return Stack(
                                 alignment: Alignment.center,
                                 children: [
-                                  Row(children: [
-                                    if (back != null) back,
-                                    const Spacer(),
-                                    for (final item in items)
-                                      ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 44,
+                                  IconTheme(
+                                    data: const IconThemeData(
+                                        color: Color(0xFFFFE49E)),
+                                    child: Row(children: [
+                                      if (back != null) back,
+                                      const Spacer(),
+                                      for (final item in items)
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 44,
+                                          ),
+                                          child: item,
                                         ),
-                                        child: item,
-                                      ),
-                                  ]),
+                                    ]),
+                                  ),
                                   Positioned.fill(
                                     child: Padding(
                                       padding: titlePad,
@@ -111,7 +116,7 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                                             child: DefaultTextStyle(
                                               style: PixelFonts.title(
                                                   size: 14,
-                                                  color: palette.accent),
+                                                  color: const Color(0xFFFFD86B)),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               textAlign: canCenter

@@ -1,24 +1,248 @@
 import 'package:flutter/material.dart';
 import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
-import 'rpg_border.dart';
 import 'sprite_atlas.dart';
 export 'rpg_border.dart';
 export 'sprite_atlas.dart' show PixelSprites;
 
-/// Visual material & corner ornament style for RPG frames across ProgRPG.
+/// Visual material & 16-bit pixel-art 9-slice asset style for RPG frames.
 enum RpgFrameStyle {
-  /// Deep themed card with carved antique-brass trim, corner scrolls & corner gems.
+  /// Antique-gold scrollwork frame with faceted sapphire corner gems (Main / Core).
   panel,
 
-  /// Carved mahogany/oak woodgrain plank bar with ornate brass clasps & gems.
+  /// Carved bronze & forest-vine frame with emerald corner gems (Daily Quests).
+  panelDaily,
+
+  /// Burnished silver-bronze frame with amethyst corner gems (Side Quests).
+  panelSide,
+
+  /// Carved dark-wood Top AppBar with ornate gold & sapphire corner clasps.
+  woodTopBar,
+
+  /// Carved dark-wood Bottom Dock with chunky gold clasps & emerald shelf rail.
+  woodNavBar,
+
+  /// Carved mahogany banner bar with gold riveted corner clasps (Reminders/Alerts).
+  woodBanner,
+
+  /// Carved oak beveled button plaque ("Player stats" & standard buttons).
+  woodButton,
+
+  /// Dark mahogany recessed sub-box with ornate gold filigree corner triangles.
+  woodInset,
+
+  /// Alias for [woodBanner] (backwards compatibility).
   woodBar,
 
-  /// Weathered dungeon stone bar with moss/ember/rune corner accents (Boss bar).
+  /// Weathered mossy dungeon-stone bar (Home Weekly Boss strip).
   stone,
 }
 
-/// Resolution-independent ornate 16-bit carved wood, brass & gemstone RPG frame.
+/// Exact pixel-art 9-slice texture specification.
+class _NineSliceSpec {
+  final String asset;
+  final double width;
+  final double height;
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final double scale;
+  final bool hollowCenter;
+
+  const _NineSliceSpec({
+    required this.asset,
+    required this.width,
+    required this.height,
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    required this.scale,
+    this.hollowCenter = false,
+  });
+}
+
+const Map<RpgFrameStyle, _NineSliceSpec> _kFrameSpecs = {
+  RpgFrameStyle.panel: _NineSliceSpec(
+    asset: 'assets/ui/panel_main_gold.png',
+    width: 100,
+    height: 100,
+    left: 32,
+    top: 32,
+    right: 32,
+    bottom: 32,
+    scale: 1.0,
+    hollowCenter: true,
+  ),
+  RpgFrameStyle.panelDaily: _NineSliceSpec(
+    asset: 'assets/ui/panel_daily_emerald.png',
+    width: 100,
+    height: 100,
+    left: 32,
+    top: 32,
+    right: 32,
+    bottom: 32,
+    scale: 1.0,
+    hollowCenter: true,
+  ),
+  RpgFrameStyle.panelSide: _NineSliceSpec(
+    asset: 'assets/ui/panel_side_sapphire.png',
+    width: 100,
+    height: 100,
+    left: 32,
+    top: 32,
+    right: 32,
+    bottom: 32,
+    scale: 1.0,
+    hollowCenter: true,
+  ),
+  RpgFrameStyle.woodTopBar: _NineSliceSpec(
+    asset: 'assets/ui/wood_topbar.png',
+    width: 260,
+    height: 76,
+    left: 20,
+    top: 18,
+    right: 20,
+    bottom: 18,
+    scale: 1.35,
+  ),
+  RpgFrameStyle.woodNavBar: _NineSliceSpec(
+    asset: 'assets/ui/wood_navbar.png',
+    width: 260,
+    height: 94,
+    left: 27,
+    top: 20,
+    right: 27,
+    bottom: 24,
+    scale: 1.35,
+  ),
+  RpgFrameStyle.woodBanner: _NineSliceSpec(
+    asset: 'assets/ui/wood_banner.png',
+    width: 260,
+    height: 74,
+    left: 22,
+    top: 16,
+    right: 22,
+    bottom: 16,
+    scale: 1.35,
+  ),
+  RpgFrameStyle.woodBar: _NineSliceSpec(
+    asset: 'assets/ui/wood_banner.png',
+    width: 260,
+    height: 74,
+    left: 22,
+    top: 16,
+    right: 22,
+    bottom: 16,
+    scale: 1.35,
+  ),
+  RpgFrameStyle.woodButton: _NineSliceSpec(
+    asset: 'assets/ui/wood_button.png',
+    width: 240,
+    height: 55,
+    left: 27,
+    top: 14,
+    right: 27,
+    bottom: 14,
+    scale: 1.25,
+  ),
+  RpgFrameStyle.woodInset: _NineSliceSpec(
+    asset: 'assets/ui/wood_inset.png',
+    width: 240,
+    height: 69,
+    left: 25,
+    top: 18,
+    right: 25,
+    bottom: 18,
+    scale: 1.35,
+  ),
+  RpgFrameStyle.stone: _NineSliceSpec(
+    asset: 'assets/ui/stone_boss_bar.png',
+    width: 260,
+    height: 75,
+    left: 18,
+    top: 16,
+    right: 36,
+    bottom: 18,
+    scale: 1.35,
+  ),
+};
+
+/// Crash-proof, GPU-cached 9-slice 16-bit pixel-art image renderer.
+/// Uses Flutter's native `centerSlice` whenever the widget is large enough
+/// to preserve unstretched pixel corners, and falls back smoothly to `BoxFit.fill`
+/// on ultra-compact layouts so Flutter never throws a `centerSlice` assertion.
+class RpgNineSlice extends StatelessWidget {
+  final String asset;
+  final double imgWidth;
+  final double imgHeight;
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+  final double scale;
+  final Color? color;
+  final BlendMode? colorBlendMode;
+
+  const RpgNineSlice({
+    super.key,
+    required this.asset,
+    required this.imgWidth,
+    required this.imgHeight,
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+    this.scale = 1.0,
+    this.color,
+    this.colorBlendMode,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final minW = (left + right) / scale;
+    final minH = (top + bottom) / scale;
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final canSlice = constraints.maxWidth.isFinite &&
+            constraints.maxHeight.isFinite &&
+            constraints.maxWidth >= minW + 2 &&
+            constraints.maxHeight >= minH + 2;
+        if (canSlice) {
+          return Image.asset(
+            asset,
+            scale: scale,
+            centerSlice: Rect.fromLTRB(
+              left,
+              top,
+              imgWidth - right,
+              imgHeight - bottom,
+            ),
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.none,
+            gaplessPlayback: true,
+            color: color,
+            colorBlendMode: colorBlendMode,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          );
+        }
+        return Image.asset(
+          asset,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.none,
+          gaplessPlayback: true,
+          color: color,
+          colorBlendMode: colorBlendMode,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+        );
+      },
+    );
+  }
+}
+
+/// Authentic 16-bit carved wood, antique brass, mossy stone & gemstone RPG frame
+/// backed by real 9-slice pixel-art textures.
 class RpgFrame extends StatelessWidget {
   final Widget child;
   final Color? trim;
@@ -37,308 +261,70 @@ class RpgFrame extends StatelessWidget {
     this.gemColor,
     this.bottomRailColor,
     this.style = RpgFrameStyle.panel,
-    this.padding = const EdgeInsets.all(12),
+    this.padding = const EdgeInsets.all(14),
     this.ornate = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final palette = context.realm;
-    final resolvedTrim = trim ??
-        switch (style) {
-          RpgFrameStyle.stone => const Color(0xFF7B8073),
-          RpgFrameStyle.woodBar => palette.border,
-          RpgFrameStyle.panel => ornate ? palette.border : palette.trimMuted,
-        };
-    final resolvedBg = background ??
-        switch (style) {
-          RpgFrameStyle.woodBar => palette.isLight
-              ? const Color(0xFFD8BC90)
-              : const Color(0xFF4F311E),
-          RpgFrameStyle.stone => palette.isLight
-              ? const Color(0xFFD1CFC4)
-              : const Color(0xFF333633),
-          RpgFrameStyle.panel => palette.bgCard,
-        };
-    final resolvedGem = gemColor ??
-        (style == RpgFrameStyle.stone
-            ? const Color(0xFF56A844)
-            : palette.secondary);
+    final spec = _kFrameSpecs[style] ?? _kFrameSpecs[RpgFrameStyle.panel]!;
+    final nineSlice = RpgNineSlice(
+      asset: spec.asset,
+      imgWidth: spec.width,
+      imgHeight: spec.height,
+      left: spec.left,
+      top: spec.top,
+      right: spec.right,
+      bottom: spec.bottom,
+      scale: spec.scale,
+    );
 
+    if (spec.hollowCenter) {
+      final resolvedBg = background ?? palette.bgCard;
+      return RepaintBoundary(
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: resolvedBg,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: Padding(padding: padding, child: child),
+            ),
+            Positioned.fill(
+              child: IgnorePointer(child: nineSlice),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Opaque carved wood / mossy stone 9-slice textures sit behind content.
     return RepaintBoundary(
-      child: CustomPaint(
-        painter: _FrameBackdropPainter(
-          style: style,
-          background: resolvedBg,
-          outline: palette.frameOutline,
-          isLight: palette.isLight,
-        ),
-        foregroundPainter: _FramePainter(
-          trim: resolvedTrim,
-          outline: palette.frameOutline,
-          gem: resolvedGem,
-          style: style,
-          ornate: ornate,
-          bottomRailColor: bottomRailColor,
-        ),
-        child: ClipPath(
-          clipper: _FrameClipper(),
-          child: Material(
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(child: nineSlice),
+          ),
+          Material(
             color: Colors.transparent,
             child: Padding(padding: padding, child: child),
           ),
-        ),
+        ],
       ),
     );
   }
-}
-
-class _FrameClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => rpgOutlinePath(Offset.zero & size, 8);
-  @override
-  bool shouldReclip(_FrameClipper old) => false;
-}
-
-/// Paints rich textured woodgrain or weathered stone backgrounds inside the frame.
-class _FrameBackdropPainter extends CustomPainter {
-  final RpgFrameStyle style;
-  final Color background;
-  final Color outline;
-  final bool isLight;
-
-  const _FrameBackdropPainter({
-    required this.style,
-    required this.background,
-    required this.outline,
-    required this.isLight,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final path = rpgOutlinePath(rect.deflate(1.5), 8);
-    final fill = Paint()
-      ..color = background
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = false;
-    canvas.drawPath(path, fill);
-
-    canvas.save();
-    canvas.clipPath(path);
-
-    if (style == RpgFrameStyle.woodBar) {
-      // Subtle 16-bit horizontal woodgrain plank lines & bevel shading
-      final grainDark = Color.lerp(background, outline, isLight ? 0.14 : 0.28)!;
-      final grainLight =
-          Color.lerp(background, Colors.white, isLight ? 0.18 : 0.10)!;
-      final p = Paint()..isAntiAlias = false;
-      // Top inner wood sheen
-      p.color = grainLight;
-      canvas.drawRect(Rect.fromLTWH(8, 8, size.width - 16, 2), p);
-      // Horizontal plank grain striations
-      for (double y = 13; y < size.height - 9; y += 6) {
-        p.color = (y.toInt() % 12 == 1) ? grainDark : grainLight.withValues(alpha: 0.45);
-        canvas.drawRect(Rect.fromLTWH(8, y, size.width - 16, 1.5), p);
-      }
-      // Subtle wood notch shadow near bottom
-      p.color = grainDark;
-      canvas.drawRect(
-        Rect.fromLTWH(8, size.height - 10, size.width - 16, 2.5),
-        p,
-      );
-    } else if (style == RpgFrameStyle.stone) {
-      // Carved dungeon stone blocks & subtle pixel cracks
-      final dark = Color.lerp(background, outline, 0.30)!;
-      final light = Color.lerp(background, Colors.white, 0.12)!;
-      final p = Paint()..isAntiAlias = false;
-      p.color = light;
-      canvas.drawRect(Rect.fromLTWH(6, 6, size.width - 12, 2), p);
-      p.color = dark;
-      for (double x = 36; x < size.width - 20; x += 48) {
-        canvas.drawRect(Rect.fromLTWH(x, 6, 2, size.height * 0.45), p);
-        canvas.drawRect(
-            Rect.fromLTWH(x + 22, size.height * 0.5, 2, size.height * 0.42), p);
-      }
-      canvas.drawRect(
-        Rect.fromLTWH(6, size.height * 0.5, size.width - 12, 1.5),
-        p..color = dark.withValues(alpha: 0.55),
-      );
-    } else {
-      // Subtle top rim sheen inside dark/vellum RPG panels
-      final sheen = Paint()
-        ..color = Colors.white.withValues(alpha: isLight ? 0.22 : 0.04)
-        ..isAntiAlias = false;
-      canvas.drawRect(Rect.fromLTWH(8, 8, size.width - 16, 2), sheen);
-    }
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _FrameBackdropPainter old) =>
-      old.style != style ||
-      old.background != background ||
-      old.outline != outline ||
-      old.isLight != isLight;
-}
-
-class _FramePainter extends CustomPainter {
-  final Color trim;
-  final Color outline;
-  final Color gem;
-  final RpgFrameStyle style;
-  final bool ornate;
-  final Color? bottomRailColor;
-
-  const _FramePainter({
-    required this.trim,
-    required this.outline,
-    required this.gem,
-    required this.style,
-    required this.ornate,
-    this.bottomRailColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final compact = size.width < 92 || size.height < 52;
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..isAntiAlias = false;
-
-    final darkTrim = Color.lerp(trim, outline, 0.48)!;
-    final brightTrim = Color.lerp(trim, Colors.white, 0.34)!;
-
-    // Multi-bevel carved pixel brass/stone border
-    final layers = compact
-        ? [
-            (1.0, outline, 2.0),
-            (3.0, darkTrim, 2.0),
-            (4.5, trim, 1.5),
-            (6.0, outline, 1.5),
-          ]
-        : [
-            (1.0, outline, 2.5),
-            (3.2, darkTrim, 3.0),
-            (5.0, trim, 2.0),
-            (6.5, brightTrim, 1.0),
-            (8.0, outline, 1.5),
-          ];
-
-    for (final layer in layers) {
-      canvas.drawPath(
-        rpgOutlinePath(rect.deflate(layer.$1), compact ? 5 : 7),
-        stroke
-          ..color = layer.$2
-          ..strokeWidth = layer.$3,
-      );
-    }
-
-    final fill = Paint()
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = false;
-
-    // Optional emerald/gold bottom rail (like Image 1's bottom NavBar rail!)
-    if (bottomRailColor != null && size.width > 80) {
-      fill.color = bottomRailColor!;
-      canvas.drawRect(
-        Rect.fromLTWH(16, size.height - 4.5, size.width - 32, 3),
-        fill,
-      );
-    }
-
-    if (compact) return;
-
-    // Stone Boss Bar: pixel moss vines / ember clusters on corners
-    if (style == RpgFrameStyle.stone) {
-      void drawCornerClump(double cx, double cy, int dx, int dy) {
-        final darkGem = Color.lerp(gem, outline, 0.42)!;
-        final lightGem = Color.lerp(gem, Colors.white, 0.30)!;
-        fill.color = darkGem;
-        canvas.drawRect(Rect.fromLTWH(cx, cy, 10, 4), fill);
-        canvas.drawRect(Rect.fromLTWH(cx + (dx > 0 ? 0 : 6), cy, 4, 10), fill);
-        fill.color = gem;
-        canvas.drawRect(Rect.fromLTWH(cx + 2, cy + 1, 6, 3), fill);
-        canvas.drawRect(
-            Rect.fromLTWH(cx + (dx > 0 ? 1 : 6), cy + 2, 3, 6), fill);
-        fill.color = lightGem;
-        canvas.drawRect(Rect.fromLTWH(cx + 3, cy + 1, 2, 2), fill);
-      }
-
-      drawCornerClump(2, 2, 1, 1);
-      drawCornerClump(size.width - 12, 2, -1, 1);
-      drawCornerClump(2, size.height - 12, 1, -1);
-      drawCornerClump(size.width - 12, size.height - 12, -1, -1);
-      return;
-    }
-
-    // Ornate carved brass corner brackets + sparkling inlaid diamond corner gems!
-    final showGems = ornate || style == RpgFrameStyle.woodBar;
-    final bracketLen = showGems ? 14.0 : 10.0;
-
-    void drawBracket(double x, double y, bool right, bool bottom) {
-      final bx = right ? x - bracketLen : x;
-      final by = bottom ? y - bracketLen : y;
-      // Outer dark brass backing
-      fill.color = darkTrim;
-      canvas.drawRect(
-        Rect.fromLTWH(bx, bottom ? y - 5 : y, bracketLen, 5),
-        fill,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(right ? x - 5 : x, by, 5, bracketLen),
-        fill,
-      );
-      // Bright brass corner highlight
-      fill.color = brightTrim;
-      canvas.drawRect(
-        Rect.fromLTWH(bx + 1, bottom ? y - 4 : y + 1, bracketLen - 2, 2),
-        fill,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(right ? x - 4 : x + 1, by + 1, 2, bracketLen - 2),
-        fill,
-      );
-
-      if (showGems) {
-        // Faceted 7x7 pixel corner gem with dark bezel + bright glint!
-        final gx = right ? x - 9 : x + 2;
-        final gy = bottom ? y - 9 : y + 2;
-        fill.color = outline;
-        canvas.drawRect(Rect.fromLTWH(gx - 1, gy - 1, 8, 8), fill);
-        fill.color = Color.lerp(gem, outline, 0.35)!;
-        canvas.drawRect(Rect.fromLTWH(gx, gy, 6, 6), fill);
-        fill.color = gem;
-        canvas.drawRect(Rect.fromLTWH(gx + 1, gy + 1, 4, 4), fill);
-        fill.color = Color.lerp(gem, Colors.white, 0.72)!;
-        canvas.drawRect(Rect.fromLTWH(gx + 1, gy + 1, 2, 2), fill);
-      } else {
-        // Crisp antique brass corner rivet
-        final rx = right ? x - 7 : x + 3;
-        final ry = bottom ? y - 7 : y + 3;
-        fill.color = trim;
-        canvas.drawRect(Rect.fromLTWH(rx, ry, 4, 4), fill);
-        fill.color = darkTrim;
-        canvas.drawRect(Rect.fromLTWH(rx + 2, ry + 2, 2, 2), fill);
-      }
-    }
-
-    drawBracket(2, 2, false, false);
-    drawBracket(size.width - 2, 2, true, false);
-    drawBracket(2, size.height - 2, false, true);
-    drawBracket(size.width - 2, size.height - 2, true, true);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FramePainter old) =>
-      old.trim != trim ||
-      old.outline != outline ||
-      old.gem != gem ||
-      old.style != style ||
-      old.ornate != ornate ||
-      old.bottomRailColor != bottomRailColor;
 }
 
 class RpgIcon extends StatelessWidget {

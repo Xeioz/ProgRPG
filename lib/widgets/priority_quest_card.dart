@@ -13,6 +13,7 @@ import 'quest_link_picker.dart';
 import 'dashboard_quest_card.dart' show questDeadline;
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_widgets.dart';
+import 'pixel/rpg_frame.dart';
 
 Future<void> choosePriority(BuildContext context,
     {Task? task, int? milestoneId, String? milestoneTitle}) async {
@@ -123,63 +124,127 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
     final pin = context.watch<DashboardProvider>().priority;
     final active = context.watch<TimerProvider?>()?.session?.isActive == true;
     final palette = context.realm;
-    final woodHeaderBg = palette.isLight
-        ? const Color(0xFFD8BC90)
-        : const Color(0xFF533420);
-    final woodInsetBg = palette.isLight
-        ? const Color(0xFFE7D3B0)
-        : const Color(0xFF3E2617);
     return PixelHighlight(
         revision: (pin?.task.id, pin?.milestoneId),
-        child: PixelCard(
-            goldBorder: true,
-            gemColor: palette.secondary,
-            padding: EdgeInsets.zero,
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Carved wood header banner matching Image 1!
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: RepaintBoundary(
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              // Unified card body + slim gold-sapphire lower border behind header!
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: woodHeaderBg,
-                      border: Border(
-                        bottom: BorderSide(
-                          color: palette.border,
-                          width: 2,
-                        ),
-                      ),
+                      color: palette.bgCard,
+                      borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          Text('PRIORITY QUEST',
-                              style: PixelFonts.title(color: palette.accent)),
-                          if (pin != null)
-                            Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 3),
-                                decoration: BoxDecoration(
-                                    color: pin.task.questType == QuestType.main
-                                        ? const Color(0xFF7A1D33)
-                                        : pin.task.questType == QuestType.daily
-                                            ? const Color(0xFF1E5936)
-                                            : const Color(0xFF1D4A73),
-                                    border: Border.all(
-                                        color: palette.accent, width: 1.5),
-                                    borderRadius: BorderRadius.circular(3)),
-                                child: Text(
-                                    pin.task.questType.name.toUpperCase(),
-                                    style: PixelFonts.label(
-                                        size: 13,
-                                        color: const Color(0xFFFFE7A8)))),
-                        ]),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(14),
+                ),
+              ),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: RpgNineSlice(
+                    asset: 'assets/ui/panel_main_gold.png',
+                    imgWidth: 100,
+                    imgHeight: 100,
+                    left: 32,
+                    top: 32,
+                    right: 32,
+                    bottom: 32,
+                    scale: 1.0,
+                  ),
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Authentic 16-bit carved wood header flush over top corners (IDENTICAL to reference!)
+                      Stack(
+                        fit: StackFit.passthrough,
+                        children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Image.asset(
+                                'assets/ui/priority_header.png',
+                                fit: BoxFit.fill,
+                                filterQuality: FilterQuality.none,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) =>
+                                    const SizedBox.shrink(),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                            child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  Text('PRIORITY QUEST',
+                                      style: PixelFonts.title(
+                                        color: const Color(0xFFFFD466),
+                                      ).copyWith(
+                                        shadows: const [
+                                          Shadow(
+                                            color: Color(0xFF231308),
+                                            offset: Offset(0, 1.5),
+                                          ),
+                                        ],
+                                      )),
+                                  if (pin != null)
+                                    Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        Positioned.fill(
+                                          child: IgnorePointer(
+                                            child: Image.asset(
+                                              pin.task.questType ==
+                                                      QuestType.main
+                                                  ? 'assets/ui/badge_main.png'
+                                                  : pin.task.questType ==
+                                                          QuestType.daily
+                                                      ? 'assets/ui/badge_daily.png'
+                                                      : 'assets/ui/badge_side.png',
+                                              fit: BoxFit.fill,
+                                              filterQuality: FilterQuality.none,
+                                              gaplessPlayback: true,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const SizedBox.shrink(),
+                                            ),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 7),
+                                          child: Text(
+                                            pin.task.questType.name
+                                                .toUpperCase(),
+                                            style: PixelFonts.label(
+                                              size: 13,
+                                              color: const Color(0xFFFFE599),
+                                            ).copyWith(
+                                              shadows: const [
+                                                Shadow(
+                                                  color: Color(0xFF260912),
+                                                  offset: Offset(0, 1),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ]),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -217,23 +282,23 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                               fontWeight: FontWeight.w700)),
                                   if (pin.milestoneTitle != null) ...[
                                     const SizedBox(height: 10),
-                                    Container(
+                                    RpgFrame(
+                                      style: RpgFrameStyle.woodInset,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 11,
+                                      ),
+                                      child: SizedBox(
                                         width: double.infinity,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 8),
-                                        decoration: BoxDecoration(
-                                            color: woodInsetBg,
-                                            border: Border.all(
-                                              color: palette.border,
-                                              width: 1.5,
-                                            ),
-                                            borderRadius:
-                                                BorderRadius.circular(4)),
                                         child: Text(
-                                            'Next action: ${pin.milestoneTitle}',
-                                            style: PixelFonts.body(
-                                                size: 15,
-                                                color: palette.accent))),
+                                          'Next action: ${pin.milestoneTitle}',
+                                          style: PixelFonts.body(
+                                            size: 15,
+                                            color: const Color(0xFFFFD466),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                   const SizedBox(height: 10),
                                   Text(
@@ -308,6 +373,10 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                       ],
                     ),
                   ),
-                ])));
+                ]),
+              ),
+            ],
+          ),
+        ));
   }
 }

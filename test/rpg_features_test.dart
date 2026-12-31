@@ -233,6 +233,15 @@ void main() {
     expect(tester.takeException(), isNull);
     if (capture) await _snap(tester, homeKey, 'parchment-home-pip');
 
+    if (capture) {
+      final midHomeKey = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const DashboardScreen(), midHomeKey, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, midHomeKey, 'midnight-home-rpg');
+    }
+
     // 2. Stats Screen on Parchment Light (Potion Tubes + 12-Week Heatmap!)
     final statsKey = GlobalKey();
     await tester.pumpWidget(wrap(const StatsScreen(), statsKey));
@@ -338,6 +347,7 @@ void main() {
     expect(find.text('STRIKE BACK'), findsOneWidget);
     expect(find.text('DODGE'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    if (capture) await _snap(tester, ambushKey, 'midnight-boss-ambush');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

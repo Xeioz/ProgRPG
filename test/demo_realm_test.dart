@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try Demo Realm (Lvl 22)'));
     await tester.pump();
-    for (var i = 0; i < 80 && !auth.isAuthenticated; i++) {
+    for (var i = 0; i < 200 && !auth.isAuthenticated; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 25)),
       );

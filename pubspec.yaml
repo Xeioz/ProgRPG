@@ -52,5 +52,6 @@ flutter:
     - assets/avatars/
     - assets/bosses/
     - assets/frames/
+    - assets/ui/
     - assets/fonts/VT323-OFL.txt
     - assets/fonts/OFL.txt

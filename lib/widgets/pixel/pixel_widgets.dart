@@ -125,7 +125,7 @@ class PixelProgressBar extends StatelessWidget {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// PIXEL BUTTON — tactile 3D retro button with pressed animation
+// PIXEL BUTTON — authentic 16-bit 9-slice carved wood / 3D emerald pixel button
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelButton extends StatefulWidget {
   final String label;
@@ -136,6 +136,7 @@ class PixelButton extends StatefulWidget {
   final Widget? icon;
   final bool isLoading;
   final bool filled;
+  final bool dark;
   const PixelButton(
       {super.key,
       required this.label,
@@ -145,7 +146,8 @@ class PixelButton extends StatefulWidget {
       this.fontSize = 10,
       this.icon,
       this.isLoading = false,
-      this.filled = false});
+      this.filled = false,
+      this.dark = false});
 
   @override
   State<PixelButton> createState() => _PixelButtonState();
@@ -156,22 +158,53 @@ class _PixelButtonState extends State<PixelButton> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.realm;
     final enabled = !widget.isLoading && widget.onPressed != null;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final fillBase = widget.filled
-        ? widget.color
-        : palette.isLight
-            ? const Color(0xFFDFC79F)
-            : const Color(0xFF533420);
-    final foreground = widget.filled
+    final useEmerald = widget.filled && !widget.dark;
+    final foreground = useEmerald
         ? (widget.textColor ?? Colors.white)
-        : (widget.textColor == PixelColors.bgCanvas || widget.textColor == null
-            ? (palette.isLight ? palette.textBright : const Color(0xFFFFE7B0))
-            : widget.textColor!);
-    final borderSide = widget.filled
-        ? Color.lerp(widget.color, Colors.white, 0.40)!
-        : Color.lerp(widget.color, palette.border, 0.45)!;
+        : widget.dark
+            ? (widget.textColor ?? const Color(0xFFD6CEE2))
+            : (widget.textColor == PixelColors.bgCanvas ||
+                    widget.textColor == null
+                ? const Color(0xFFFFD86B)
+                : widget.textColor!);
+    final shadowColor = useEmerald
+        ? const Color(0xFF0A2E16)
+        : const Color(0xFF211208);
+
+    final bgSlice = useEmerald
+        ? const RpgNineSlice(
+            asset: 'assets/ui/btn_emerald.png',
+            imgWidth: 220,
+            imgHeight: 76,
+            left: 22,
+            top: 18,
+            right: 22,
+            bottom: 18,
+            scale: 1.35,
+          )
+        : widget.dark
+            ? const RpgNineSlice(
+                asset: 'assets/ui/btn_dark.png',
+                imgWidth: 220,
+                imgHeight: 76,
+                left: 22,
+                top: 18,
+                right: 22,
+                bottom: 18,
+                scale: 1.35,
+              )
+            : const RpgNineSlice(
+                asset: 'assets/ui/wood_button.png',
+                imgWidth: 240,
+                imgHeight: 55,
+                left: 27,
+                top: 14,
+                right: 27,
+                bottom: 14,
+                scale: 1.25,
+              );
 
     return Listener(
       onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -182,61 +215,77 @@ class _PixelButtonState extends State<PixelButton> {
         duration: Duration(milliseconds: reduce ? 0 : 90),
         transform:
             Matrix4.translationValues(0, (_pressed && !reduce) ? 2.0 : 0.0, 0),
-        child: ElevatedButton(
-          onPressed: !enabled
-              ? null
-              : () {
-                  AppSounds.click();
-                  widget.onPressed!();
-                },
-          style: ElevatedButton.styleFrom(
-                  backgroundColor: fillBase,
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.55,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(child: bgSlice),
+              ),
+              ElevatedButton(
+                onPressed: !enabled
+                    ? null
+                    : () {
+                        AppSounds.click();
+                        widget.onPressed!();
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  disabledBackgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  surfaceTintColor: Colors.transparent,
                   foregroundColor: foreground,
+                  elevation: 0,
                   minimumSize: const Size(48, 48),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  shape: RpgBorder(
-                      side: BorderSide(color: borderSide, width: 2.5)))
-              .copyWith(
-                  animationDuration: Duration(milliseconds: reduce ? 0 : 120),
-                  backgroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.pressed)) {
-                      return Color.lerp(fillBase, widget.color, .24);
-                    }
-                    if (states.contains(WidgetState.hovered)) {
-                      return Color.lerp(fillBase, widget.color, .12);
-                    }
-                    return fillBase;
-                  }),
-                  elevation: WidgetStateProperty.resolveWith((states) =>
-                      states.contains(WidgetState.pressed) ? 0 : 3)),
-          child: widget.isLoading
-              ? Semantics(
-                  label: 'Saving',
-                  liveRegion: true,
-                  child: const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2)))
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (widget.icon != null) ...[
-                      widget.icon!,
-                      const SizedBox(width: 8)
-                    ],
-                    Flexible(
-                        child: Text(widget.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 14),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4)),
+                ),
+                child: widget.isLoading
+                    ? Semantics(
+                        label: 'Saving',
+                        liveRegion: true,
+                        child: const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2)))
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (widget.icon != null) ...[
+                            IconTheme(
+                              data: IconThemeData(color: foreground, size: 18),
+                              child: widget.icon!,
+                            ),
+                            const SizedBox(width: 8)
+                          ],
+                          Flexible(
+                            child: Text(
+                              widget.label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
                                 fontFamily: 'Monocraft',
                                 fontFamilyFallback: const ['AppSans'],
-                                fontSize: 16,
+                                fontSize: useEmerald ? 17 : 15,
                                 fontWeight: FontWeight.w700,
-                                color: foreground))),
-                  ],
-                ),
+                                color: foreground,
+                                shadows: [
+                                  Shadow(
+                                    color: shadowColor,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );

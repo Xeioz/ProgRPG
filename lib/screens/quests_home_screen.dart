@@ -225,14 +225,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                               padding: const EdgeInsets.only(
                                                   bottom: 12),
                                               child: RpgFrame(
-                                                style: RpgFrameStyle.woodBar,
+                                                style: RpgFrameStyle.woodBanner,
                                                 ornate: true,
                                                 trim: palette.border,
                                                 gemColor: palette.warning,
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                  horizontal: 12,
-                                                  vertical: 8,
+                                                  horizontal: 18,
+                                                  vertical: 12,
                                                 ),
                                                 child: InkWell(
                                                   onTap: () => Navigator.push(
@@ -256,8 +256,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                                           style:
                                                               PixelFonts.label(
                                                             size: 14,
-                                                            color:
-                                                                palette.accent,
+                                                            color: const Color(
+                                                                0xFFFFD86B),
                                                           ),
                                                         ),
                                                       ),
@@ -381,7 +381,8 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   context.watch<DashboardProvider>().unreadReminders > 0,
               label:
                   Text('${context.watch<DashboardProvider>().unreadReminders}'),
-              child: const PixelIcon(Icons.notifications_outlined))),
+              child: const PixelIcon(Icons.notifications_outlined,
+                  color: Color(0xFFFFD15C)))),
       KeyedSubtree(
           key: widget.guideCreateKey,
           child: IconButton(
@@ -400,19 +401,20 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               context,
               MaterialPageRoute(
                   builder: (_) => const ProfileSetupScreen(editing: true))),
-          icon: const PixelIcon(Icons.person_outline)),
+          icon: const PixelIcon(Icons.person_outline,
+              color: Color(0xFFFFE49E))),
     ];
     final palette = context.realm;
     final brand = Text('ProgRPG',
         key: const ValueKey('app-brand'),
         textAlign: TextAlign.center,
-        style: PixelFonts.title(size: 11, color: palette.accent));
+        style: PixelFonts.title(size: 11, color: const Color(0xFFFFD86B)));
     return RpgFrame(
-        style: RpgFrameStyle.woodBar,
+        style: RpgFrameStyle.woodTopBar,
         ornate: true,
         trim: palette.border,
         gemColor: palette.secondary,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: _topBarHeight(context) > 72
             ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 brand,
@@ -522,21 +524,21 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               palette.secondary),
           const SizedBox(height: 14),
           RpgFrame(
-            style: RpgFrameStyle.woodBar,
+            style: RpgFrameStyle.woodButton,
             ornate: false,
             trim: palette.border,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             child: InkWell(
               onTap: () => setState(() => _playerExpanded = !_playerExpanded),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     PixelIcon(
                       _playerExpanded ? Icons.expand_less : Icons.expand_more,
                       size: 18,
-                      color: palette.accent,
+                      color: const Color(0xFFFFD86B),
                     ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -546,7 +548,14 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: PixelFonts.label(
                           size: 14,
-                          color: palette.accent,
+                          color: const Color(0xFFFFD86B),
+                        ).copyWith(
+                          shadows: const [
+                            Shadow(
+                              color: Color(0xFF231308),
+                              offset: Offset(0, 1.5),
+                            ),
+                          ],
                         ),
                       ),
                     ),

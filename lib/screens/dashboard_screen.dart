@@ -530,19 +530,19 @@ class PixelNavBar extends StatelessWidget {
         child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: wide ? 440 : 340),
             child: RpgFrame(
-                style: RpgFrameStyle.woodBar,
+                style: RpgFrameStyle.woodNavBar,
                 ornate: true,
                 trim: palette.border,
                 gemColor: palette.accent,
                 bottomRailColor: palette.positive,
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (large) ...[
                     Text(
                         _items
                             .firstWhere((item) => item.index == currentIndex)
                             .label,
-                        style: PixelFonts.label(color: palette.textBright),
+                        style: PixelFonts.label(color: const Color(0xFFFFD86B)),
                         textAlign: TextAlign.center),
                     const SizedBox(height: 8)
                   ],
@@ -558,76 +558,89 @@ class PixelNavBar extends StatelessWidget {
                                 label: _items[i].label,
                                 child: Tooltip(
                                     message: _items[i].label,
-                                    child: Material(
-                                        color: active
-                                            ? palette.accent
-                                                .withValues(alpha: .16)
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: InkWell(
-                                            key: ValueKey(
-                                                'nav-${_items[i].label.toLowerCase()}'),
+                                    child: Container(
+                                        decoration: active
+                                            ? BoxDecoration(
+                                                color: const Color(0x33FFC94A),
+                                                border: Border.all(
+                                                  color:
+                                                      const Color(0xFFFFCA4B),
+                                                  width: 2,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Color(0x55FFBE33),
+                                                    blurRadius: 8,
+                                                    spreadRadius: 0.5,
+                                                  ),
+                                                ],
+                                              )
+                                            : null,
+                                        child: Material(
+                                            color: Colors.transparent,
                                             borderRadius:
-                                                BorderRadius.circular(10),
-                                            onTap: () {
-                                              AppSounds.click();
-                                              onTap(_items[i].index);
-                                            },
-                                            child: ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                        minHeight: 48,
-                                                        minWidth: 48),
-                                                child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(vertical: 4),
-                                                    child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          ExcludeSemantics(
-                                                              child: RpgIcon(
-                                                                  _items[i]
-                                                                      .icon,
-                                                                  size: i == 2
-                                                                      ? 28
-                                                                      : 22,
-                                                                  color: active
-                                                                      ? null
-                                                                      : palette
-                                                                          .textMuted)),
-                                                          if (!large) ...[
-                                                            const SizedBox(
-                                                                height: 4),
-                                                            ExcludeSemantics(
-                                                                child: FittedBox(
-                                                                    fit: BoxFit
-                                                                        .scaleDown,
-                                                                    child: Text(
-                                                                        _items[i].label[0] +
-                                                                            _items[i]
-                                                                                .label
-                                                                                .substring(
-                                                                                    1)
-                                                                                .toLowerCase(),
-                                                                        textAlign:
-                                                                            TextAlign
-                                                                                .center,
-                                                                        style: TextStyle(
-                                                                            fontFamily:
-                                                                                'Monocraft',
-                                                                            fontSize:
-                                                                                12,
-                                                                            height:
-                                                                                1.2,
-                                                                            color: active
-                                                                                ? palette.accent
-                                                                                : palette.textMuted))))
-                                                          ],
-                                                        ])))))))));
+                                                BorderRadius.circular(5),
+                                            child: InkWell(
+                                                key: ValueKey(
+                                                    'nav-${_items[i].label.toLowerCase()}'),
+                                                borderRadius:
+                                                    BorderRadius.circular(5),
+                                                onTap: () {
+                                                  AppSounds.click();
+                                                  onTap(_items[i].index);
+                                                },
+                                                child: ConstrainedBox(
+                                                    constraints:
+                                                        const BoxConstraints(
+                                                            minHeight: 48,
+                                                            minWidth: 48),
+                                                    child: Padding(
+                                                        padding: const EdgeInsets
+                                                            .symmetric(
+                                                            vertical: 4),
+                                                        child: Column(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              ExcludeSemantics(
+                                                                  child: RpgIcon(
+                                                                      _items[i]
+                                                                          .icon,
+                                                                      size: i ==
+                                                                              2
+                                                                          ? 28
+                                                                          : 22,
+                                                                      color: active
+                                                                          ? null
+                                                                          : const Color(
+                                                                              0xFFC4B8AA))),
+                                                              if (!large) ...[
+                                                                const SizedBox(
+                                                                    height: 4),
+                                                                ExcludeSemantics(
+                                                                    child: FittedBox(
+                                                                        fit: BoxFit
+                                                                            .scaleDown,
+                                                                        child: Text(
+                                                                            _items[i].label[0] +
+                                                                                _items[i]
+                                                                                    .label
+                                                                                    .substring(1)
+                                                                                    .toLowerCase(),
+                                                                            textAlign: TextAlign.center,
+                                                                            style: TextStyle(
+                                                                                fontFamily: 'Monocraft',
+                                                                                fontSize: 12,
+                                                                                height: 1.2,
+                                                                                color: active ? const Color(0xFFFFD86B) : const Color(0xFFD0C4B4)))))
+                                                              ],
+                                                            ]))))))))));
                   })),
                 ]))));
   }
