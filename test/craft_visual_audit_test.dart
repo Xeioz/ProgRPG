@@ -389,55 +389,132 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, timerKey, 'timer_midnight');
 
-    // 5. Calendar Screen (Midnight Guild — Living Magic Day Tiles!)
-    // Seed a completed + an overdue + upcoming quests in current month so all
-    // 4 magic tile states (normal, golden due, cyan runic done, crimson overdue) show!
+    // 5. Calendar Screen (All 4 Realm Themes — Complete Pass B Showcase!)
+    // Pin clock mid-month (Dec 15, 2026) so every tile state & difficulty tier
+    // renders simultaneously: Cracked Tombstone, Red Pixel Flames (Due Soon),
+    // Easy/Medium/Hard × Main & Side, Double Runic Completed, Today & Selected!
+    final prevClock = db.clock;
+    db.clock = () => DateTime(2026, 12, 15, 12, 0);
     await tester.runAsync(() async {
-      final now = db.clock();
       final goalId = (await db.getGoals()).first.id;
-      await db.createTask(Task(
-        id: 0,
-        userId: db.currentUserId,
-        goalId: goalId,
-        title: 'Overdue Boss Deadline',
-        questType: QuestType.main,
+      Future<void> addDayQuest({
+        required int day,
+        required String title,
+        required QuestType type,
+        required TaskPriority priority,
+        bool completed = false,
+      }) async {
+        final created = await db.createTask(Task(
+          id: 0,
+          userId: db.currentUserId,
+          goalId: goalId,
+          title: title,
+          questType: type,
+          priority: priority,
+          status: TaskStatus.pending,
+          dueDate: DateTime(2026, 12, day, 18),
+        ));
+        if (completed) {
+          await db.completeTask(created.id);
+        }
+      }
+
+      // Completed runic circles
+      await addDayQuest(
+        day: 7,
+        title: 'Cleared Side Errand',
+        type: QuestType.side,
+        priority: TaskPriority.medium,
+        completed: true,
+      );
+      await addDayQuest(
+        day: 10,
+        title: 'Conquered Guild Sprint',
+        type: QuestType.main,
         priority: TaskPriority.high,
-        status: TaskStatus.pending,
-        dueDate: DateTime(
-            now.year, now.month, now.day > 3 ? now.day - 2 : 1, 18),
-      ));
-      final doneTask = await db.createTask(Task(
-        id: 0,
-        userId: db.currentUserId,
-        goalId: goalId,
-        title: 'Cleared Magic Quest',
-        questType: QuestType.side,
+        completed: true,
+      );
+      // Overdue cracked stone tombstone
+      await addDayQuest(
+        day: 12,
+        title: 'Missed Boss Deadline',
+        type: QuestType.main,
+        priority: TaskPriority.high,
+      );
+      // Due Soon (<= 48h) red pixel flames!
+      await addDayQuest(
+        day: 16,
+        title: 'Urgent Boss Milestone',
+        type: QuestType.main,
+        priority: TaskPriority.high,
+      );
+      await addDayQuest(
+        day: 17,
+        title: 'Burning Side Bounty',
+        type: QuestType.side,
         priority: TaskPriority.medium,
-        status: TaskStatus.pending,
-        dueDate: DateTime(
-            now.year, now.month, now.day > 5 ? now.day - 4 : 2, 12),
-      ));
-      await db.completeTask(doneTask.id);
-      await db.createTask(Task(
-        id: 0,
-        userId: db.currentUserId,
-        goalId: goalId,
-        title: 'Upcoming Golden Quest',
-        questType: QuestType.main,
+      );
+      // Easy highlights (Side & Main)
+      await addDayQuest(
+        day: 19,
+        title: 'Easy Side Cleanup',
+        type: QuestType.side,
+        priority: TaskPriority.low,
+      );
+      await addDayQuest(
+        day: 20,
+        title: 'Easy Main Prep',
+        type: QuestType.main,
+        priority: TaskPriority.low,
+      );
+      // Medium sparkles (Side & Main)
+      await addDayQuest(
+        day: 22,
+        title: 'Medium Side Craft',
+        type: QuestType.side,
         priority: TaskPriority.medium,
-        status: TaskStatus.pending,
-        dueDate: DateTime(
-            now.year, now.month, now.day < 25 ? now.day + 3 : 28, 18),
-      ));
+      );
+      await addDayQuest(
+        day: 24,
+        title: 'Medium Main Chapter',
+        type: QuestType.main,
+        priority: TaskPriority.medium,
+      );
+      // Hard arcane crystal & royal crown (Side & Main)
+      await addDayQuest(
+        day: 26,
+        title: 'Hard Side Raid',
+        type: QuestType.side,
+        priority: TaskPriority.high,
+      );
+      await addDayQuest(
+        day: 28,
+        title: 'Hard Final Main Quest',
+        type: QuestType.main,
+        priority: TaskPriority.high,
+      );
     });
-    final calKey = GlobalKey();
-    await tester.pumpWidget(wrap(const QuestCalendarScreen(), calKey));
-    await settle();
-    // Toggle Show completed on so the glowing cyan runic circles are visible too!
-    await tester.tap(find.text('Show completed'));
-    await settle();
-    expect(tester.takeException(), isNull);
-    await _capture(tester, calKey, 'calendar_midnight');
+
+    for (final entry in const [
+      ('midnight_rpg', 'calendar_midnight'),
+      ('parchment_guild', 'calendar_parchment'),
+      ('forest_shrine', 'calendar_forest'),
+      ('ember_forge', 'calendar_ember'),
+    ]) {
+      final calKey = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const QuestCalendarScreen(), calKey, themeId: entry.$1),
+      );
+      await settle();
+      await tester.tap(find.text('Show completed'));
+      await settle();
+      // Select Dec 16 (Due Soon) so Agenda card with difficulty + burning tag shows too
+      await tester.tap(find.byKey(const ValueKey('calendar-day-2026-12-16')));
+      await settle();
+      expect(tester.takeException(), isNull);
+      await _capture(tester, calKey, entry.$2);
+    }
+    db.clock = prevClock;
 
     // 6. Menu Screen (Midnight Guild — Carved Wood Plaque + Ornamental Dividers)
     final menuKey = GlobalKey();

@@ -9,8 +9,11 @@ enum RpgButtonStyle {
   /// Warm carved oak beveled plaque with golden text ("Player stats", "Today", "Show completed").
   carvedOak,
 
-  /// Luminous glowing gold plaque ("Home" active, "FOCUS", "WEEK", "All", "15/30/60 min").
+  /// Luminous glowing gold plaque ("Home" active, "FOCUS", "WEEK", "15/30/60 min").
   goldActive,
+
+  /// Braided-rope + sapphire/realm corner-gem golden active plaque ("All", "Month").
+  ropeGoldActive,
 
   /// Juicy 3D emerald action button ("STRIKE BACK", "Start linked timer").
   emerald3D,
@@ -66,7 +69,9 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
     final fg = widget.textColor ??
         switch (widget.style) {
           RpgButtonStyle.carvedOak => pal.woodTextPrimary,
-          RpgButtonStyle.goldActive => pal.activeGoldInk,
+          RpgButtonStyle.goldActive ||
+          RpgButtonStyle.ropeGoldActive =>
+            pal.activeGoldInk,
           RpgButtonStyle.emerald3D => pal.ctaText,
           RpgButtonStyle.chiseledStone => pal.stoneText,
           RpgButtonStyle.indigoChip =>
@@ -75,14 +80,17 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
         };
 
     final shadow = switch (widget.style) {
-      RpgButtonStyle.goldActive => const Color(0x44FFF4B8),
+      RpgButtonStyle.goldActive ||
+      RpgButtonStyle.ropeGoldActive =>
+        const Color(0x44FFF4B8),
       RpgButtonStyle.emerald3D => pal.emeraldOutline,
       RpgButtonStyle.chiseledStone =>
         pal.isLight ? const Color(0x44FFFFFF) : const Color(0xFF141619),
       _ => pal.woodTextShadow,
     };
 
-    final hasGoldGlow = widget.style == RpgButtonStyle.goldActive;
+    final hasGoldGlow = widget.style == RpgButtonStyle.goldActive ||
+        widget.style == RpgButtonStyle.ropeGoldActive;
 
     return Listener(
       onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -248,6 +256,38 @@ class _CraftButtonPainter extends CustomPainter {
         pc.dot(2, h - 3, pal.goldShadow);
         pc.dot(w - 3, h - 3, pal.goldShadow);
 
+      case RpgButtonStyle.ropeGoldActive:
+        // Chunky braided rope + 4 corner gems around a glowing beveled gold cushion!
+        pc.fill(1, 0, w - 2, h, pal.outline);
+        pc.fill(0, 1, w, h - 2, pal.outline);
+        // Glowing golden inner cushion
+        pc.fill(3, 3, w - 6, h - 6, pal.activeGoldMid);
+        pc.fill(3, 3, w - 6, (h - 6) ~/ 2, pal.activeGoldTop);
+        pc.fill(3, 3, w - 6, 1, pal.activeGoldBorder);
+        pc.fill(3, h - 4, w - 6, 1, pal.activeGoldBottom);
+        // Braided gold rope edges along all 4 sides
+        if (w > 12) {
+          pc.drawTiledRopeH(4, w - 4, 1, pal, withOutline: false);
+          pc.drawTiledRopeH(4, w - 4, h - 4, pal, withOutline: false);
+        }
+        if (h > 12) {
+          pc.drawTiledRopeV(1, 4, h - 4, pal, withOutline: false);
+          pc.drawTiledRopeV(w - 4, 4, h - 4, pal, withOutline: false);
+        }
+        // 4 chunky beveled corner gem clasps (compact 5x5)
+        void miniGemClasp(int cx, int cy) {
+          pc.fill(cx, cy, 5, 5, pal.outline);
+          pc.fill(cx + 1, cy + 1, 3, 3, pal.goldMid);
+          pc.dot(cx + 1, cy + 1, pal.goldBright);
+          pc.dot(cx + 2, cy + 2, pal.gemBright);
+          pc.dot(cx + 3, cy + 3, pal.gemDark);
+        }
+
+        miniGemClasp(0, 0);
+        miniGemClasp(w - 5, 0);
+        miniGemClasp(0, h - 5);
+        miniGemClasp(w - 5, h - 5);
+
       case RpgButtonStyle.emerald3D:
         // Chunky 3D stepped pixel emerald CTA ("STRIKE BACK")
         pc.fill(2, 0, w - 4, h, pal.emeraldOutline);
@@ -291,24 +331,36 @@ class _CraftButtonPainter extends CustomPainter {
         }
 
       case RpgButtonStyle.indigoChip:
-        pc.fill(1, 0, w - 2, h, pal.outline);
-        pc.fill(0, 1, w, h - 2, pal.outline);
-        pc.fill(1, 1, w - 2, h - 2, pal.goldMid);
-        pc.fill(1, 1, w - 2, 1, pal.goldBright);
-        pc.fill(1, h - 2, w - 2, 1, pal.goldShadow);
+        // Chamfered carved bronze/rope frame with corner rivets around recessed indigo cushion
+        pc.fill(2, 0, w - 4, h, pal.outline);
+        pc.fill(1, 1, w - 2, h - 2, pal.outline);
+        pc.fill(0, 2, w, h - 4, pal.outline);
+        // Carved antique-bronze beveled rim (2px thick)
+        pc.fill(2, 1, w - 4, h - 2, pal.goldDark);
+        pc.fill(1, 2, w - 2, h - 4, pal.goldDark);
+        pc.fill(3, 1, w - 6, 1, pal.goldBright);
+        pc.fill(2, 2, w - 4, 1, pal.goldMid);
+        pc.fill(3, h - 2, w - 6, 1, pal.goldShadow);
+        // Recessed woven indigo cushion
         pc.drawIndigoInterior(
-          2,
-          2,
-          w - 4,
-          h - 4,
+          3,
+          3,
+          w - 6,
+          h - 6,
           pal,
           overrideBg: pal.isLight ? pal.insetBg : null,
         );
-        // Tiny realm-matched corner gems
+        // Inner bevel notch line
+        pc.fill(4, 3, w - 8, 1, pal.outline.withValues(alpha: 0.45));
+        // 4 subtle chamfered corner bronze/gem studs
         pc.dot(2, 2, pal.gemBright);
         pc.dot(w - 3, 2, pal.gemBright);
         pc.dot(2, h - 3, pal.gemMid);
         pc.dot(w - 3, h - 3, pal.gemMid);
+        pc.dot(3, 3, pal.goldMid);
+        pc.dot(w - 4, 3, pal.goldMid);
+        pc.dot(3, h - 4, pal.goldDark);
+        pc.dot(w - 4, h - 4, pal.goldDark);
 
       case RpgButtonStyle.woodInactive:
         pc.fill(1, 0, w - 2, h, pal.outline);

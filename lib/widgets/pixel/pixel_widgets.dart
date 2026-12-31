@@ -206,7 +206,9 @@ class _PixelFlexTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final btnStyle = selected
-        ? RpgButtonStyle.goldActive
+        ? (style == PixelFlexTabStyle.indigoChip
+            ? RpgButtonStyle.ropeGoldActive
+            : RpgButtonStyle.goldActive)
         : style == PixelFlexTabStyle.indigoChip
             ? RpgButtonStyle.indigoChip
             : RpgButtonStyle.woodInactive;
