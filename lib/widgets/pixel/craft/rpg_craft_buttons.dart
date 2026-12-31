@@ -76,7 +76,7 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
 
     final shadow = switch (widget.style) {
       RpgButtonStyle.goldActive => const Color(0x44FFF4B8),
-      RpgButtonStyle.emerald3D => const Color(0xFF0A3217),
+      RpgButtonStyle.emerald3D => pal.emeraldOutline,
       RpgButtonStyle.chiseledStone =>
         pal.isLight ? const Color(0x44FFFFFF) : const Color(0xFF141619),
       _ => pal.woodTextShadow,
