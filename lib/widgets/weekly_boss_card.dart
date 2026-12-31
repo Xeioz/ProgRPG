@@ -23,6 +23,7 @@ class WeeklyBossCard extends StatefulWidget {
   final int liveFocusElapsedMs;
   final bool liveBattleActive;
   final bool livePaused;
+  final bool sessionJustStopped;
   final bool compactBattle;
   final bool landscapeBattle;
   final bool miniStrip;
@@ -33,6 +34,7 @@ class WeeklyBossCard extends StatefulWidget {
     this.liveFocusElapsedMs = 0,
     this.liveBattleActive = false,
     this.livePaused = false,
+    this.sessionJustStopped = false,
     this.compactBattle = false,
     this.landscapeBattle = false,
     this.miniStrip = false,
@@ -110,6 +112,9 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     if (widget.livePaused && !oldWidget.livePaused) {
       setState(() => _tauntIndex++);
       _triggerStrike('HAHA!');
+    } else if (widget.sessionJustStopped && !oldWidget.sessionJustStopped) {
+      setState(() => _tauntIndex++);
+      _triggerStrike('QUITTER!');
     }
     final mins = widget.liveFocusElapsedMs ~/ 60000;
     if (mins > _lastLiveMinutes) {
@@ -175,6 +180,7 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
   String _bossLine(WeeklyBossSpec boss, BossEmotion emotion, int liveChipDmg) {
     if (emotion == BossEmotion.defeated) return boss.defeatedLine;
     if (widget.livePaused) return _pick(boss.pausedLines);
+    if (widget.sessionJustStopped) return _pick(boss.stoppedLines);
     if (widget.liveBattleActive && liveChipDmg > 0) {
       return switch (emotion) {
         BossEmotion.shaken => _pick(boss.criticalLines),

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/realm_theme.dart';
 
 /// Frames ProgRPG as a crisp 412x860 mobile app when previewed on desktop
-/// Chrome monitors (> 520px), while running full edge-to-edge on actual phones.
+/// web monitors (> 520px), while always running full edge-to-edge on actual
+/// Android/iOS phones in both portrait and landscape orientations.
 class RpgWebStage extends StatelessWidget {
   final Widget child;
   final RealmPalette? palette;
@@ -15,7 +17,11 @@ class RpgWebStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (media.size.width <= _breakpoint) return child;
+    if (!kIsWeb ||
+        media.size.width <= _breakpoint ||
+        media.size.height < 620) {
+      return child;
+    }
 
     final active = palette ?? realmPalettes.first;
     final maxH = media.size.height;

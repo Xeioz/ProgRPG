@@ -10,6 +10,7 @@ import '../models/realm_theme.dart';
 import '../models/timer_session.dart';
 import '../models/task.dart';
 import '../services/database_service.dart';
+import '../widgets/pip_overlay.dart';
 import '../widgets/quest_link_picker.dart';
 import '../widgets/weekly_boss_card.dart';
 import '../providers/timer_provider.dart';
@@ -274,6 +275,14 @@ class _TimerScreenState extends State<TimerScreen> {
     _confirming = false;
     if (!mounted || accepted != true) return;
     await _act(timer, 'end');
+    final ended = timer.session;
+    if (mounted && ended != null && !ended.isActive) {
+      notifyPipCelebration(
+        ended.state == 'completed'
+            ? 'You finished the whole session! That Boss didn\'t stand a chance!'
+            : 'Don\'t let the Boss get to you — showing up still counts! Take a breather and strike back stronger.',
+      );
+    }
     if (mounted && exit && timer.session?.isActive != true) {
       setState(() => _allowPop = true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -486,7 +495,13 @@ class _TimerScreenState extends State<TimerScreen> {
             ),
             const SizedBox(height: 12),
             if (_mode == TimerMode.focus) ...[
-              const WeeklyBossCard(compactBattle: true),
+              WeeklyBossCard(
+                compactBattle: true,
+                sessionJustStopped: last != null &&
+                    last.activityOpen &&
+                    last.mode == TimerMode.focus &&
+                    last.state == 'ended',
+              ),
               const SizedBox(height: 14),
             ],
             Text(
@@ -703,7 +718,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 _feedback(timer.notificationWarning!, PixelColors.gold),
               if (timer.screenAwakeWarning != null)
                 _feedback(timer.screenAwakeWarning!, PixelColors.gold),
-              if (s.mode == TimerMode.focus && !(landscape && c.maxWidth >= 560)) ...[
+              if (s.mode == TimerMode.focus && !(landscape && c.maxWidth >= 480)) ...[
                 WeeklyBossCard(
                   liveFocusElapsedMs: s.activeMs,
                   liveBattleActive: running,
@@ -756,7 +771,7 @@ class _TimerScreenState extends State<TimerScreen> {
                     textAlign: TextAlign.center),
               ],
             ]);
-        if (landscape && c.maxWidth >= 560) {
+        if (landscape && c.maxWidth >= 480) {
           return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               child: Row(children: [

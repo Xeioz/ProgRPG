@@ -33,6 +33,18 @@ void notifyPipCelebration(String message) {
   pipReactionBus.value = PipReaction(++_pipReactionSeq, message);
 }
 
+/// Supportive, genuinely encouraging lines Pip shares whenever you need a boost.
+const pipEncouragements = <String>[
+  'Small progress is still real progress — even 5 focused minutes moves you forward!',
+  'Ignore the Boss\'s trash talk. Showing up today already puts you ahead of yesterday!',
+  'You don\'t need a perfect day — just one honest quest cleared at a time.',
+  'Momentum beats perfection. Start tiny, and watch how fast your streak comes alive!',
+  'Every hero stumbles sometimes. Dust off your boots and take the very next step!',
+  'Your future self is going to thank you for the effort you\'re putting in right now.',
+  'Hard tasks shrink the moment you start them. I\'ll be right here cheering you on!',
+  'You\'ve survived 100% of your toughest days — this quest doesn\'t stand a chance!',
+];
+
 /// Persistent floating Pip companion overlaid across all tabs in DashboardScreen.
 /// Takes zero permanent scroll/card space, greets on launch, turns sad after
 /// 2-4+ inactive days, and offers helpful 1-tap nudges when tapped.
@@ -55,6 +67,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
   bool _loaded = false;
   bool _bubbleOpen = false;
   String? _reactionOverride;
+  int _encourageIndex = 0;
   Timer? _autoHide;
 
   late final AnimationController _idle = AnimationController(
@@ -169,6 +182,19 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
       if (!_bubbleOpen) _reactionOverride = null;
     });
     if (_bubbleOpen && !_inTest && !MediaQuery.disableAnimationsOf(context)) {
+      _hop.forward(from: 0);
+    }
+  }
+
+  void _encourageUser() {
+    _autoHide?.cancel();
+    setState(() {
+      _bubbleOpen = true;
+      _reactionOverride =
+          pipEncouragements[_encourageIndex % pipEncouragements.length];
+      _encourageIndex++;
+    });
+    if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
       _hop.forward(from: 0);
     }
   }
@@ -384,30 +410,58 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                                 color: palette.textBright,
                               ),
                             ),
-                            if (actionLabel != null && onAction != null) ...[
-                              const SizedBox(height: 8),
-                              InkWell(
-                                onTap: onAction,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                if (actionLabel != null && onAction != null)
+                                  InkWell(
+                                    onTap: onAction,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: palette.bgCanvas,
+                                        border: Border.all(color: moodColor),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                      child: Text(
+                                        '$actionLabel →',
+                                        style: PixelFonts.label(
+                                          size: 14,
+                                          color: moodColor,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: palette.bgCanvas,
-                                    border: Border.all(color: moodColor),
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                  child: Text(
-                                    '$actionLabel →',
-                                    style: PixelFonts.label(
-                                      size: 14,
-                                      color: moodColor,
+                                InkWell(
+                                  onTap: _encourageUser,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: palette.bgCanvas,
+                                      border: Border.all(
+                                        color: palette.positive,
+                                      ),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                    child: Text(
+                                      'Cheer me on ✦',
+                                      style: PixelFonts.label(
+                                        size: 14,
+                                        color: palette.positive,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ],
                         ),
                       ),

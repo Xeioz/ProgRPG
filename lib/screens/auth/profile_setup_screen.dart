@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/realm_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/pixel_theme.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
@@ -31,7 +33,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    final saved = await context.read<AuthProvider>().saveName(_name.text);
+    final cleaned = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    _name.text = cleaned;
+    final saved = await context.read<AuthProvider>().saveName(cleaned);
     if (saved && mounted && widget.editing) Navigator.pop(context);
   }
 
@@ -45,6 +49,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<AuthProvider>();
+    final palette = context.realm;
     final compact = MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(16) > 22;
 
@@ -79,7 +84,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             textAlign: widget.editing ? TextAlign.start : TextAlign.center,
             style: PixelFonts.title(
               size: 18,
-              color: PixelColors.gold,
+              color: palette.accent,
             ),
           ),
           const SizedBox(height: 12),
@@ -88,10 +93,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ? 'Choose your display name.'
                 : 'Small tasks. Meaningful progress.',
             textAlign: widget.editing ? TextAlign.start : TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 21,
               fontWeight: FontWeight.w600,
               height: 1.3,
+              color: palette.textBright,
             ),
           ),
           const SizedBox(height: 10),
@@ -100,8 +106,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 ? 'Your quests, XP and avatars stay with this profile.'
                 : 'Turn habits into daily quests. Complete them to earn XP and unlock avatars. Your progress stays on this device; export a backup to keep a copy.',
             textAlign: widget.editing ? TextAlign.start : TextAlign.center,
-            style: const TextStyle(
-              color: PixelColors.textMuted,
+            style: TextStyle(
+              color: palette.textMuted,
               height: 1.45,
             ),
           ),
@@ -110,6 +116,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             controller: _name,
             maxLength: 40,
             textCapitalization: TextCapitalization.words,
+            inputFormatters: [_CleanNameInputFormatter()],
             decoration: const InputDecoration(
               labelText: 'Your name',
               hintText: 'What should we call you?',
@@ -199,6 +206,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Prevents leading spaces when empty and collapses repeated spaces so users
+/// cannot pad names with blanks, while still allowing normal multi-word names.
+class _CleanNameInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final cleaned = newValue.text
+        .replaceFirst(RegExp(r'^\s+'), '')
+        .replaceAll(RegExp(r' {2,}'), ' ');
+    if (cleaned == newValue.text) return newValue;
+    final offset = newValue.selection.baseOffset.clamp(0, cleaned.length);
+    return TextEditingValue(
+      text: cleaned,
+      selection: TextSelection.collapsed(offset: offset),
     );
   }
 }

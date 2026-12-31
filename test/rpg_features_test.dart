@@ -11,6 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:progress_tracker/models/realm_theme.dart';
 import 'package:progress_tracker/models/timer_session.dart';
+import 'package:progress_tracker/models/weekly_boss.dart';
 import 'package:progress_tracker/providers/auth_provider.dart';
 import 'package:progress_tracker/providers/dashboard_provider.dart';
 import 'package:progress_tracker/providers/gamification_provider.dart';
@@ -80,7 +81,12 @@ void main() {
     final boss = await db.weeklyBossStatus();
     expect(boss.totalDamage, greaterThan(0));
     expect(boss.hpRemaining, lessThan(boss.boss.maxHp));
-    expect(boss.boss.pausedLines, isNotEmpty);
+    for (final spec in weeklyBossRoster) {
+      expect(spec.taunts.length, greaterThanOrEqualTo(8));
+      expect(spec.pausedLines.length, greaterThanOrEqualTo(8));
+      expect(spec.stoppedLines.length, greaterThanOrEqualTo(6));
+    }
+    expect(pipEncouragements.length, greaterThanOrEqualTo(8));
     expect(PixelIcon.kinds[Icons.chevron_left], 'left');
     expect(PixelIcon.kinds[Icons.chevron_right], 'right');
 
