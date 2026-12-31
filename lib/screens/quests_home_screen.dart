@@ -346,8 +346,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                   context.watch<DashboardProvider>().unreadReminders > 0,
               label:
                   Text('${context.watch<DashboardProvider>().unreadReminders}'),
-              child: const PixelIcon(Icons.notifications_outlined,
-                  color: PixelColors.gold))),
+              child: const PixelIcon(Icons.notifications_outlined))),
       KeyedSubtree(
           key: widget.guideCreateKey,
           child: IconButton(
@@ -366,8 +365,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
               context,
               MaterialPageRoute(
                   builder: (_) => const ProfileSetupScreen(editing: true))),
-          icon: PixelIcon(Icons.person_outline,
-              color: context.realm.textBright)),
+          icon: const PixelIcon(Icons.person_outline)),
     ];
     final palette = context.realm;
     final brand = Text('ProgRPG',
@@ -440,7 +438,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                               decoration: BoxDecoration(
                                   color: palette.bgCanvas,
                                   border: Border.all(
-                                      color: PixelColors.fire, width: 1),
+                                      color: palette.warning, width: 1),
                                   borderRadius: BorderRadius.circular(3)),
                               child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -449,7 +447,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                     const SizedBox(width: 4),
                                     Text('${gam.streak}d',
                                         style: PixelFonts.label(
-                                            size: 14, color: PixelColors.fire)),
+                                            size: 14, color: palette.warning)),
                                   ])),
                         if (gam.streakShields > 0)
                           Container(
@@ -481,10 +479,10 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           ]),
           const SizedBox(height: 14),
           _statusBar('TODAY', total == 0 ? 0 : done / total, '$done/$total',
-              PixelColors.crimsonBright),
+              palette.danger),
           const SizedBox(height: 8),
           _statusBar('XP', gam.levelProgress, '${gam.xpInCurrentLevel}/500',
-              PixelColors.xpBlueBright),
+              palette.secondary),
           const SizedBox(height: 14),
           TextButton.icon(
               onPressed: () =>

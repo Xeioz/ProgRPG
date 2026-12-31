@@ -208,25 +208,16 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                runAlignment: WrapAlignment.center,
-                spacing: 10,
-                children: [
-                  ChoiceChip(
-                    label: const Text('Quest Progress'),
-                    selected: !_timeView,
-                    onSelected: (_) {
-                      setState(() => _timeView = false);
-                      _load();
-                    },
-                  ),
-                  ChoiceChip(
-                    label: const Text('Time & Focus'),
-                    selected: _timeView,
-                    onSelected: (_) => setState(() => _timeView = true),
-                  ),
+              child: PixelFlexTabs<bool>(
+                items: const [
+                  (false, 'Quest Progress'),
+                  (true, 'Time & Focus'),
                 ],
+                selected: _timeView,
+                onSelected: (isTime) {
+                  setState(() => _timeView = isTime);
+                  if (!isTime) _load();
+                },
               ),
             ),
             Expanded(
@@ -286,31 +277,16 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           _playerHeader(data),
           const SizedBox(height: 14),
           // Period switcher + date nav
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: StatsPeriod.values
-                .map(
-                  (p) => ChoiceChip(
-                    label: Text(
-                      p == StatsPeriod.day ? 'DAY' : p.name.toUpperCase(),
-                      style: PixelFonts.label(
-                        size: 14,
-                        color: _period == p
-                            ? palette.bgCanvas
-                            : palette.textBright,
-                      ),
-                    ),
-                    selectedColor: palette.accent,
-                    selected: _period == p,
-                    onSelected: (_) => _changeRange(() {
-                      _period = p;
-                      _selectedDay = null;
-                    }),
-                  ),
-                )
-                .toList(),
+          PixelFlexTabs<StatsPeriod>(
+            items: [
+              for (final p in StatsPeriod.values)
+                (p, p == StatsPeriod.day ? 'DAY' : p.name.toUpperCase()),
+            ],
+            selected: _period,
+            onSelected: (p) => _changeRange(() {
+              _period = p;
+              _selectedDay = null;
+            }),
           ),
           Row(
             children: [

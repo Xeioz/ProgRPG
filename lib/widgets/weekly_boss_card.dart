@@ -206,10 +206,10 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     final defeated = effectiveHp == 0;
     final emotion = _emotionFor(hpFraction, defeated);
     final accent = switch (emotion) {
-      BossEmotion.defeated => PixelColors.emerald,
-      BossEmotion.shaken => PixelColors.fire,
-      BossEmotion.enraged => PixelColors.crimsonBright,
-      BossEmotion.taunting => PixelColors.crimsonBright,
+      BossEmotion.defeated => palette.positive,
+      BossEmotion.shaken => palette.warning,
+      BossEmotion.enraged => palette.danger,
+      BossEmotion.taunting => palette.danger,
     };
 
     // Single clean HP label — NEVER duplicate numbers!

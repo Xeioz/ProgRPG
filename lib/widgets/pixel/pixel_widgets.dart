@@ -223,6 +223,101 @@ class _PixelButtonState extends State<PixelButton> {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
+// PIXEL FLEX TABS — equal-width side-by-side RPG segmented selector
+// ──────────────────────────────────────────────────────────────────────────────
+class PixelFlexTabs<T> extends StatelessWidget {
+  final List<(T value, String label)> items;
+  final T selected;
+  final ValueChanged<T>? onSelected;
+  final Set<T> disabled;
+
+  const PixelFlexTabs({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+    this.disabled = const {},
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.realm;
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _PixelFlexTabButton(
+              label: items[i].$2,
+              selected: items[i].$1 == selected,
+              enabled: onSelected != null && !disabled.contains(items[i].$1),
+              palette: palette,
+              onTap: () {
+                AppSounds.click();
+                onSelected?.call(items[i].$1);
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PixelFlexTabButton extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final RealmPalette palette;
+  final VoidCallback onTap;
+
+  const _PixelFlexTabButton({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.palette,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected ? palette.accent : palette.bgCardDark;
+    final fg = selected
+        ? (palette.isLight ? Colors.white : palette.bgCanvas)
+        : enabled
+            ? palette.textBright
+            : palette.textMuted;
+    final borderColor = selected ? palette.accent : palette.border;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: label,
+      child: Material(
+        color: bg,
+        shape: RpgBorder(side: BorderSide(color: borderColor, width: 2)),
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: PixelFonts.label(size: 14, color: fg),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
 // PIXEL CHECKBOX — chunky retro checkbox
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelCheckbox extends StatelessWidget {

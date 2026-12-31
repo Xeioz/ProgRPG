@@ -7,6 +7,7 @@ import '../widgets/pixel/potion_tube.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/progress_stats.dart';
+import '../models/realm_theme.dart';
 import '../models/timer_stats.dart';
 import '../providers/timer_provider.dart';
 import '../services/database_service.dart';
@@ -151,32 +152,25 @@ class _TimerStatsViewState extends State<TimerStatsView>
               if (_error != null)
                 TextButton(onPressed: _load, child: Text(_error!)),
               Text('TIME & FOCUS',
-                  style: PixelFonts.title(size: 11, color: PixelColors.gold)),
+                  style: PixelFonts.title(
+                      size: 11, color: context.realm.accent)),
               const SizedBox(height: 12),
               Text(
                   'Recorded time, separate from daily habit completion. Pull down to refresh.',
-                  style:
-                      PixelFonts.body(size: 16, color: PixelColors.textMuted)),
+                  style: PixelFonts.body(
+                      size: 16, color: context.realm.textMuted)),
               const SizedBox(height: 16),
-              Wrap(
-                  alignment: WrapAlignment.center,
-                  runAlignment: WrapAlignment.center,
-                  spacing: 12,
-                  children: StatsPeriod.values
-                      .map((p) => ChoiceChip(
-                          label: Text(p.name.toUpperCase(),
-                              style: PixelFonts.label(
-                                  size: 14,
-                                  color: p == _period
-                                      ? PixelColors.bgCanvas
-                                      : PixelColors.textBright)),
-                          selectedColor: PixelColors.gold,
-                          selected: p == _period,
-                          onSelected: (_) => _changeRange(() {
-                                _period = p;
-                                _selected = null;
-                              })))
-                      .toList()),
+              PixelFlexTabs<StatsPeriod>(
+                items: [
+                  for (final p in StatsPeriod.values)
+                    (p, p.name.toUpperCase()),
+                ],
+                selected: _period,
+                onSelected: (p) => _changeRange(() {
+                  _period = p;
+                  _selected = null;
+                }),
+              ),
               Row(children: [
                 IconButton(
                     tooltip: 'Previous period',

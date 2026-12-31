@@ -83,22 +83,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
           32 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('Avatars & Badges'),
-                selected: _tab == 0,
-                onSelected: (_) => setState(() => _tab = 0),
-              ),
-              ChoiceChip(
-                label: const Text('Realm Themes'),
-                selected: _tab == 1,
-                onSelected: (_) => setState(() => _tab = 1),
-              ),
+          PixelFlexTabs<int>(
+            items: const [
+              (0, 'Avatars & Badges'),
+              (1, 'Realm Themes'),
             ],
+            selected: _tab,
+            onSelected: (tab) => setState(() => _tab = tab),
           ),
           const SizedBox(height: 18),
           if (_tab == 0) ..._buildAvatarsTab(game, wide),

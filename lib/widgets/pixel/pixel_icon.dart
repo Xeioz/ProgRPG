@@ -37,6 +37,10 @@ class PixelIcon extends StatelessWidget {
     Icons.person_outline: 'hero',
     Icons.edit_note: 'edit',
     Icons.edit_outlined: 'edit',
+    Icons.edit: 'edit',
+    Icons.badge_outlined: 'badge',
+    Icons.download_outlined: 'download',
+    Icons.tune: 'tune',
     Icons.delete_outline: 'delete',
     Icons.play_arrow: 'play',
     Icons.pause: 'pause',
@@ -174,6 +178,32 @@ class _ControlPainter extends CustomPainter {
         b(5, 4, 3, 9);
         b(8, 2, 2, 13);
         b(12, 5, 2, 7);
+      case 'badge':
+        // Crisp 16x16 pixel guild ID card
+        b(1, 3, 14, 2);
+        b(1, 12, 14, 2);
+        b(1, 3, 2, 11);
+        b(13, 3, 2, 11);
+        b(6, 1, 4, 2);
+        b(4, 6, 3, 3);
+        b(3, 10, 5, 1);
+        b(9, 7, 3, 1);
+        b(9, 9, 3, 1);
+      case 'download':
+        // Crisp 16x16 pixel download arrow + tray
+        b(7, 2, 2, 7);
+        b(5, 7, 6, 2);
+        b(6, 9, 4, 1);
+        b(7, 10, 2, 1);
+        b(2, 11, 2, 3);
+        b(12, 11, 2, 3);
+        b(2, 12, 12, 2);
+      case 'tune':
+        // Crisp 16x16 pixel sliders
+        b(2, 4, 12, 2);
+        b(5, 2, 3, 6);
+        b(2, 10, 12, 2);
+        b(9, 8, 3, 6);
     }
   }
 

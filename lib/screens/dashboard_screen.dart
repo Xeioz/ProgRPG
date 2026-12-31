@@ -51,9 +51,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _navigating = false;
   late final AnimationController _tabTransition = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 165),
     value: 1.0,
   );
+  int? _pendingRefreshTab;
   Timer? _refreshTimer;
   Timer? _midnightTimer;
   bool _refreshing = false;
@@ -65,6 +66,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _tabTransition.addStatusListener(_onTabTransitionStatus);
     NotificationService().questTap.addListener(_notificationTap);
     _scheduleMidnight();
     _refreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -192,11 +194,23 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void dispose() {
     NotificationService().questTap.removeListener(_notificationTap);
+    _tabTransition.removeStatusListener(_onTabTransitionStatus);
     _tabTransition.dispose();
     _refreshTimer?.cancel();
     _midnightTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onTabTransitionStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    final tab = _pendingRefreshTab;
+    _pendingRefreshTab = null;
+    if (tab == 0 && _currentIndex == 0) {
+      context.read<DashboardProvider>().fetchDashboard(quietly: true);
+    } else if (tab == 3 && _currentIndex == 3) {
+      setState(() => _statsRevision++);
+    }
   }
 
   Future<void> _navigate(int index) async {
@@ -220,20 +234,24 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (!mounted) return;
       final oldPos = _navOrder.indexOf(_currentIndex);
       final newPos = _navOrder.indexOf(index);
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
       setState(() {
         _previousIndex = _currentIndex;
         _tabDirection = newPos >= oldPos ? 1 : -1;
         _currentIndex = index;
         _visited.add(index);
-        if (index == 3) _statsRevision++;
+        if (reduceMotion && index == 3) _statsRevision++;
       });
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (reduceMotion) {
         _tabTransition.value = 1.0;
+        if (index == 0) {
+          context.read<DashboardProvider>().fetchDashboard(quietly: true);
+        }
       } else {
+        // Defer background SQLite refresh until the 165ms slide finishes so
+        // the incoming tab never stutters or jumps mid-transition.
+        _pendingRefreshTab = (index == 0 || index == 3) ? index : null;
         _tabTransition.forward(from: 0.0);
-      }
-      if (index == 0) {
-        context.read<DashboardProvider>().fetchDashboard(quietly: true);
       }
     } finally {
       if (mounted) {
@@ -257,25 +275,28 @@ class _DashboardScreenState extends State<DashboardScreen>
       builder: (context, content) {
         final transitioning = _tabTransition.isAnimating;
         final visible = isCurrent || (isExiting && transitioning);
-        final t = Curves.easeOutCubic.transform(_tabTransition.value);
+        final raw = _tabTransition.value;
+        final t = Curves.easeOutCubic.transform(raw);
+        // Outgoing tab fades out swiftly in the first 40% while incoming tab
+        // glides cleanly 14px into place — zero overlapping double-image smear.
         final dx = !transitioning
             ? 0.0
             : isCurrent
-                ? (1 - t) * 0.08 * _tabDirection
-                : -t * 0.08 * _tabDirection;
+                ? (1 - t) * 14.0 * _tabDirection
+                : -t * 8.0 * _tabDirection;
         final opacity = !transitioning
             ? 1.0
             : isCurrent
-                ? t.clamp(0.0, 1.0)
-                : (1 - t).clamp(0.0, 1.0);
+                ? ((raw - 0.12) / 0.88).clamp(0.0, 1.0)
+                : (1.0 - raw / 0.42).clamp(0.0, 1.0);
         // Keep identical widget tree shape across offstage/transition/idle so
         // tab State (CalendarScreen, StatsScreen, TimerScreen) is never remounted.
         return Offstage(
           offstage: !visible,
           child: IgnorePointer(
             ignoring: !isCurrent,
-            child: FractionalTranslation(
-              translation: Offset(dx, 0),
+            child: Transform.translate(
+              offset: Offset(dx, 0),
               child: FadeTransition(
                 opacity: AlwaysStoppedAnimation<double>(opacity),
                 child: content,

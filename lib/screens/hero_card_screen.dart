@@ -108,7 +108,10 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
     return Scaffold(
       appBar: RpgAppBar.adaptive(
         context,
-        title: Text('HERO CARD', style: PixelFonts.title(size: 12)),
+        title: Text(
+          'HERO CARD',
+          style: PixelFonts.title(size: 12, color: palette.accent),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -212,16 +215,18 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
                             _statTile(
                               'STREAK',
                               '${gam.streak}d',
-                              PixelColors.fire,
+                              palette.warning,
                               palette.bgCanvas,
                               palette.border,
+                              palette.textMuted,
                             ),
                             _statTile(
                               'FOCUS',
                               '${focusHours}h',
-                              PixelColors.emerald,
+                              palette.positive,
                               palette.bgCanvas,
                               palette.border,
+                              palette.textMuted,
                             ),
                             _statTile(
                               'QUESTS',
@@ -229,6 +234,7 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
                               palette.accent,
                               palette.bgCanvas,
                               palette.border,
+                              palette.textMuted,
                             ),
                             _statTile(
                               'AVATARS',
@@ -236,6 +242,7 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
                               palette.secondary,
                               palette.bgCanvas,
                               palette.border,
+                              palette.textMuted,
                             ),
                           ],
                         ),
@@ -287,9 +294,11 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
               const SizedBox(height: 20),
               PixelButton(
                 label: _exporting ? 'RENDERING PNG…' : 'DOWNLOAD HERO CARD PNG',
-                icon: const PixelIcon(Icons.download_outlined),
+                icon: PixelIcon(
+                  Icons.download_outlined,
+                  color: palette.textBright,
+                ),
                 color: palette.accent,
-                textColor: palette.bgCanvas,
                 onPressed: _exporting ? null : _exportPng,
               ),
               const SizedBox(height: 10),
@@ -311,6 +320,7 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
     Color accent,
     Color bg,
     Color border,
+    Color labelColor,
   ) =>
       Container(
         width: 140,
@@ -325,7 +335,7 @@ class _HeroCardScreenState extends State<HeroCardScreen> {
           children: [
             Text(
               label,
-              style: PixelFonts.label(size: 14, color: PixelColors.textMuted),
+              style: PixelFonts.label(size: 14, color: labelColor),
             ),
             const SizedBox(height: 2),
             Text(

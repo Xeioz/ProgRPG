@@ -471,25 +471,19 @@ class _TimerScreenState extends State<TimerScreen> {
                   icon: const PixelIcon(Icons.history),
                   label: Text('Saved activities (${timer.savedActivityCount})'),
                 )),
-            Wrap(
-                alignment: WrapAlignment.center,
-                runAlignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 8,
-                children: TimerMode.values
-                    .map((mode) => ChoiceChip(
-                        label: Text(mode.name.toUpperCase(),
-                            style: PixelFonts.label(
-                                color: _mode == mode
-                                    ? context.realm.bgCanvas
-                                    : context.realm.textBright)),
-                        selected: mode == _mode,
-                        onSelected: _working ||
-                                (mode == TimerMode.open &&
-                                    _linked?.isTimerDriven == true)
-                            ? null
-                            : (_) => setState(() => _mode = mode)))
-                    .toList()),
+            PixelFlexTabs<TimerMode>(
+              items: [
+                for (final mode in TimerMode.values)
+                  (mode, mode.name.toUpperCase()),
+              ],
+              selected: _mode,
+              disabled: {
+                if (_linked?.isTimerDriven == true) TimerMode.open,
+              },
+              onSelected: _working
+                  ? null
+                  : (mode) => setState(() => _mode = mode),
+            ),
             const SizedBox(height: 12),
             if (_mode == TimerMode.focus) ...[
               const WeeklyBossCard(compactBattle: true),

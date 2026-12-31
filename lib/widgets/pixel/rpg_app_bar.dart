@@ -65,30 +65,64 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                       SizedBox(
                           height: height - 20,
                           child: LayoutBuilder(builder: (context, c) {
-                            final reserve = math.max(
-                                back == null ? 0.0 : 48.0, items.length * 48.0);
+                            final leftReserve = back == null ? 8.0 : 44.0;
+                            final rightReserve =
+                                items.isEmpty ? 8.0 : items.length * 44.0;
+                            final symReserve =
+                                math.max(leftReserve, rightReserve);
+                            final canCenter =
+                                (c.maxWidth - (symReserve * 2) - 8) >= 145;
+                            final titlePad = canCenter
+                                ? EdgeInsets.symmetric(
+                                    horizontal: symReserve + 4)
+                                : EdgeInsets.only(
+                                    left: leftReserve + 4,
+                                    right: rightReserve + 4,
+                                  );
+                            final titleAlign = canCenter
+                                ? Alignment.center
+                                : Alignment.centerLeft;
                             return Stack(
                                 alignment: Alignment.center,
                                 children: [
                                   Row(children: [
                                     if (back != null) back,
                                     const Spacer(),
-                                    ...items
+                                    for (final item in items)
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 44,
+                                        ),
+                                        child: item,
+                                      ),
                                   ]),
-                                  Padding(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: reserve + 4),
-                                      child: Semantics(
+                                  Positioned.fill(
+                                    child: Padding(
+                                      padding: titlePad,
+                                      child: Align(
+                                        alignment: titleAlign,
+                                        child: Semantics(
                                           header: true,
-                                          child: DefaultTextStyle(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: titleAlign,
+                                            child: DefaultTextStyle(
                                               style: PixelFonts.title(
                                                   size: 14,
                                                   color: palette.accent),
-                                              maxLines: 2,
+                                              maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              textAlign: TextAlign.center,
+                                              textAlign: canCenter
+                                                  ? TextAlign.center
+                                                  : TextAlign.left,
                                               child: title ??
-                                                  const SizedBox.shrink()))),
+                                                  const SizedBox.shrink(),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ]);
                           })),
                       if (bottom != null) bottom!,

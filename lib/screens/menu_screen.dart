@@ -138,7 +138,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                     _miniStat('Level', '${gam.level}',
                                         palette.accent),
                                     _miniStat('Streak', '${gam.streak} days',
-                                        PixelColors.fire),
+                                        palette.warning),
                                     _miniStat(
                                         'Avatars',
                                         '${gam.unlockedAvatars.length}/5',
@@ -177,7 +177,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                                 widget.onReplayTutorial)))),
                             _menuRow(
                                 'WEEKLY PROGRESS',
-                                PixelColors.emerald,
+                                palette.positive,
                                 () => Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -198,7 +198,7 @@ class _MenuScreenState extends State<MenuScreen> {
                                 ),
                               );
                             }),
-                            _menuRow('HERO CARD', PixelColors.emerald, () {
+                            _menuRow('HERO CARD', palette.positive, () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) => const HeroCardScreen(),
@@ -298,15 +298,23 @@ class _MenuScreenState extends State<MenuScreen> {
             if (label == 'AVATAR REWARDS')
               const RpgIcon('rewards', size: 24)
             else
-              PixelIcon(switch (label) {
-                'TUTORIAL & GUIDE' => Icons.menu_book,
-                'WEEKLY PROGRESS' => Icons.bar_chart_rounded,
-                'QUEST CALENDAR' => Icons.calendar_month,
-                'HERO CARD' => Icons.badge_outlined,
-                'LOAD DEMO REALM' => Icons.auto_awesome,
-                'EDIT NAME' => Icons.edit_outlined,
-                _ => Icons.history
-              }, color: color),
+              PixelIcon(
+                switch (label) {
+                  'TUTORIAL & GUIDE' => Icons.menu_book,
+                  'WEEKLY PROGRESS' => Icons.bar_chart_rounded,
+                  'QUEST CALENDAR' => Icons.calendar_month,
+                  'HERO CARD' => Icons.badge_outlined,
+                  'LOAD DEMO REALM' => Icons.auto_awesome,
+                  'EDIT NAME' => Icons.edit_outlined,
+                  _ => Icons.history
+                },
+                // Preserve natural pixel-art palette for multi-color sprites;
+                // tint monochrome control icons to match the row accent.
+                color: switch (label) {
+                  'HERO CARD' || 'BACKUP & RESTORE' => color,
+                  _ => null,
+                },
+              ),
             const SizedBox(width: 12),
             Expanded(
                 child: Text(label,

@@ -43,6 +43,15 @@ class RealmPalette {
 
   bool get isLight => brightness == Brightness.light;
   bool isUnlockedForLevel(int level) => level >= requiredLevel;
+
+  /// Theme-calibrated semantic ink tones (rich jewel ink on light parchment,
+  /// vibrant luminous tones on dark realms).
+  Color get positive =>
+      isLight ? const Color(0xFF197A42) : const Color(0xFF38B764);
+  Color get danger =>
+      isLight ? const Color(0xFFB82E46) : const Color(0xFFFF5C77);
+  Color get warning =>
+      isLight ? const Color(0xFFC25311) : const Color(0xFFFF9B3D);
 }
 
 const realmPalettes = <RealmPalette>[
