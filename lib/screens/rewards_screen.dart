@@ -222,6 +222,75 @@ class _RewardsScreenState extends State<RewardsScreen> {
       ),
     );
 
+    final currentAura = avatarAuraForLevel(game.level);
+    final nextAura = nextAvatarAuraForLevel(game.level);
+    final auraCard = PixelCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text(
+                'AVATAR AURA BORDERS',
+                style: PixelFonts.title(color: palette.accent),
+              ),
+              Text(
+                currentAura.name.toUpperCase(),
+                style: PixelFonts.label(size: 13, color: currentAura.primary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            nextAura == null
+                ? 'Mythic Dragonflame border unlocked — max aura prestige!'
+                : 'Level up to unlock animated particle borders! Next: ${nextAura.name} at Level ${nextAura.minLevel}.',
+            style: PixelFonts.body(size: 14, color: palette.textMuted),
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final tier in avatarAuraTiers) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: Column(
+                      children: [
+                        PlayerAvatar(
+                          id: game.equippedAvatar,
+                          size: 56,
+                          locked: game.level < tier.minLevel,
+                          levelOverride: tier.minLevel,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'LVL ${tier.minLevel}',
+                          style: PixelFonts.label(
+                            size: 12,
+                            color: currentAura.tier == tier.tier
+                                ? palette.accent
+                                : game.level >= tier.minLevel
+                                    ? palette.positive
+                                    : palette.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
     final avatarCards = <Widget>[
       _card(
         game,
@@ -271,7 +340,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
         const SizedBox(height: 20),
         heroProgressCard,
       ],
-      const SizedBox(height: 22),
+      const SizedBox(height: 18),
+      auraCard,
+      const SizedBox(height: 20),
       LayoutBuilder(
         builder: (context, constraints) {
           final twoCol = constraints.maxWidth >= 700;

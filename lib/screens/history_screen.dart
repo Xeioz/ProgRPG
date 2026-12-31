@@ -1,5 +1,6 @@
 import '../widgets/pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
+import '../widgets/pixel/pixel_widgets.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -94,18 +95,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
         body: Column(children: [
           Padding(
               padding: const EdgeInsets.all(16),
-              child: Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
+              child: Row(
                 children: [
-                  for (final type in QuestType.values)
-                    ChoiceChip(
-                      key: ValueKey('history-${type.name}'),
-                      label: Text(type.name.toUpperCase()),
-                      selected: _type == type,
-                      onSelected: (_) => _select(type),
-                    )
+                  for (var i = 0; i < QuestType.values.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: ValueKey('history-${QuestType.values[i].name}'),
+                        child: PixelFlexTabs<QuestType>(
+                          items: [
+                            (
+                              QuestType.values[i],
+                              QuestType.values[i].name.toUpperCase(),
+                            ),
+                          ],
+                          selected: _type,
+                          onSelected: _select,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               )),
           Expanded(

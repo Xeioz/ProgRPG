@@ -409,28 +409,49 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           // 12-Week Pixel Activity Heatmap
           ActivityHeatmapCard(asOf: data.asOf, days: _heatmap),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
+          Row(
             children: [
-              TextButton.icon(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const WeeklyProgressScreen(),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const WeeklyProgressScreen(),
+                    ),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PixelIcon(Icons.calendar_view_week, size: 20),
+                        SizedBox(width: 6),
+                        Text('Weekly review'),
+                      ],
+                    ),
                   ),
                 ),
-                icon: const PixelIcon(Icons.calendar_view_week),
-                label: const Text('Weekly review'),
               ),
-              TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const DailyRecordScreen(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DailyRecordScreen(),
+                    ),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PixelIcon(Icons.history, size: 20),
+                        SizedBox(width: 6),
+                        Text('Daily records'),
+                      ],
+                    ),
                   ),
                 ),
-                icon: const PixelIcon(Icons.history),
-                label: const Text('Daily records'),
               ),
             ],
           ),

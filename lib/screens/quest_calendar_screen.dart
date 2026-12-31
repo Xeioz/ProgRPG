@@ -99,69 +99,74 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
     if (mounted) await _load();
   }
 
-  Widget _filters() => Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text(
-            'Main and Side deadlines. Progress activity is recorded separately in each quest.'),
-        const SizedBox(height: 16),
-        Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final type in <QuestType?>[
-                null,
-                QuestType.main,
-                QuestType.side
-              ])
-                ChoiceChip(
-                    label: Text(type == null
-                        ? 'All'
-                        : type == QuestType.main
-                            ? 'Main'
-                            : 'Side'),
-                    selected: _type == type,
-                    onSelected: (_) {
-                      setState(() => _type = type);
-                      _load();
-                    }),
-              FilterChip(
-                  label: const Text('Show completed'),
-                  selected: _completed,
-                  onSelected: (value) {
-                    setState(() => _completed = value);
+  Widget _filters() {
+    final palette = context.realm;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PixelFlexTabs<QuestType?>(
+            items: const [
+              (null, 'All'),
+              (QuestType.main, 'Main'),
+              (QuestType.side, 'Side'),
+            ],
+            selected: _type,
+            onSelected: (type) {
+              setState(() => _type = type);
+              _load();
+            },
+          ),
+          const SizedBox(height: 8),
+          PixelFlexTabs<bool>(
+            items: const [
+              (false, 'Month'),
+              (true, 'Unscheduled'),
+            ],
+            selected: _unscheduled,
+            onSelected: (unsched) {
+              setState(() {
+                _unscheduled = unsched;
+                _quests = [];
+              });
+              _load();
+            },
+          ),
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () {
+              setState(() => _completed = !_completed);
+              _load();
+            },
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                PixelCheckbox(
+                  value: _completed,
+                  size: 22,
+                  onChanged: (v) {
+                    setState(() => _completed = v);
                     _load();
-                  }),
-            ]),
-        const SizedBox(height: 16),
-        Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              ChoiceChip(
-                  label: const Text('Month'),
-                  selected: !_unscheduled,
-                  onSelected: (_) {
-                    setState(() {
-                      _unscheduled = false;
-                      _quests = [];
-                    });
-                    _load();
-                  }),
-              ChoiceChip(
-                  label: const Text('Unscheduled'),
-                  selected: _unscheduled,
-                  onSelected: (_) {
-                    setState(() {
-                      _unscheduled = true;
-                      _quests = [];
-                    });
-                    _load();
-                  }),
-            ]),
-      ]));
+                  },
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    'Show completed',
+                    style: PixelFonts.label(
+                      size: 14,
+                      color: _completed ? palette.accent : palette.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _calendar() {
     final now = context.read<DatabaseService>().clock();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -200,11 +205,34 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
           today: now,
           quests: _quests,
           onSelect: (day) => setState(() => _selected = day)),
-      const SizedBox(height: 16),
-      const Text(
-          'Gold: Main • Blue: Side. Select a date for its agenda. Today has a blue outline; selection has a gold outline.'),
+      const SizedBox(height: 12),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 6,
+        children: [
+          _legendDot(context.realm.accent, 'Main'),
+          _legendDot(context.realm.secondary, 'Side'),
+          _legendDot(context.realm.danger, 'Urgent'),
+          _legendDot(context.realm.positive, 'Done'),
+        ],
+      ),
     ]);
   }
+
+  Widget _legendDot(Color color, String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 8, height: 8, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: PixelFonts.body(size: 13, color: context.realm.textMuted),
+            ),
+          ),
+        ],
+      );
 
   Widget _agenda() => PixelValues(
       values: const [1],
@@ -232,42 +260,107 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             message:
                 'Pip: Give a Main or Side quest a deadline to see it on your calendar.'),
       for (final task in selected)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 16),
+        Builder(builder: (context) {
+          final now = context.read<DatabaseService>().clock();
+          final palette = context.realm;
+          final overdue = task.status == TaskStatus.pending &&
+              task.dueDate != null &&
+              task.dueDate!.isBefore(now);
+          final urgent = isBurningDeadline(task, now);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
             child: PixelCard(
-                child: InkWell(
-                    onTap: () => _open(task),
-                    child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(task.title,
-                                  style: PixelFonts.body(size: 19)),
-                              const SizedBox(height: 12),
-                              Text(
-                                  '${task.questType == QuestType.main ? 'MAIN' : 'SIDE'} • ${task.status == TaskStatus.completed ? 'Completed' : task.dueDate != null && task.dueDate!.isBefore(context.read<DatabaseService>().clock()) ? 'Overdue' : 'Pending'}',
-                                  style: PixelFonts.label(
-                                      color: task.status == TaskStatus.completed
-                                          ? PixelColors.emerald
-                                          : task.dueDate != null &&
-                                                  task.dueDate!.isBefore(context
-                                                      .read<DatabaseService>()
-                                                      .clock())
-                                              ? PixelColors.fire
-                                              : context.realm.textMuted)),
-                              if (task.dueDate != null) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                    'Due ${DateFormat('MMM d, yyyy • h:mm a').format(task.dueDate!.toLocal())}')
-                              ],
-                              if (task.hasProgressTracking) ...[
-                                const SizedBox(height: 12),
-                                Text(task.progressLabel)
-                              ],
-                              const SizedBox(height: 16),
-                              const Text('Open quest →'),
-                            ]))))),
+              goldBorder: urgent,
+              child: InkWell(
+                onTap: () => _open(task),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              task.title,
+                              style: PixelFonts.body(
+                                size: 19,
+                                color: palette.textBright,
+                              ),
+                            ),
+                          ),
+                          if (urgent)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: palette.danger.withValues(alpha: 0.16),
+                                border: Border.all(
+                                  color: palette.danger,
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Text(
+                                overdue ? 'OVERDUE!' : 'DUE SOON!',
+                                style: PixelFonts.label(
+                                  size: 12,
+                                  color: palette.danger,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${task.questType == QuestType.main ? 'MAIN' : 'SIDE'} • ${task.status == TaskStatus.completed ? 'Completed' : overdue ? 'Overdue' : urgent ? 'Burning deadline' : 'Pending'}',
+                        style: PixelFonts.label(
+                          color: task.status == TaskStatus.completed
+                              ? palette.positive
+                              : overdue
+                                  ? palette.danger
+                                  : urgent
+                                      ? palette.warning
+                                      : palette.textMuted,
+                        ),
+                      ),
+                      if (task.dueDate != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Due ${DateFormat('MMM d, yyyy • h:mm a').format(task.dueDate!.toLocal())}',
+                          style: PixelFonts.body(
+                            size: 15,
+                            color: palette.textBright,
+                          ),
+                        ),
+                      ],
+                      if (task.hasProgressTracking) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          task.progressLabel,
+                          style: PixelFonts.body(
+                            size: 15,
+                            color: palette.secondary,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Open quest →',
+                        style: PixelFonts.label(
+                          size: 14,
+                          color: palette.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
       if (_more)
         TextButton(
             onPressed: _loading ? null : () => _load(more: true),

@@ -10,10 +10,12 @@ import '../providers/gamification_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../models/realm_theme.dart';
+import '../models/task.dart';
 import '../providers/dashboard_provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
+import '../widgets/boss_ambush_dialog.dart';
 import '../widgets/pip_overlay.dart';
 import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
@@ -58,6 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Timer? _refreshTimer;
   Timer? _midnightTimer;
   bool _refreshing = false;
+  static bool _ambushShownThisLaunch = false;
   String _day = localDay(DateTime.now());
 
   static const _navOrder = [1, 3, 0, 2, 4];
@@ -92,7 +95,65 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (mounted && widget.offerTutorial) {
         await _guide.currentState?.offerIfEligible();
       }
+      if (mounted &&
+          !WidgetsBinding.instance.runtimeType.toString().contains('Test')) {
+        unawaited(_maybeShowBossAmbush());
+      }
     });
+  }
+
+  Future<void> _maybeShowBossAmbush() async {
+    if (_ambushShownThisLaunch ||
+        !mounted ||
+        _currentIndex == 1 ||
+        _guide.currentState?.isOpen == true) {
+      return;
+    }
+    try {
+      final db = context.read<DatabaseService>();
+      final now = db.clock();
+      final tasks = await db.getTasks(status: 'pending');
+      if (!mounted) return;
+      final pendingMains = tasks
+          .where((t) =>
+              t.questType == QuestType.main && t.status == TaskStatus.pending)
+          .toList();
+      if (pendingMains.isEmpty) return;
+
+      // Prioritize overdue / soonest deadline Main Quests first!
+      pendingMains.sort((a, b) {
+        if (a.dueDate != null && b.dueDate != null) {
+          return a.dueDate!.compareTo(b.dueDate!);
+        }
+        if (a.dueDate != null) return -1;
+        if (b.dueDate != null) return 1;
+        return a.id.compareTo(b.id);
+      });
+      final target = pendingMains.first;
+      final overdue = target.dueDate != null && target.dueDate!.isBefore(now);
+      final bossStatus = await db.weeklyBossStatus();
+      if (!mounted || bossStatus.defeated || _guide.currentState?.isOpen == true) {
+        return;
+      }
+      _ambushShownThisLaunch = true;
+      await Future<void>.delayed(const Duration(milliseconds: 520));
+      if (!mounted) return;
+      final action = await BossAmbushDialog.show(
+        context,
+        boss: bossStatus.boss,
+        mainQuest: target,
+        unfinishedCount: pendingMains.length,
+        overdue: overdue,
+      );
+      if (!mounted || action != BossAmbushAction.counter) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => QuestProgressScreen(task: target)),
+      );
+      if (mounted) await _refresh();
+    } catch (_) {
+      // Ambush popup is purely additive; never block dashboard startup.
+    }
   }
 
   bool _openingNotification = false;

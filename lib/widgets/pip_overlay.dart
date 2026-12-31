@@ -14,9 +14,9 @@ import '../screens/timer_screen.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_icon.dart';
-import 'pixel/rpg_frame.dart';
+import 'quest_month_grid.dart';
 
-enum PipMood { greeting, cheering, sad, lonely }
+enum PipMood { greeting, cheering, sad, lonely, scared }
 
 class PipReaction {
   final int id;
@@ -225,10 +225,17 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     final doneDailies = dailies.length - pendingDailies.length;
     final pin = dash?.priority;
 
+    final now = DateTime.now();
+    final urgentQuest = tasks
+        .where((t) => isBurningDeadline(t, now))
+        .firstOrNull;
+
     final inactive = _inactiveDays ?? 0;
     final PipMood mood;
     if (_reactionOverride != null) {
       mood = PipMood.cheering;
+    } else if (urgentQuest != null) {
+      mood = PipMood.scared;
     } else if (_loaded && inactive >= 4) {
       mood = PipMood.lonely;
     } else if (_loaded && inactive >= 2) {
@@ -241,7 +248,8 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     }
 
     final moodColor = switch (mood) {
-      PipMood.cheering => PixelColors.emerald,
+      PipMood.cheering => palette.positive,
+      PipMood.scared => palette.danger,
       PipMood.sad || PipMood.lonely => palette.secondary,
       PipMood.greeting => palette.accent,
     };
@@ -250,7 +258,8 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     final partialTimerTask = pendingDailies
         .where((t) => t.isTimerDriven && t.quantity > 0)
         .firstOrNull;
-    final nextTask = partialTimerTask ?? pin?.task ?? pendingDailies.firstOrNull;
+    final nextTask =
+        urgentQuest ?? partialTimerTask ?? pin?.task ?? pendingDailies.firstOrNull;
 
     String title;
     String body;
@@ -260,6 +269,12 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     if (_reactionOverride != null) {
       title = 'PIP CHEERS!';
       body = _reactionOverride!;
+    } else if (mood == PipMood.scared && urgentQuest != null) {
+      final isOverdue = urgentQuest.dueDate!.isBefore(now);
+      title = isOverdue ? 'EEK! OVERDUE!' : 'DEADLINE NEAR!';
+      body = isOverdue
+          ? 'Ack!! "${urgentQuest.title}" is overdue — the Boss is grinning! Let\'s knock it out fast!'
+          : 'Eek! "${urgentQuest.title}" is due super soon! Let\'s tackle a chunk before the Boss strikes!';
     } else if (mood == PipMood.lonely) {
       title = 'PIP MISSED YOU';
       body =
@@ -337,7 +352,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
 
     final bottomOffset = 94.0 + MediaQuery.paddingOf(context).bottom;
     final maxBubbleWidth =
-        (MediaQuery.sizeOf(context).width - 36).clamp(210.0, 310.0);
+        (MediaQuery.sizeOf(context).width - 48).clamp(196.0, 248.0);
 
     return Positioned(
       right: 14,
@@ -366,14 +381,23 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
             child: _bubbleOpen
                 ? Padding(
                     key: ValueKey('pip-bubble-$title-$body'),
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 6),
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-                      child: RpgFrame(
-                        ornate: false,
-                        trim: moodColor,
-                        background: palette.bgCard,
-                        padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+                        decoration: BoxDecoration(
+                          color: palette.bgCard,
+                          border: Border.all(color: moodColor, width: 1.5),
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
@@ -383,8 +407,10 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                                 Expanded(
                                   child: Text(
                                     title.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: PixelFonts.label(
-                                      size: 14,
+                                      size: 13,
                                       color: moodColor,
                                     ),
                                   ),
@@ -395,67 +421,79 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                                     padding: const EdgeInsets.all(2),
                                     child: PixelIcon(
                                       Icons.close,
-                                      size: 16,
+                                      size: 14,
                                       color: palette.textMuted,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 4),
                             Text(
                               body,
                               style: PixelFonts.body(
-                                size: 14,
+                                size: 13,
                                 color: palette.textBright,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
+                            const SizedBox(height: 6),
+                            Row(
                               children: [
-                                if (actionLabel != null && onAction != null)
-                                  InkWell(
-                                    onTap: onAction,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: palette.bgCanvas,
-                                        border: Border.all(color: moodColor),
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                      child: Text(
-                                        '$actionLabel →',
-                                        style: PixelFonts.label(
-                                          size: 14,
-                                          color: moodColor,
+                                if (actionLabel != null && onAction != null) ...[
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: onAction,
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: palette.bgCanvas,
+                                          border: Border.all(color: moodColor),
+                                          borderRadius: BorderRadius.circular(3),
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            '$actionLabel →',
+                                            style: PixelFonts.label(
+                                              size: 12,
+                                              color: moodColor,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                InkWell(
-                                  onTap: _encourageUser,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: palette.bgCanvas,
-                                      border: Border.all(
-                                        color: palette.positive,
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: _encourageUser,
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 4,
                                       ),
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                    child: Text(
-                                      'Cheer me on ✦',
-                                      style: PixelFonts.label(
-                                        size: 14,
-                                        color: palette.positive,
+                                      decoration: BoxDecoration(
+                                        color: palette.bgCanvas,
+                                        border: Border.all(
+                                          color: palette.positive,
+                                        ),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          'Cheer me on ✦',
+                                          style: PixelFonts.label(
+                                            size: 12,
+                                            color: palette.positive,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -488,6 +526,9 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                           : (mood == PipMood.sad || mood == PipMood.lonely)
                               ? 1.2
                               : 2.6;
+                      final idleX = _animatingIdle && mood == PipMood.scared
+                          ? math.sin(_idle.value * math.pi * 16) * 2.2
+                          : 0.0;
                       final idleY = _animatingIdle
                           ? math.sin(_idle.value * math.pi * 2) * bobAmp
                           : 0.0;
@@ -517,7 +558,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                             ),
                           ),
                           Transform.translate(
-                            offset: Offset(0, idleY + hopY - 3),
+                            offset: Offset(idleX, idleY + hopY - 3),
                             child: SizedBox(
                               width: 50,
                               height: 50,
@@ -529,7 +570,9 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                               ),
                             ),
                           ),
-                          if ((mood == PipMood.sad || mood == PipMood.lonely) &&
+                          if ((mood == PipMood.sad ||
+                                  mood == PipMood.lonely ||
+                                  mood == PipMood.scared) &&
                               !_bubbleOpen)
                             Positioned(
                               right: 2,
@@ -538,7 +581,9 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                                 width: 11,
                                 height: 11,
                                 decoration: BoxDecoration(
-                                  color: palette.secondary,
+                                  color: mood == PipMood.scared
+                                      ? palette.danger
+                                      : palette.secondary,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: palette.bgCanvas,
@@ -575,6 +620,7 @@ class PipMoodPainter extends CustomPainter {
         c.drawRect(Rect.fromLTWH(x, y, w, h), p..color = Color(color));
 
     final sad = mood == PipMood.sad || mood == PipMood.lonely;
+    final scared = mood == PipMood.scared;
     final cheering = mood == PipMood.cheering;
 
     rect(
@@ -582,7 +628,11 @@ class PipMoodPainter extends CustomPainter {
       17,
       12,
       1,
-      cheering ? 0x77F4B41B : (sad ? 0x446688AA : 0x5538B7E8),
+      scared
+          ? 0x88FF5C77
+          : cheering
+              ? 0x77F4B41B
+              : (sad ? 0x446688AA : 0x5538B7E8),
     );
     rect(2, 4, 16, 11, 0xff100f1b);
     rect(3, 3, 14, 13, 0xff100f1b);
@@ -593,7 +643,17 @@ class PipMoodPainter extends CustomPainter {
     rect(4, 14, 12, 1, 0xffdfc9a0);
     rect(5, 13, 11, 1, 0xfffaf0cf);
 
-    if (cheering) {
+    if (scared) {
+      // Wide shocked white eyes with tiny pupils + nervous O-mouth + sweat drop
+      rect(6, 6, 3, 3, 0xfff4f4e8);
+      rect(7, 7, 1, 1, 0xff100f1b);
+      rect(11, 6, 3, 3, 0xfff4f4e8);
+      rect(12, 7, 1, 1, 0xff100f1b);
+      rect(9, 10, 2, 2, 0xffff5c77);
+      // Sweat drop on forehead
+      rect(15, 2, 2, 3, 0xff66d8ee);
+      rect(16, 1, 1, 1, 0xfff4f4e8);
+    } else if (cheering) {
       rect(7, 7, 2, 1, 0xfff4b41b);
       rect(6, 8, 1, 1, 0xfff4b41b);
       rect(9, 8, 1, 1, 0xfff4b41b);

@@ -10,8 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:progress_tracker/models/realm_theme.dart';
+import 'package:progress_tracker/models/task.dart';
 import 'package:progress_tracker/models/timer_session.dart';
 import 'package:progress_tracker/models/weekly_boss.dart';
+import 'package:progress_tracker/widgets/boss_ambush_dialog.dart';
+import 'package:progress_tracker/widgets/player_avatar.dart';
+import 'package:progress_tracker/widgets/quest_month_grid.dart';
 import 'package:progress_tracker/providers/auth_provider.dart';
 import 'package:progress_tracker/providers/dashboard_provider.dart';
 import 'package:progress_tracker/providers/gamification_provider.dart';
@@ -85,8 +89,43 @@ void main() {
       expect(spec.taunts.length, greaterThanOrEqualTo(8));
       expect(spec.pausedLines.length, greaterThanOrEqualTo(8));
       expect(spec.stoppedLines.length, greaterThanOrEqualTo(6));
+      expect(spec.enragedLines.length, greaterThanOrEqualTo(8));
+      expect(spec.criticalLines.length, greaterThanOrEqualTo(8));
     }
     expect(pipEncouragements.length, greaterThanOrEqualTo(8));
+    expect(avatarAuraForLevel(1).tier, 0);
+    expect(avatarAuraForLevel(5).tier, 1);
+    expect(avatarAuraForLevel(10).tier, 2);
+    expect(avatarAuraForLevel(20).tier, 3);
+    expect(avatarAuraForLevel(30).tier, 4);
+    expect(avatarAuraForLevel(45).tier, 5);
+    final now = DateTime(2026, 12, 31, 10);
+    expect(
+      isBurningDeadline(
+        Task(
+          id: 1,
+          goalId: 1,
+          userId: 1,
+          title: 'Urgent Main',
+          dueDate: now.add(const Duration(hours: 12)),
+        ),
+        now,
+      ),
+      isTrue,
+    );
+    expect(
+      isBurningDeadline(
+        Task(
+          id: 2,
+          goalId: 1,
+          userId: 1,
+          title: 'Far Main',
+          dueDate: now.add(const Duration(days: 5)),
+        ),
+        now,
+      ),
+      isFalse,
+    );
     expect(PixelIcon.kinds[Icons.chevron_left], 'left');
     expect(PixelIcon.kinds[Icons.chevron_right], 'right');
 
@@ -258,9 +297,45 @@ void main() {
     final rewardsKey = GlobalKey();
     await tester.pumpWidget(wrap(const RewardsScreen(), rewardsKey));
     await settle();
+    await tester.scrollUntilVisible(
+      find.text('AVATAR AURA BORDERS'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('AVATAR AURA BORDERS'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Realm Themes'),
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Realm Themes'));
     await tester.pumpAndSettle();
     expect(find.text('Parchment Light'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 5. Interactive Boss Ambush Dialog
+    final ambushKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        BossAmbushDialog(
+          boss: weeklyBossRoster.first,
+          mainQuest: Task(
+            id: 99,
+            goalId: 1,
+            userId: 1,
+            title: 'Finish Main Boss Quest',
+          ),
+          unfinishedCount: 2,
+          overdue: true,
+        ),
+        ambushKey,
+        themeId: 'midnight_rpg',
+      ),
+    );
+    await settle();
+    expect(find.text('BOSS AMBUSH · OVERDUE!'), findsOneWidget);
+    expect(find.text('STRIKE BACK'), findsOneWidget);
+    expect(find.text('DODGE'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
