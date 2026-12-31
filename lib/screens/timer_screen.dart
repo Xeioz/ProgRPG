@@ -1419,5 +1419,5 @@ class _TimerAreaEffectPainter extends CustomPainter {
       old.onBreak != onBreak ||
       old.paused != paused ||
       old.progress != progress ||
-      old.phase != phase;
+      (old.phase * 42).floor() != (phase * 42).floor();
 }

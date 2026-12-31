@@ -686,10 +686,14 @@ class _GuildChronicleBoardState extends State<_GuildChronicleBoard>
         clipBehavior: Clip.none,
         children: [
           CustomPaint(
+            isComplex: true,
+            willChange: false,
             painter: _ChronicleBoardPainter(craft: craft, palette: palette),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
-              child: widget.child,
+            child: RepaintBoundary(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                child: widget.child,
+              ),
             ),
           ),
           // Whisper-soft ambient motes floating near the outer rim (never noisy!)
@@ -830,7 +834,7 @@ class _AmbientMotesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AmbientMotesPainter old) =>
-      old.craft != craft || old.phase != phase;
+      old.craft != craft || (old.phase * 36).floor() != (phase * 36).floor();
 }
 
 enum _LegendGlyph { flame, tomb, main, side, done }

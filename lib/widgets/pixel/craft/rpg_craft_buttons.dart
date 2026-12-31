@@ -97,7 +97,8 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
     final hasGoldGlow = widget.style == RpgButtonStyle.goldActive ||
         widget.style == RpgButtonStyle.ropeGoldActive;
 
-    return Listener(
+    return RepaintBoundary(
+      child: Listener(
       onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
       onPointerUp: enabled ? (_) => setState(() => _pressed = false) : null,
       onPointerCancel:
@@ -119,6 +120,8 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
         child: Opacity(
           opacity: enabled ? 1.0 : 0.55,
           child: CustomPaint(
+            isComplex: true,
+            willChange: false,
             painter: _CraftButtonPainter(
               style: widget.style,
               pal: pal,
@@ -199,6 +202,7 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
           ),
         ),
       ),
+    ),
     );
   }
 }

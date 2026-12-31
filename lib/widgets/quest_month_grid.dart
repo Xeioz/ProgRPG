@@ -538,43 +538,41 @@ class _RelicCalendarTilePainter extends CustomPainter {
   void _paintOuterAura(Canvas canvas, double w, double h, double pulse) {
     final Color? auraColor = switch (visual) {
       _DayTileVisual.dueSoon =>
-        const Color(0xFFFF382E).withValues(alpha: 0.28 + pulse * 0.22),
+        const Color(0xFFFF382E).withValues(alpha: 0.30 + pulse * 0.18),
       _DayTileVisual.overdueTomb =>
-        const Color(0xFF8C1F33).withValues(alpha: 0.16 + pulse * 0.10),
+        const Color(0xFF8C1F33).withValues(alpha: 0.16 + pulse * 0.08),
       _DayTileVisual.hardMain =>
-        craft.activeGoldGlow.withValues(alpha: 0.34 + pulse * 0.22),
+        craft.activeGoldGlow.withValues(alpha: 0.34 + pulse * 0.20),
       _DayTileVisual.mediumMain =>
-        craft.activeGoldGlow.withValues(alpha: 0.22 + pulse * 0.16),
+        craft.activeGoldGlow.withValues(alpha: 0.22 + pulse * 0.14),
       _DayTileVisual.hardSide =>
-        const Color(0xFF7B5CFF).withValues(alpha: 0.30 + pulse * 0.20),
+        const Color(0xFF7B5CFF).withValues(alpha: 0.30 + pulse * 0.18),
       _DayTileVisual.mediumSide =>
-        const Color(0xFF3FA9F5).withValues(alpha: 0.20 + pulse * 0.15),
+        const Color(0xFF3FA9F5).withValues(alpha: 0.20 + pulse * 0.14),
       _DayTileVisual.completed => (craft.isLight
               ? const Color(0xFF1AA68D)
               : const Color(0xFF4AF2C5))
-          .withValues(alpha: 0.22 + pulse * 0.18),
+          .withValues(alpha: 0.24 + pulse * 0.16),
       _ => null,
     };
     if (auraColor == null) return;
 
-    final glow = Paint()
-      ..color = auraColor
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
-    if (visual == _DayTileVisual.completed) {
-      canvas.drawCircle(
-        Offset(w / 2, h / 2),
-        math.min(w, h) * 0.46,
-        glow,
-      );
-    } else {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(1, 1, w - 2, h - 2),
-          const Radius.circular(6),
-        ),
-        glow,
-      );
-    }
+    // Fast GPU-friendly radial glow (zero offscreen MaskFilter.blur passes!)
+    final center = Offset(w / 2, h / 2);
+    final radius = math.max(w, h) * 0.66;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            auraColor,
+            auraColor.withValues(alpha: auraColor.a * 0.45),
+            auraColor.withValues(alpha: 0.0),
+          ],
+          stops: const [0.35, 0.72, 1.0],
+        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+    );
   }
 
   /// Chamfered octagonal medieval oak-and-bronze relic plaque with sculpted vines
@@ -1091,5 +1089,5 @@ class _RelicCalendarTilePainter extends CustomPainter {
       old.chosen != chosen ||
       old.isToday != isToday ||
       old.hardBurning != hardBurning ||
-      old.phase != phase;
+      (old.phase * 24).floor() != (phase * 24).floor();
 }

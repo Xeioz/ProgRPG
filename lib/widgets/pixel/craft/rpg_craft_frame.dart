@@ -66,6 +66,8 @@ class RpgCraftFrame extends StatelessWidget {
     final pal = context.craft;
     return RepaintBoundary(
       child: CustomPaint(
+        isComplex: true,
+        willChange: false,
         painter: _CraftFrameBgPainter(
           style: style,
           pal: pal,
@@ -83,9 +85,11 @@ class RpgCraftFrame extends StatelessWidget {
           accentGemColor: accentGemColor,
           speechTailLeft: speechTailLeft,
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: Padding(padding: padding, child: child),
+        child: RepaintBoundary(
+          child: Material(
+            color: Colors.transparent,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     );
@@ -572,6 +576,8 @@ class RpgPriorityFrame extends StatelessWidget {
             children: [
               // Carved wood plank header band
               CustomPaint(
+                isComplex: true,
+                willChange: false,
                 painter: _PriorityHeaderPainter(pal),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
@@ -580,11 +586,15 @@ class RpgPriorityFrame extends StatelessWidget {
               ),
               // Seamless indigo body card fused directly beneath the header rail
               CustomPaint(
+                isComplex: true,
+                willChange: false,
                 painter: _PriorityBodyBgPainter(pal),
                 foregroundPainter: _PriorityBodyFgPainter(pal),
-                child: Material(
-                  color: Colors.transparent,
-                  child: Padding(padding: bodyPadding, child: body),
+                child: RepaintBoundary(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Padding(padding: bodyPadding, child: body),
+                  ),
                 ),
               ),
             ],

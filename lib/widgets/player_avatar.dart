@@ -271,24 +271,21 @@ class _PlayerAvatarState extends State<PlayerAvatar>
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          // Radiant tier + avatar-synced outer aura glow behind frame (Lvl 10+)
+          // Radiant tier + avatar-synced outer aura glow behind frame (zero-blur GPU-fast radial!)
           if (!widget.locked && aura.tier >= 2)
             Positioned.fill(
               child: IgnorePointer(
-                child: Padding(
-                  padding: EdgeInsets.all(widget.size * 0.10),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(widget.size * 0.18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: glowColor.withValues(
-                            alpha: aura.tier >= 4 ? 0.55 : 0.36,
-                          ),
-                          blurRadius: aura.tier >= 4 ? 16 : 10,
-                          spreadRadius: aura.tier >= 4 ? 2 : 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        glowColor.withValues(
+                          alpha: aura.tier >= 4 ? 0.42 : 0.28,
                         ),
+                        glowColor.withValues(alpha: 0.0),
                       ],
+                      stops: const [0.45, 1.0],
                     ),
                   ),
                 ),
@@ -506,5 +503,7 @@ class _AvatarAuraParticlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AvatarAuraParticlePainter old) =>
-      old.t != t || old.tier.tier != tier.tier || old.sync.glow != sync.glow;
+      (old.t * 30).floor() != (t * 30).floor() ||
+      old.tier.tier != tier.tier ||
+      old.sync.glow != sync.glow;
 }
