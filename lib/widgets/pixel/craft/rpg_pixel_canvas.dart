@@ -562,28 +562,33 @@ class PixelCanvas {
     fill(x + 2, y + 4, 5, 1, pal.goldGlow);
   }
 
-  /// Subtle pixel-art leaf flourish for section dividers (`QUESTS`, `DATA & PROFILE`).
+  /// Subtle pixel-art leaf flourish vertically centered at [midY] for section
+  /// dividers (`QUESTS`, `DATA & PROFILE`, `APP AUDIO`).
   void drawLeafFlourish(
     int x,
-    int y,
+    int midY,
     bool pointingLeft,
     RpgCraftPalette pal,
   ) {
     final dir = pointingLeft ? -1 : 1;
-    // Gold curl stem
-    dot(x, y + 2, pal.goldMid);
-    dot(x + dir * 1, y + 2, pal.goldBright);
-    dot(x + dir * 2, y + 1, pal.goldMid);
-    dot(x + dir * 3, y + 1, pal.goldBright);
-    dot(x + dir * 4, y + 2, pal.goldDark);
-    // Emerald leaves
-    dot(x + dir * 2, y, pal.vineBright);
-    dot(x + dir * 3, y, pal.vineMid);
-    dot(x + dir * 4, y + 1, pal.vineDark);
-    dot(x + dir * 5, y, pal.vineBright);
-    dot(x + dir * 6, y + 1, pal.vineMid);
-    dot(x + dir * 3, y + 3, pal.vineDark);
-    dot(x + dir * 4, y + 3, pal.vineMid);
+    // Centered horizontal gold stem aligned cleanly with the divider line
+    dot(x, midY, pal.goldBright);
+    dot(x + dir * 1, midY, pal.goldMid);
+    dot(x + dir * 2, midY, pal.goldBright);
+    dot(x + dir * 3, midY, pal.goldMid);
+    dot(x + dir * 4, midY, pal.goldDark);
+    dot(x + dir * 5, midY, pal.goldShadow);
+    // Balanced moss-ivy leaves sprouting symmetrically above & below the stem
+    dot(x + dir * 2, midY - 1, pal.vineMid);
+    dot(x + dir * 3, midY - 2, pal.vineBright);
+    dot(x + dir * 4, midY - 1, pal.vineMid);
+    dot(x + dir * 5, midY - 2, pal.vineBright);
+    dot(x + dir * 6, midY - 1, pal.vineDark);
+    dot(x + dir * 2, midY + 1, pal.vineDark);
+    dot(x + dir * 3, midY + 2, pal.vineMid);
+    dot(x + dir * 4, midY + 1, pal.vineMid);
+    dot(x + dir * 5, midY + 2, pal.vineDark);
+    dot(x + dir * 6, midY + 1, pal.vineMid);
   }
 
   /// Lush curving gold-and-woody vine branch wrapping around signboard ends.

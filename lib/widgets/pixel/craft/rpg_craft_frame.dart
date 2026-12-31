@@ -849,9 +849,9 @@ class RpgSectionHeader extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   42,
-                  crowned ? 18 : 10,
+                  crowned ? 17 : 9,
                   42,
-                  10,
+                  11,
                 ),
                 child: Text(
                   title,
@@ -860,6 +860,7 @@ class RpgSectionHeader extends StatelessWidget {
                     size: 14.5,
                     color: pal.isLight ? const Color(0xFF241306) : pal.goldGlow,
                   ).copyWith(
+                    height: 1.0,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.3,
                     shadows: [
@@ -884,24 +885,25 @@ class RpgSectionHeader extends StatelessWidget {
 
     // Minimalist gold-and-leaf flourish divider (`QUESTS`, `DATA & PROFILE`)
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Container(
               height: 2,
-              color: pal.goldDark.withValues(alpha: 0.45),
+              color: pal.goldDark.withValues(alpha: 0.48),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           SizedBox(
             width: 16,
-            height: 10,
+            height: 12,
             child: CustomPaint(
               painter: _LeafFlourishPainter(pal, pointingLeft: true),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Flexible(
             flex: 4,
             child: FittedBox(
@@ -909,8 +911,13 @@ class RpgSectionHeader extends StatelessWidget {
               child: Text(
                 title,
                 maxLines: 1,
+                textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false,
+                  applyHeightToLastDescent: false,
+                ),
                 style: PixelFonts.title(size: 14, color: pal.woodTextGold)
                     .copyWith(
+                  height: 1.0,
                   letterSpacing: 1.4,
                   shadows: [
                     Shadow(color: pal.woodTextShadow, offset: const Offset(0, 1.5)),
@@ -919,19 +926,19 @@ class RpgSectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           SizedBox(
             width: 16,
-            height: 10,
+            height: 12,
             child: CustomPaint(
               painter: _LeafFlourishPainter(pal, pointingLeft: false),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: Container(
               height: 2,
-              color: pal.goldDark.withValues(alpha: 0.45),
+              color: pal.goldDark.withValues(alpha: 0.48),
             ),
           ),
         ],
@@ -949,7 +956,8 @@ class _LeafFlourishPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final pc = PixelCanvas(canvas, px: 2.0);
     final w = pc.cols(size.width);
-    pc.drawLeafFlourish(pointingLeft ? w - 1 : 0, 0, pointingLeft, pal);
+    final midY = pc.rows(size.height) ~/ 2;
+    pc.drawLeafFlourish(pointingLeft ? w - 1 : 0, midY, pointingLeft, pal);
   }
 
   @override
