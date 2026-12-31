@@ -12,7 +12,6 @@ import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/craft/rpg_craft.dart';
 import 'pixel/pixel_icon.dart';
-import 'pixel/pixel_widgets.dart';
 
 enum BossEmotion { taunting, enraged, shaken, defeated }
 

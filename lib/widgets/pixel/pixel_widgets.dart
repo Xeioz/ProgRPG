@@ -1,10 +1,8 @@
 import 'pixel_icon.dart';
-import 'pixel_motion.dart';
 import 'package:flutter/material.dart';
 import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
 import 'craft/rpg_craft.dart';
-import '../../services/app_sounds.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // PIXEL CARD — handcrafted 16-bit pixel-grid RPG frame (4-realm harmonized)

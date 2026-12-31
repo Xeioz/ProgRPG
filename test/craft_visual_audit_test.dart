@@ -397,7 +397,7 @@ void main() {
       final goalId = (await db.getGoals()).first.id;
       await db.createTask(Task(
         id: 0,
-        userId: db.currentUserId!,
+        userId: db.currentUserId,
         goalId: goalId,
         title: 'Overdue Boss Deadline',
         questType: QuestType.main,
@@ -408,7 +408,7 @@ void main() {
       ));
       final doneTask = await db.createTask(Task(
         id: 0,
-        userId: db.currentUserId!,
+        userId: db.currentUserId,
         goalId: goalId,
         title: 'Cleared Magic Quest',
         questType: QuestType.side,
@@ -420,7 +420,7 @@ void main() {
       await db.completeTask(doneTask.id);
       await db.createTask(Task(
         id: 0,
-        userId: db.currentUserId!,
+        userId: db.currentUserId,
         goalId: goalId,
         title: 'Upcoming Golden Quest',
         questType: QuestType.main,

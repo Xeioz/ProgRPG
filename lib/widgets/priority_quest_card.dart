@@ -13,7 +13,6 @@ import '../screens/timer_screen.dart';
 import 'quest_link_picker.dart';
 import 'dashboard_quest_card.dart' show questDeadline;
 import '../theme/pixel_theme.dart';
-import 'pixel/pixel_widgets.dart';
 
 Future<void> choosePriority(BuildContext context,
     {Task? task, int? milestoneId, String? milestoneTitle}) async {

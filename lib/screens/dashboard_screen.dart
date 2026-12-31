@@ -1,5 +1,4 @@
 import 'dart:async';
-import '../services/app_sounds.dart';
 
 import 'package:flutter/material.dart';
 
@@ -14,11 +13,9 @@ import '../models/task.dart';
 import '../providers/dashboard_provider.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
-import '../theme/pixel_theme.dart';
 import '../widgets/boss_ambush_dialog.dart';
 import '../widgets/pip_overlay.dart';
 import '../widgets/pixel/craft/rpg_craft.dart';
-import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
 import 'quest_calendar_screen.dart';
 import 'timer_screen.dart';
