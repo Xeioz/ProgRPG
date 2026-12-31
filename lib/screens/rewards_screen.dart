@@ -259,24 +259,24 @@ class _RewardsScreenState extends State<RewardsScreen> {
               children: [
                 for (final tier in avatarAuraTiers) ...[
                   Padding(
-                    padding: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.only(right: 12),
                     child: Column(
                       children: [
                         PlayerAvatar(
                           id: game.equippedAvatar,
-                          size: 56,
+                          size: 76,
                           locked: game.level < tier.minLevel,
                           levelOverride: tier.minLevel,
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                         Text(
                           'LVL ${tier.minLevel}',
                           style: PixelFonts.label(
-                            size: 12,
+                            size: 14,
                             color: currentAura.tier == tier.tier
                                 ? palette.accent
                                 : game.level >= tier.minLevel
-                                    ? palette.positive
+                                    ? tier.primary
                                     : palette.textMuted,
                           ),
                         ),
@@ -516,7 +516,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
         children: [
           Row(
             children: [
-              PlayerAvatar(id: id, size: 80, locked: !unlocked),
+              PlayerAvatar(
+                id: id,
+                size: 84,
+                locked: !unlocked,
+                levelOverride: level ?? game.level,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

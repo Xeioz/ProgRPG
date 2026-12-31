@@ -51,5 +51,6 @@ flutter:
     - assets/fonts/Roboto-OFL.txt
     - assets/avatars/
     - assets/bosses/
+    - assets/frames/
     - assets/fonts/VT323-OFL.txt
     - assets/fonts/OFL.txt
