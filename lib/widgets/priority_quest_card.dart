@@ -148,16 +148,30 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: PixelFonts.title(
-                      size: 15,
-                      color: craft.woodTextPrimary,
+                      size: 16.5,
+                      color: craft.isLight
+                          ? const Color(0xFF211206)
+                          : craft.goldGlow,
                     ).copyWith(
-                      letterSpacing: 0.8,
-                      shadows: [
-                        Shadow(
-                          color: craft.woodTextShadow,
-                          offset: const Offset(0, 1.5),
-                        ),
-                      ],
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                      shadows: craft.isLight
+                          ? const [
+                              Shadow(
+                                color: Color(0xAAFFF3CC),
+                                offset: Offset(0, 1.5),
+                              ),
+                            ]
+                          : const [
+                              Shadow(
+                                color: Color(0xEE0D0703),
+                                offset: Offset(0, 2.0),
+                              ),
+                              Shadow(
+                                color: Color(0xAA0D0703),
+                                offset: Offset(1.2, 1.2),
+                              ),
+                            ],
                     ),
                   ),
                 ),

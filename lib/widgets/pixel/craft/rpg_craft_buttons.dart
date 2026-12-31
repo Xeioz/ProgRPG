@@ -67,10 +67,10 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
         switch (widget.style) {
           RpgButtonStyle.carvedOak => pal.woodTextPrimary,
           RpgButtonStyle.goldActive => pal.activeGoldInk,
-          RpgButtonStyle.emerald3D => Colors.white,
+          RpgButtonStyle.emerald3D => pal.ctaText,
           RpgButtonStyle.chiseledStone => pal.stoneText,
           RpgButtonStyle.indigoChip =>
-            pal.isLight ? pal.woodTextPrimary : const Color(0xFFF3E6CA),
+            pal.isLight ? pal.insetText : const Color(0xFFF3E6CA),
           RpgButtonStyle.woodInactive => pal.woodTextMuted,
         };
 
@@ -292,8 +292,15 @@ class _CraftButtonPainter extends CustomPainter {
         pc.fill(1, 1, w - 2, h - 2, pal.goldMid);
         pc.fill(1, 1, w - 2, 1, pal.goldBright);
         pc.fill(1, h - 2, w - 2, 1, pal.goldShadow);
-        pc.drawIndigoInterior(2, 2, w - 4, h - 4, pal);
-        // Tiny sapphire corner dots
+        pc.drawIndigoInterior(
+          2,
+          2,
+          w - 4,
+          h - 4,
+          pal,
+          overrideBg: pal.isLight ? pal.insetBg : null,
+        );
+        // Tiny realm-matched corner gems
         pc.dot(2, 2, pal.gemBright);
         pc.dot(w - 3, 2, pal.gemBright);
         pc.dot(2, h - 3, pal.gemMid);

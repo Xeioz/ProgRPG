@@ -67,12 +67,13 @@ class RpgCraftPalette {
   final Color crimsonLight;
   final Color crimsonBright;
 
-  // 3D emerald CTA
+  // 3D primary CTA (harmonized per realm)
   final Color emeraldOutline;
   final Color emeraldDark;
   final Color emeraldMid;
   final Color emeraldLight;
   final Color emeraldSpec;
+  final Color ctaText;
 
   // Bounty parchment & speech bubble
   final Color bountyBase;
@@ -142,6 +143,7 @@ class RpgCraftPalette {
     required this.emeraldMid,
     required this.emeraldLight,
     required this.emeraldSpec,
+    required this.ctaText,
     required this.bountyBase,
     required this.bountyLight,
     required this.bountyDark,
@@ -207,6 +209,7 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFF1E9B45),
     emeraldLight: Color(0xFF40C964),
     emeraldSpec: Color(0xFF8BED9F),
+    ctaText: Color(0xFFFFFDF7),
     bountyBase: Color(0xFF8C6E4C),
     bountyLight: Color(0xFFA1825D),
     bountyDark: Color(0xFF6D5236),
@@ -268,11 +271,13 @@ class RpgCraftPalette {
     crimsonMid: Color(0xFF7C202F),
     crimsonLight: Color(0xFF982B3D),
     crimsonBright: Color(0xFFB8394D),
-    emeraldOutline: Color(0xFF1E3826),
-    emeraldDark: Color(0xFF24613B),
-    emeraldMid: Color(0xFF358654),
-    emeraldLight: Color(0xFF56AA73),
-    emeraldSpec: Color(0xFFA0DFB2),
+    // Warm sunlit olive-emerald CTA (illuminated manuscript ink, zero neon!)
+    emeraldOutline: Color(0xFF263B1E),
+    emeraldDark: Color(0xFF335C2B),
+    emeraldMid: Color(0xFF4C803F),
+    emeraldLight: Color(0xFF6EA35B),
+    emeraldSpec: Color(0xFFB6DE9D),
+    ctaText: Color(0xFFFFF8E6),
     bountyBase: Color(0xFFE9D8B8),
     bountyLight: Color(0xFFF5E9CF),
     bountyDark: Color(0xFFCDB78F),
@@ -338,6 +343,7 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFF21925C),
     emeraldLight: Color(0xFF42BF80),
     emeraldSpec: Color(0xFF93F2BE),
+    ctaText: Color(0xFFF4FFF8),
     bountyBase: Color(0xFF766949),
     bountyLight: Color(0xFF8D7E5A),
     bountyDark: Color(0xFF5B5036),
@@ -405,6 +411,7 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFFC74B1E),
     emeraldLight: Color(0xFFEA723A),
     emeraldSpec: Color(0xFFFFB870),
+    ctaText: Color(0xFFFFF6EC),
     bountyBase: Color(0xFF85614A),
     bountyLight: Color(0xFF9B745B),
     bountyDark: Color(0xFF664835),

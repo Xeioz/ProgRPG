@@ -410,7 +410,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final done = daily.where((t) => t.status == TaskStatus.completed).length;
     final compactHero = MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(14) > 19;
-    final avatarSize = compactHero ? 64.0 : 82.0;
+    final avatarSize = compactHero ? 64.0 : 85.0;
     return RpgCraftFrame(
         style: RpgCraftStyle.indigoRope,
         withVines: true,

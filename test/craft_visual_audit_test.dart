@@ -382,6 +382,137 @@ void main() {
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, emberKey, 'home_ember');
+
+    // 6. All 6 Button Styles x All 4 Realms Harmony Matrix!
+    tester.view.physicalSize = const Size(440, 1080);
+    final btnKey = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: btnKey,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            backgroundColor: const Color(0xFF0E0D16),
+            body: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final entry in const [
+                    ('midnight_rpg', 'MIDNIGHT GUILD'),
+                    ('parchment_guild', 'PARCHMENT LIGHT'),
+                    ('forest_shrine', 'FOREST SHRINE'),
+                    ('ember_forge', 'EMBER FORGE'),
+                  ]) ...[
+                    Theme(
+                      data: PixelTheme.themeFor(entry.$1),
+                      child: Builder(
+                        builder: (ctx) {
+                          final pal = ctx.craft;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: pal.cardIndigo,
+                              border: Border.all(color: pal.goldMid, width: 2),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  entry.$2,
+                                  style: PixelFonts.label(
+                                    size: 13,
+                                    color: pal.isLight
+                                        ? pal.woodTextPrimary
+                                        : pal.goldGlow,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Primary CTA',
+                                        style: RpgButtonStyle.emerald3D,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Carved Oak',
+                                        style: RpgButtonStyle.carvedOak,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Active',
+                                        style: RpgButtonStyle.goldActive,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Stone',
+                                        style: RpgButtonStyle.chiseledStone,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Chip',
+                                        style: RpgButtonStyle.indigoChip,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: RpgCraftButton(
+                                        label: 'Inactive',
+                                        style: RpgButtonStyle.woodInactive,
+                                        compact: true,
+                                        fontSize: 13,
+                                        onPressed: () {},
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, btnKey, 'buttons_4realms');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
