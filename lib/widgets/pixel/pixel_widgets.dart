@@ -122,7 +122,7 @@ class PixelButton extends StatelessWidget {
     if (style != null) return style!;
     if (color == PixelColors.emerald) return RpgButtonStyle.emerald3D;
     if (color == PixelColors.crimsonBright || color == PixelColors.crimson) {
-      return RpgButtonStyle.chiseledStone;
+      return RpgButtonStyle.crimson3D;
     }
     if (color == PixelColors.xpBlueBright || color == PixelColors.xpBlue) {
       return RpgButtonStyle.carvedOak;

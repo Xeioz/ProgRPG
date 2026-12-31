@@ -231,25 +231,53 @@ class _TimerScreenState extends State<TimerScreen> {
 
   Future<void> _break(TimerProvider timer) async {
     final duration = await showModalBottomSheet<int>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-                child: SingleChildScrollView(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text('TAKE A BREAK',
-                      style:
-                          PixelFonts.title(size: 11, color: PixelColors.gold))),
-              for (final minutes in [5, 10, 0])
-                ListTile(
-                    title: Text(
-                        minutes == 0
-                            ? 'Open-ended break'
-                            : '$minutes-minute break',
-                        style: PixelFonts.body(size: 19)),
-                    onTap: () => Navigator.pop(context, minutes)),
-            ]))));
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: RpgCraftFrame(
+            style: RpgCraftStyle.indigoRope,
+            withVines: true,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const RpgSectionHeader(title: 'TAKE A BREAK'),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(height: 10),
+                    RpgCraftButton(
+                      label: const [5, 10, 0][i] == 0
+                          ? 'Open-ended break'
+                          : '${const [5, 10, 0][i]}-minute break',
+                      style: i == 0
+                          ? RpgButtonStyle.carvedOak
+                          : i == 1
+                              ? RpgButtonStyle.carvedOak
+                              : RpgButtonStyle.indigoChip,
+                      icon: PixelIcon(
+                        Icons.hourglass_bottom,
+                        color: i == 2
+                            ? (context.craft.isLight
+                                ? context.craft.insetText
+                                : context.craft.woodTextPrimary)
+                            : context.craft.woodTextPrimary,
+                      ),
+                      onPressed: () =>
+                          Navigator.pop(context, const [5, 10, 0][i]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     if (!mounted || duration == null) return;
     await _act(timer, 'break',
         breakTarget: duration == 0 ? null : Duration(minutes: duration));
@@ -259,20 +287,72 @@ class _TimerScreenState extends State<TimerScreen> {
     if (_confirming || _working) return;
     _confirming = true;
     final accepted = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-                title: Text('END SESSION?', style: PixelFonts.title(size: 11)),
-                content: Text(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: RpgCraftFrame(
+            style: RpgCraftStyle.ambushCrimson,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'END SESSION?',
+                    textAlign: TextAlign.center,
+                    style: PixelFonts.title(
+                      size: 14,
+                      color: const Color(0xFFFFE599),
+                    ).copyWith(
+                      shadows: const [
+                        Shadow(color: Colors.black87, offset: Offset(0, 1.5)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
                     'Save the active time and collect earned rewards? This ends the session; a new Focus session starts from zero.',
-                    style: PixelFonts.body(size: 17)),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Keep session')),
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('End & save'))
-                ]));
+                    textAlign: TextAlign.center,
+                    style: PixelFonts.body(
+                      size: 16,
+                      color: const Color(0xFFFFF4EE),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: RpgCraftButton(
+                          label: 'Keep session',
+                          style: RpgButtonStyle.chiseledStone,
+                          compact: true,
+                          fontSize: 13.5,
+                          onPressed: () => Navigator.pop(context, false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: RpgCraftButton(
+                          label: 'End & save',
+                          style: RpgButtonStyle.crimson3D,
+                          compact: true,
+                          fontSize: 13.5,
+                          onPressed: () => Navigator.pop(context, true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     _confirming = false;
     if (!mounted || accepted != true) return;
     await _act(timer, 'end');
@@ -381,6 +461,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   padding: const EdgeInsets.only(bottom: 20),
                   child: PixelCard(
                       goldBorder: true,
+                      withVines: true,
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
@@ -388,8 +469,8 @@ class _TimerScreenState extends State<TimerScreen> {
                                 last.state == 'completed'
                                     ? 'TARGET COMPLETE'
                                     : 'SESSION SAVED',
-                                style:
-                                    PixelFonts.label(color: PixelColors.gold)),
+                                style: PixelFonts.label(
+                                    color: context.realm.accent)),
                             const SizedBox(height: 12),
                             Text(
                                 last.label.isNotEmpty
@@ -421,24 +502,24 @@ class _TimerScreenState extends State<TimerScreen> {
                                       : 'Effort recorded; quest quantity unchanged.',
                                   textAlign: TextAlign.center,
                                   style: PixelFonts.body(
-                                      color: PixelColors.xpBlueBright)),
+                                      color: context.realm.secondary)),
                               const SizedBox(height: 16),
                               Text(
                                   'Quest completion rewards are separate from the session reward.',
                                   textAlign: TextAlign.center,
                                   style: PixelFonts.body(
-                                      color: PixelColors.textMuted)),
+                                      color: context.realm.textMuted)),
                             ],
                             const SizedBox(height: 16),
                             Text('Session reward: ${last.xp} XP',
                                 style: PixelFonts.body(
-                                    color: PixelColors.emerald)),
+                                    color: context.realm.positive)),
                             const SizedBox(height: 16),
                             Text(
                                 'Saved as a finished record. Continuing starts a new session.',
                                 textAlign: TextAlign.center,
                                 style: PixelFonts.body(
-                                    size: 14, color: PixelColors.textMuted)),
+                                    size: 14, color: context.realm.textMuted)),
                             const SizedBox(height: 16),
                             PixelButton(
                               key: const ValueKey('continue-activity'),
@@ -450,14 +531,21 @@ class _TimerScreenState extends State<TimerScreen> {
                                   ? null
                                   : () => _continueActivity(timer, last),
                             ),
-                            const SizedBox(height: 12),
-                            TextButton.icon(
-                                key: const ValueKey('stop-activity'),
-                                onPressed: _working
-                                    ? null
-                                    : () => _stopActivity(timer, last.id),
-                                icon: const PixelIcon(Icons.stop),
-                                label: const Text('Stop activity')),
+                            const SizedBox(height: 10),
+                            RpgCraftButton(
+                              key: const ValueKey('stop-activity'),
+                              label: 'Stop activity',
+                              style: RpgButtonStyle.chiseledStone,
+                              compact: true,
+                              fontSize: 13.5,
+                              icon: PixelIcon(
+                                Icons.stop,
+                                color: context.craft.stoneText,
+                              ),
+                              onPressed: _working
+                                  ? null
+                                  : () => _stopActivity(timer, last.id),
+                            ),
                           ]))),
             Padding(
                 padding: const EdgeInsets.only(bottom: 14),
@@ -537,9 +625,12 @@ class _TimerScreenState extends State<TimerScreen> {
                     last.mode == TimerMode.focus &&
                     last.state == 'ended',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             ],
-            Text(
+            RpgCraftFrame(
+              style: RpgCraftStyle.woodInset,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Text(
                 _mode == TimerMode.focus
                     ? (_background
                         ? 'Focus continues when you switch apps or lock the phone.'
@@ -548,7 +639,11 @@ class _TimerScreenState extends State<TimerScreen> {
                         ? 'A countdown for work outside ProgRPG. Continues in the background.'
                         : 'An open-ended stopwatch. Continues until you pause or end it.',
                 style: PixelFonts.body(
-                    size: 14, color: context.realm.textMuted)),
+                  size: 13.5,
+                  color: context.craft.insetText,
+                ),
+              ),
+            ),
             const SizedBox(height: 14),
             RpgCraftFrame(
                 style: RpgCraftStyle.carvedWood,
@@ -734,79 +829,183 @@ class _TimerScreenState extends State<TimerScreen> {
   Widget _sessionView(TimerProvider timer, TimerSession s, bool landscape) =>
       LayoutBuilder(builder: (context, c) {
         final running = s.isRunning;
+        final onBreak = s.state == 'break';
+        final isPaused = s.state == 'paused';
+        final isBusy = s.mode == TimerMode.busy;
+        final craft = context.craft;
+        final palette = context.realm;
         final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
         final title = s.label.isNotEmpty
             ? s.label
             : timer.questLink?['title'] as String? ?? s.mode.name.toUpperCase();
-        final displayMs = s.state == 'break'
+        final displayMs = onBreak
             ? (s.breakUntil == null ? s.breakMs : s.breakRemainingMs)
             : s.targetMs == null
                 ? s.activeMs
                 : s.remainingMs;
-        final clock =
-            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: PixelFonts.label(size: 18, color: context.realm.accent)),
-          const SizedBox(height: 12),
-          Expanded(
-              child: Semantics(
-                  label: s.state == 'break'
+
+        final clockFrameStyle = (!onBreak && isBusy)
+            ? RpgCraftStyle.carvedWood
+            : RpgCraftStyle.indigoRope;
+        final onWoodClock = clockFrameStyle == RpgCraftStyle.carvedWood;
+        final clockColor = onBreak
+            ? palette.positive
+            : isPaused
+                ? (onWoodClock ? craft.goldGlow : palette.accent)
+                : onWoodClock
+                    ? (craft.isLight ? const Color(0xFF241306) : craft.goldGlow)
+                    : palette.secondary;
+        final statusLabel = isPaused
+            ? 'PAUSED'
+            : onBreak
+                ? 'ON BREAK'
+                : s.targetMs == null
+                    ? 'ELAPSED'
+                    : 'REMAINING';
+        final statusColor = isPaused
+            ? (onWoodClock ? craft.goldGlow : palette.accent)
+            : onBreak
+                ? palette.positive
+                : onWoodClock
+                    ? craft.woodTextPrimary
+                    : palette.textBright;
+
+        final clock = RpgCraftFrame(
+          style: clockFrameStyle,
+          withVines: true,
+          hangingVines: onBreak || s.mode == TimerMode.focus,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: PixelFonts.title(
+                  size: 14,
+                  color: onWoodClock
+                      ? (craft.isLight
+                          ? const Color(0xFF241306)
+                          : craft.goldGlow)
+                      : palette.accent,
+                ).copyWith(
+                  letterSpacing: 1.0,
+                  shadows: [
+                    Shadow(
+                      color: onWoodClock
+                          ? craft.woodTextShadow
+                          : Colors.black54,
+                      offset: const Offset(0, 1.5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Semantics(
+                  label: onBreak
                       ? 'Break time'
                       : s.targetMs == null
                           ? 'Elapsed time'
                           : 'Remaining time',
                   value: timerDuration(displayMs),
                   child: ExcludeSemantics(
-                      child: SizedBox.expand(
-                          child: FittedBox(
-                              fit: BoxFit.contain,
-                              child: Text(timerDuration(displayMs),
-                                  key: const ValueKey('timer-countdown'),
-                                  style: PixelFonts.stat(
-                                      size: 100,
-                                      color: context.realm.secondary))))))),
-          const SizedBox(height: 12),
-          Text(
-              s.state == 'paused'
-                  ? 'PAUSED'
-                  : s.state == 'break'
-                      ? 'ON BREAK'
-                      : s.targetMs == null
-                          ? 'ELAPSED'
-                          : 'REMAINING',
-              style: PixelFonts.label(
-                  color: s.state == 'paused'
-                      ? context.realm.accent
-                      : context.realm.textBright)),
-          const SizedBox(height: 16),
-          if (s.targetMs != null) ...[
-            PixelProgressBar(
-                value: s.activeMs / s.targetMs!,
-                label: 'Session progress',
-                height: 18,
-                fillColor: PixelColors.emerald),
-            const SizedBox(height: 6),
-            Text(
-                '${(s.activeMs / s.targetMs! * 100).clamp(0, 100).round()}% complete',
-                style: PixelFonts.label()),
-          ] else
-            Text('Open-ended session • no target',
-                style: PixelFonts.label(color: context.realm.textMuted)),
-        ]);
+                    child: SizedBox.expand(
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: Text(
+                          timerDuration(displayMs),
+                          key: const ValueKey('timer-countdown'),
+                          style: PixelFonts.stat(
+                            size: 100,
+                            color: clockColor,
+                          ).copyWith(
+                            shadows: craft.isLight
+                                ? null
+                                : const [
+                                    Shadow(
+                                      color: Colors.black87,
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (onBreak
+                          ? palette.positive
+                          : isPaused
+                              ? palette.accent
+                              : palette.secondary)
+                      .withValues(alpha: 0.16),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.65),
+                    width: 1.4,
+                  ),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: PixelFonts.label(
+                    size: 12.5,
+                    color: statusColor,
+                  ).copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.0),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (s.targetMs != null) ...[
+                PixelProgressBar(
+                  value: s.activeMs / s.targetMs!,
+                  label: 'Session progress',
+                  height: 16,
+                  fillColor: onBreak ? palette.secondary : craft.emeraldLight,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${(s.activeMs / s.targetMs! * 100).clamp(0, 100).round()}% complete',
+                  style: PixelFonts.label(
+                    size: 13,
+                    color: onWoodClock
+                        ? craft.woodTextPrimary
+                        : palette.textMuted,
+                  ),
+                ),
+              ] else
+                Text(
+                  'Open-ended session • no target',
+                  style: PixelFonts.label(
+                    size: 13,
+                    color: onWoodClock
+                        ? craft.woodTextMuted
+                        : palette.textMuted,
+                  ),
+                ),
+            ],
+          ),
+        );
+
         final controls = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (timer.error != null)
-                _feedback(timer.error!, PixelColors.fire),
+                _feedback(timer.error!, palette.danger),
               if (timer.notificationWarning != null)
-                _feedback(timer.notificationWarning!, PixelColors.gold),
+                _feedback(timer.notificationWarning!, palette.accent),
               if (timer.screenAwakeWarning != null)
-                _feedback(timer.screenAwakeWarning!, PixelColors.gold),
-              if (s.mode == TimerMode.focus && !(landscape && c.maxWidth >= 480)) ...[
+                _feedback(timer.screenAwakeWarning!, palette.accent),
+              if (s.mode == TimerMode.focus &&
+                  !(landscape && c.maxWidth >= 480)) ...[
                 WeeklyBossCard(
                   liveFocusElapsedMs: s.activeMs,
                   liveBattleActive: running,
@@ -816,43 +1015,92 @@ class _TimerScreenState extends State<TimerScreen> {
                 const SizedBox(height: 10),
               ],
               if (!running) ...[
-                Text(
-                    'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
-                    textAlign: TextAlign.center,
-                    style: PixelFonts.body(color: context.realm.textBright)),
-                if (s.mode == TimerMode.focus)
-                  Text('Pending: ${s.pendingReward.xp} XP',
-                      textAlign: TextAlign.center,
-                      style: PixelFonts.body(color: context.realm.accent)),
+                RpgCraftFrame(
+                  style: RpgCraftStyle.woodInset,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Active ${timerDuration(s.activeMs)} • Break ${timerDuration(s.breakMs)}',
+                        textAlign: TextAlign.center,
+                        style: PixelFonts.body(
+                          size: 14.5,
+                          color: craft.insetText,
+                        ),
+                      ),
+                      if (s.mode == TimerMode.focus) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          'Pending: ${s.pendingReward.xp} XP',
+                          textAlign: TextAlign.center,
+                          style: PixelFonts.label(
+                            size: 13.5,
+                            color: craft.isLight
+                                ? const Color(0xFF7B4A08)
+                                : craft.goldGlow,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
               ],
               if (landscape && !running && widget.onNavigate != null) ...[
-                TextButton.icon(
-                    onPressed: _working ? null : _pages,
-                    icon: const PixelIcon(Icons.apps),
-                    label: const Text('Pages')),
-                const SizedBox(height: 12),
-              ],
-              PixelButton(
-                  label: running ? 'PAUSE' : 'RESUME',
-                  icon: PixelIcon(running ? Icons.pause : Icons.play_arrow),
-                  isLoading: _working,
-                  onPressed: _working
-                      ? null
-                      : () => _act(timer, running ? 'pause' : 'resume')),
-              if (s.state != 'break') ...[
+                RpgCraftButton(
+                  label: 'Pages',
+                  style: RpgButtonStyle.indigoChip,
+                  compact: true,
+                  fontSize: 13.5,
+                  onPressed: _working ? null : _pages,
+                  icon: PixelIcon(
+                    Icons.apps,
+                    color: craft.isLight
+                        ? craft.insetText
+                        : craft.woodTextPrimary,
+                  ),
+                ),
                 const SizedBox(height: 10),
-                PixelButton(
-                    label: 'TAKE A BREAK',
-                    color: PixelColors.xpBlueBright,
-                    onPressed: _working ? null : () => _break(timer)),
+              ],
+              RpgCraftButton(
+                label: running ? 'PAUSE' : 'RESUME',
+                style: running
+                    ? RpgButtonStyle.goldActive
+                    : RpgButtonStyle.emerald3D,
+                icon: PixelIcon(
+                  running ? Icons.pause : Icons.play_arrow,
+                  color: running ? craft.activeGoldInk : craft.ctaText,
+                ),
+                isLoading: _working,
+                onPressed: _working
+                    ? null
+                    : () => _act(timer, running ? 'pause' : 'resume'),
+              ),
+              if (!onBreak) ...[
+                const SizedBox(height: 10),
+                RpgCraftButton(
+                  label: 'TAKE A BREAK',
+                  style: RpgButtonStyle.carvedOak,
+                  icon: PixelIcon(
+                    Icons.hourglass_bottom,
+                    color: craft.woodTextPrimary,
+                  ),
+                  onPressed: _working ? null : () => _break(timer),
+                ),
               ],
               const SizedBox(height: 10),
-              PixelButton(
-                  label: 'END SESSION',
-                  icon: const PixelIcon(Icons.stop),
-                  color: PixelColors.crimsonBright,
-                  onPressed: _working ? null : () => _end(timer)),
+              RpgCraftButton(
+                label: 'END SESSION',
+                style: RpgButtonStyle.crimson3D,
+                icon: const PixelIcon(
+                  Icons.stop,
+                  color: Color(0xFFFFF4EE),
+                ),
+                onPressed: _working ? null : () => _end(timer),
+              ),
               if (!running && _alertsDisabled) ...[
                 const SizedBox(height: 12),
                 const Text('Phone alerts are disabled.',

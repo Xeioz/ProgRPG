@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:progress_tracker/models/task.dart';
+import 'package:progress_tracker/models/timer_session.dart';
 import 'package:progress_tracker/models/weekly_boss.dart';
 import 'package:progress_tracker/providers/auth_provider.dart';
 import 'package:progress_tracker/providers/dashboard_provider.dart';
@@ -380,7 +381,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, statsKey, 'stats_midnight');
 
-    // 4. Timer Screen (Midnight Guild — Carved Wood + Parchment Boss Taunt)
+    // 4. Timer Screen (Setup Focus, Setup Busy, Active Running Focus & Active Break!)
     final timerKey = GlobalKey();
     await tester.pumpWidget(
       wrap(const TimerScreen(embedded: true), timerKey),
@@ -388,6 +389,49 @@ void main() {
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, timerKey, 'timer_midnight');
+
+    // 4b. Timer BUSY setup tab scrolled down to show START BUSY CTA
+    await tester.tap(find.text('BUSY'));
+    await settle();
+    final timerScroll = find.byType(Scrollable).first;
+    await tester.drag(timerScroll, const Offset(0, -280));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, timerKey, 'timer_busy_midnight');
+
+    // 4c. Active FOCUS Running session (live timepiece + PAUSE / TAKE A BREAK / END SESSION CTAs)
+    await tester.runAsync(() async {
+      await timer.start(
+        TimerMode.focus,
+        target: const Duration(minutes: 30),
+        label: 'Deep Work Sprint',
+        sound: true,
+        strict: true,
+      );
+      await db.timerCommand(
+        timer.session!.id,
+        'tick',
+        focusDeltaMs: const Duration(minutes: 12).inMilliseconds,
+      );
+      await timer.command('tick');
+    });
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, timerKey, 'timer_focus_running_midnight');
+
+    // 4d. Active BREAK session (sanctuary timepiece + RESUME / END SESSION CTAs)
+    await tester.runAsync(() async {
+      await timer.command('break', breakTarget: const Duration(minutes: 5));
+    });
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, timerKey, 'timer_break_midnight');
+
+    // Cleanly end the showcase timer session before Calendar
+    await tester.runAsync(() async {
+      await timer.command('end');
+    });
+    await settle();
 
     // 5. Calendar Screen (All 4 Realm Themes — Complete Pass B Showcase!)
     // Pin clock mid-month (Dec 15, 2026) so every tile state & difficulty tier

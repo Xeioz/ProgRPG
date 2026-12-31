@@ -15,8 +15,11 @@ enum RpgButtonStyle {
   /// Braided-rope + sapphire/realm corner-gem golden active plaque ("All", "Month").
   ropeGoldActive,
 
-  /// Juicy 3D emerald action button ("STRIKE BACK", "Start linked timer").
+  /// Juicy 3D emerald action button ("STRIKE BACK", "Start linked timer", "START FOCUS", "RESUME").
   emerald3D,
+
+  /// Forged 3D crimson-ruby danger button ("END SESSION", "End & save").
+  crimson3D,
 
   /// Chiseled slate dungeon-stone button ("DODGE", secondary dismiss).
   chiseledStone,
@@ -73,6 +76,7 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
           RpgButtonStyle.ropeGoldActive =>
             pal.activeGoldInk,
           RpgButtonStyle.emerald3D => pal.ctaText,
+          RpgButtonStyle.crimson3D => const Color(0xFFFFF4EE),
           RpgButtonStyle.chiseledStone => pal.stoneText,
           RpgButtonStyle.indigoChip =>
             pal.isLight ? pal.insetText : const Color(0xFFF3E6CA),
@@ -84,6 +88,7 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
       RpgButtonStyle.ropeGoldActive =>
         const Color(0x44FFF4B8),
       RpgButtonStyle.emerald3D => pal.emeraldOutline,
+      RpgButtonStyle.crimson3D => pal.crimsonDark,
       RpgButtonStyle.chiseledStone =>
         pal.isLight ? const Color(0x44FFFFFF) : const Color(0xFF141619),
       _ => pal.woodTextShadow,
@@ -305,6 +310,30 @@ class _CraftButtonPainter extends CustomPainter {
         // Crisp left/right sheen
         pc.fill(1, 3, 1, h - 6, pal.emeraldLight);
         pc.fill(w - 2, 3, 1, h - 6, pal.emeraldDark);
+
+      case RpgButtonStyle.crimson3D:
+        // Forged 3D stepped pixel crimson-ruby danger CTA ("END SESSION")
+        final crimOutline = pal.isLight
+            ? const Color(0xFF421116)
+            : const Color(0xFF1F060A);
+        final crimSpec = pal.isLight
+            ? const Color(0xFFFFB8B8)
+            : const Color(0xFFFF9EA8);
+        pc.fill(2, 0, w - 4, h, crimOutline);
+        pc.fill(1, 1, w - 2, h - 2, crimOutline);
+        pc.fill(0, 2, w, h - 4, crimOutline);
+        // Deep ruby body
+        pc.fill(2, 1, w - 4, h - 2, pal.crimsonMid);
+        pc.fill(1, 2, w - 2, h - 4, pal.crimsonMid);
+        // Specular top bevel
+        pc.fill(2, 1, w - 4, 1, crimSpec);
+        pc.fill(2, 2, w - 4, 2, pal.crimsonBright);
+        // 3D bottom lip (depresses on tap)
+        final lip = pressed ? 1 : 3;
+        pc.fill(2, h - 1 - lip, w - 4, lip, pal.crimsonDark);
+        // Side bevel
+        pc.fill(1, 3, 1, h - 6, pal.crimsonLight);
+        pc.fill(w - 2, 3, 1, h - 6, pal.crimsonDark);
 
       case RpgButtonStyle.chiseledStone:
         // Chiseled slate stone 3D button ("DODGE")
