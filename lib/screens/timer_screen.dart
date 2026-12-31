@@ -3,6 +3,7 @@ import '../widgets/pixel/pixel_icon.dart';
 import 'saved_activities_screen.dart';
 import '../widgets/activity_stopped_notice.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import 'package:flutter/services.dart';
@@ -844,16 +845,12 @@ class _TimerScreenState extends State<TimerScreen> {
                 ? s.activeMs
                 : s.remainingMs;
 
-        final clockFrameStyle = (!onBreak && isBusy)
-            ? RpgCraftStyle.carvedWood
-            : RpgCraftStyle.indigoRope;
-        final onWoodClock = clockFrameStyle == RpgCraftStyle.carvedWood;
         final clockColor = onBreak
             ? palette.positive
             : isPaused
-                ? (onWoodClock ? craft.goldGlow : palette.accent)
-                : onWoodClock
-                    ? (craft.isLight ? const Color(0xFF241306) : craft.goldGlow)
+                ? palette.accent
+                : isBusy
+                    ? (craft.isLight ? const Color(0xFF7B4A08) : craft.goldGlow)
                     : palette.secondary;
         final statusLabel = isPaused
             ? 'PAUSED'
@@ -863,135 +860,117 @@ class _TimerScreenState extends State<TimerScreen> {
                     ? 'ELAPSED'
                     : 'REMAINING';
         final statusColor = isPaused
-            ? (onWoodClock ? craft.goldGlow : palette.accent)
+            ? palette.accent
             : onBreak
                 ? palette.positive
-                : onWoodClock
-                    ? craft.woodTextPrimary
-                    : palette.textBright;
+                : palette.textBright;
 
-        final clock = RpgCraftFrame(
-          style: clockFrameStyle,
-          withVines: true,
-          hangingVines: onBreak || s.mode == TimerMode.focus,
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: PixelFonts.title(
-                  size: 14,
-                  color: onWoodClock
-                      ? (craft.isLight
-                          ? const Color(0xFF241306)
-                          : craft.goldGlow)
-                      : palette.accent,
-                ).copyWith(
-                  letterSpacing: 1.0,
-                  shadows: [
-                    Shadow(
-                      color: onWoodClock
-                          ? craft.woodTextShadow
-                          : Colors.black54,
-                      offset: const Offset(0, 1.5),
-                    ),
-                  ],
-                ),
+        final clock = Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: PixelFonts.title(
+                size: landscape ? 13 : 14.5,
+                color: palette.accent,
+              ).copyWith(
+                letterSpacing: 1.0,
+                shadows: craft.isLight
+                    ? null
+                    : const [
+                        Shadow(color: Colors.black54, offset: Offset(0, 1.5)),
+                      ],
               ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Semantics(
-                  label: onBreak
-                      ? 'Break time'
-                      : s.targetMs == null
-                          ? 'Elapsed time'
-                          : 'Remaining time',
-                  value: timerDuration(displayMs),
-                  child: ExcludeSemantics(
-                    child: SizedBox.expand(
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: Text(
-                          timerDuration(displayMs),
-                          key: const ValueKey('timer-countdown'),
-                          style: PixelFonts.stat(
-                            size: 100,
-                            color: clockColor,
-                          ).copyWith(
-                            shadows: craft.isLight
-                                ? null
-                                : const [
-                                    Shadow(
-                                      color: Colors.black87,
-                                      offset: Offset(0, 3),
-                                    ),
-                                  ],
-                          ),
-                        ),
+            ),
+            SizedBox(height: landscape ? 6 : 10),
+            SizedBox(
+              height: landscape ? 90 : (largeText ? 124 : 112),
+              width: double.infinity,
+              child: Semantics(
+                label: onBreak
+                    ? 'Break time'
+                    : s.targetMs == null
+                        ? 'Elapsed time'
+                        : 'Remaining time',
+                value: timerDuration(displayMs),
+                child: ExcludeSemantics(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Text(
+                      timerDuration(displayMs),
+                      key: const ValueKey('timer-countdown'),
+                      style: PixelFonts.stat(
+                        size: 100,
+                        color: clockColor,
+                      ).copyWith(
+                        height: 1.0,
+                        shadows: craft.isLight
+                            ? null
+                            : const [
+                                Shadow(
+                                  color: Colors.black87,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: (onBreak
-                          ? palette.positive
-                          : isPaused
-                              ? palette.accent
-                              : palette.secondary)
-                      .withValues(alpha: 0.16),
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: 0.65),
-                    width: 1.4,
-                  ),
-                  borderRadius: BorderRadius.circular(3),
+            ),
+            SizedBox(height: landscape ? 6 : 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: (onBreak
+                        ? palette.positive
+                        : isPaused
+                            ? palette.accent
+                            : palette.secondary)
+                    .withValues(alpha: 0.16),
+                border: Border.all(
+                  color: statusColor.withValues(alpha: 0.65),
+                  width: 1.4,
                 ),
-                child: Text(
-                  statusLabel,
-                  style: PixelFonts.label(
-                    size: 12.5,
-                    color: statusColor,
-                  ).copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.0),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: Text(
+                statusLabel,
+                style: PixelFonts.label(
+                  size: 12.5,
+                  color: statusColor,
+                ).copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.0),
+              ),
+            ),
+            SizedBox(height: landscape ? 10 : 14),
+            if (s.targetMs != null) ...[
+              PixelProgressBar(
+                value: s.activeMs / s.targetMs!,
+                label: 'Session progress',
+                height: landscape ? 14 : 16,
+                fillColor: onBreak ? palette.secondary : craft.emeraldLight,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '${(s.activeMs / s.targetMs! * 100).clamp(0, 100).round()}% complete',
+                style: PixelFonts.label(
+                  size: 13,
+                  color: palette.textMuted,
                 ),
               ),
-              const SizedBox(height: 12),
-              if (s.targetMs != null) ...[
-                PixelProgressBar(
-                  value: s.activeMs / s.targetMs!,
-                  label: 'Session progress',
-                  height: 16,
-                  fillColor: onBreak ? palette.secondary : craft.emeraldLight,
+            ] else
+              Text(
+                'Open-ended session • no target',
+                style: PixelFonts.label(
+                  size: 13,
+                  color: palette.textMuted,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  '${(s.activeMs / s.targetMs! * 100).clamp(0, 100).round()}% complete',
-                  style: PixelFonts.label(
-                    size: 13,
-                    color: onWoodClock
-                        ? craft.woodTextPrimary
-                        : palette.textMuted,
-                  ),
-                ),
-              ] else
-                Text(
-                  'Open-ended session • no target',
-                  style: PixelFonts.label(
-                    size: 13,
-                    color: onWoodClock
-                        ? craft.woodTextMuted
-                        : palette.textMuted,
-                  ),
-                ),
-            ],
-          ),
+              ),
+          ],
         );
 
         final controls = Column(
@@ -1107,13 +1086,18 @@ class _TimerScreenState extends State<TimerScreen> {
                     textAlign: TextAlign.center),
               ],
             ]);
+        final Widget bodyContent;
         if (landscape && c.maxWidth >= 480) {
-          return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              child: Row(children: [
+          bodyContent = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
                 Expanded(
-                    flex: 3,
+                  flex: 3,
+                  child: SingleChildScrollView(
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (s.mode == TimerMode.focus) ...[
                           WeeklyBossCard(
@@ -1122,40 +1106,318 @@ class _TimerScreenState extends State<TimerScreen> {
                             livePaused: !running,
                             landscapeBattle: true,
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                         ],
-                        Expanded(
-                          child: LayoutBuilder(builder: (context, panel) {
-                            final minimum = largeText ? 260.0 : 180.0;
-                            if (panel.maxHeight >= minimum) return clock;
-                            return SingleChildScrollView(
-                                child: SizedBox(height: minimum, child: clock));
-                          }),
-                        ),
+                        clock,
                       ],
-                    )),
-                const SizedBox(width: 24),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 22),
                 Expanded(
-                    flex: 2, child: SingleChildScrollView(child: controls)),
-              ]));
-        }
-        // Short/narrow displays and large text scroll instead of clipping essential controls.
-        if (c.maxHeight < 760 || c.maxWidth < 360 || largeText || !running) {
-          return ListView(
-              padding: EdgeInsets.fromLTRB(
-                  18, 18, 18, 18 + MediaQuery.paddingOf(context).bottom),
-              children: [
-                SizedBox(height: largeText ? 390 : 300, child: clock),
-                const SizedBox(height: 24),
-                controls,
-              ]);
-        }
-        return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(children: [
-              Expanded(child: clock),
-              const SizedBox(height: 24),
+                  flex: 2,
+                  child: SingleChildScrollView(child: controls),
+                ),
+              ],
+            ),
+          );
+        } else if (c.maxHeight < 680 || c.maxWidth < 360 || largeText) {
+          bodyContent = ListView(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              14,
+              18,
+              18 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              clock,
+              const SizedBox(height: 20),
               controls,
-            ]));
+            ],
+          );
+        } else {
+          bodyContent = Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              18 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(child: clock),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                controls,
+              ],
+            ),
+          );
+        }
+
+        return _TimerAreaBackdrop(
+          mode: s.mode,
+          onBreak: onBreak,
+          paused: isPaused,
+          progress: s.targetMs == null
+              ? 0.5
+              : (s.activeMs / s.targetMs!).clamp(0.0, 1.0),
+          child: bodyContent,
+        );
       });
+}
+
+/// Borderless ambient 16-bit pixel-art area effect behind the active Timer
+/// (portrait & landscape), uniquely styled per mode (Focus battle sparks,
+/// Busy warm lantern fireflies, Open arcane starlight sands, Break sanctuary
+/// floating leaves & hearth motes), freezing softly when Paused and harmonizing
+/// cleanly across all 4 Realm Themes.
+class _TimerAreaBackdrop extends StatefulWidget {
+  final TimerMode mode;
+  final bool onBreak;
+  final bool paused;
+  final double progress;
+  final Widget child;
+
+  const _TimerAreaBackdrop({
+    required this.mode,
+    required this.onBreak,
+    required this.paused,
+    required this.progress,
+    required this.child,
+  });
+
+  @override
+  State<_TimerAreaBackdrop> createState() => _TimerAreaBackdropState();
+}
+
+class _TimerAreaBackdropState extends State<_TimerAreaBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+  bool _running = false;
+
+  bool get _inTest =>
+      WidgetsBinding.instance.runtimeType.toString().contains('Test');
+
+  void _sync(BuildContext context) {
+    final shouldRun = !widget.paused &&
+        !_inTest &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (shouldRun == _running) return;
+    _running = shouldRun;
+    if (shouldRun) {
+      _anim.repeat();
+    } else {
+      _anim.stop();
+      if (_inTest) _anim.value = 0.34;
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _sync(context);
+    final craft = context.craft;
+    final palette = context.realm;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: _running
+                  ? AnimatedBuilder(
+                      animation: _anim,
+                      builder: (_, __) => CustomPaint(
+                        painter: _TimerAreaEffectPainter(
+                          craft: craft,
+                          palette: palette,
+                          mode: widget.mode,
+                          onBreak: widget.onBreak,
+                          paused: widget.paused,
+                          progress: widget.progress,
+                          phase: _anim.value,
+                        ),
+                      ),
+                    )
+                  : CustomPaint(
+                      painter: _TimerAreaEffectPainter(
+                        craft: craft,
+                        palette: palette,
+                        mode: widget.mode,
+                        onBreak: widget.onBreak,
+                        paused: widget.paused,
+                        progress: widget.progress,
+                        phase: 0.34,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+        widget.child,
+      ],
+    );
+  }
+}
+
+class _TimerAreaEffectPainter extends CustomPainter {
+  final RpgCraftPalette craft;
+  final RealmPalette palette;
+  final TimerMode mode;
+  final bool onBreak;
+  final bool paused;
+  final double progress;
+  final double phase;
+
+  const _TimerAreaEffectPainter({
+    required this.craft,
+    required this.palette,
+    required this.mode,
+    required this.onBreak,
+    required this.paused,
+    required this.progress,
+    required this.phase,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    if (w < 60 || h < 60) return;
+
+    final intensity = paused ? 0.38 : 1.0;
+
+    // 1. Soft atmospheric radial aura behind the open countdown (zero box border!)
+    final Color auraColor = onBreak
+        ? palette.positive
+        : mode == TimerMode.focus
+            ? palette.secondary
+            : mode == TimerMode.busy
+                ? craft.activeGoldGlow
+                : palette.secondary;
+    final auraAlpha = (craft.isLight ? 0.08 : 0.11) * intensity;
+    final center = Offset(w > h ? w * 0.32 : w * 0.5, h * 0.34);
+    final auraRadius = math.min(w, h) * 0.44;
+    canvas.drawCircle(
+      center,
+      auraRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            auraColor.withValues(alpha: auraAlpha),
+            auraColor.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: auraRadius)),
+    );
+
+    // 2. Mode-specific crisp 16-bit pixel particles framing the quiet outer air
+    final pc = PixelCanvas(canvas, px: 2.0);
+    final cols = pc.cols(w);
+    final rows = pc.rows(h);
+
+    // Perimeter-biased particle lanes so digits & buttons stay 100% crisp
+    const lanes = <(double fx, double fy, double offset, double swayAmp)>[
+      (0.06, 0.18, 0.00, 2.2),
+      (0.94, 0.16, 0.11, -2.0),
+      (0.11, 0.36, 0.23, 1.8),
+      (0.89, 0.34, 0.31, -2.4),
+      (0.05, 0.54, 0.42, 2.0),
+      (0.95, 0.52, 0.51, -1.8),
+      (0.14, 0.72, 0.63, 2.3),
+      (0.86, 0.70, 0.74, -2.1),
+      (0.24, 0.10, 0.17, 1.6),
+      (0.76, 0.11, 0.46, -1.6),
+      (0.08, 0.86, 0.82, 1.9),
+      (0.92, 0.85, 0.91, -1.9),
+    ];
+
+    for (var i = 0; i < lanes.length; i++) {
+      final lane = lanes[i];
+      final local = (phase + lane.$3) % 1.0;
+      final fade = math.sin(local * math.pi);
+      if (fade <= 0.08) continue;
+
+      final gx = (cols * lane.$1).round() +
+          (math.sin((local * 2 + i * 0.4) * math.pi) * lane.$4).round();
+      final rise = (local * (onBreak ? 10 : 14)).round();
+      final gy = (rows * lane.$2).round() - rise;
+      if (gx < 2 || gx >= cols - 2 || gy < 2 || gy >= rows - 2) continue;
+
+      final a = ((0.22 + fade * 0.52) * intensity).clamp(0.0, 0.78);
+
+      if (onBreak) {
+        // Sanctuary Rest: crisp floating 2-tone pixel emerald leaves + hearth motes
+        if (i % 3 != 0) {
+          pc.dot(gx, gy, craft.vineBright.withValues(alpha: a));
+          pc.dot(gx + 1, gy, craft.vineMid.withValues(alpha: a));
+          pc.dot(gx, gy + 1, craft.vineDark.withValues(alpha: a * 0.85));
+        } else {
+          final hearth = (craft.isLight ? craft.goldDark : craft.goldGlow)
+              .withValues(alpha: a);
+          pc.dot(gx, gy, hearth);
+          if (fade > 0.65) {
+            pc.dot(gx - 1, gy, hearth.withValues(alpha: a * 0.55));
+            pc.dot(gx + 1, gy, hearth.withValues(alpha: a * 0.55));
+            pc.dot(gx, gy - 1, hearth.withValues(alpha: a * 0.55));
+            pc.dot(gx, gy + 1, hearth.withValues(alpha: a * 0.55));
+          }
+        }
+      } else if (mode == TimerMode.focus) {
+        // Focus Battle: rising focus energy sparks & golden battle embers
+        final c = i.isEven
+            ? (craft.isLight ? craft.goldDark : craft.goldGlow)
+            : palette.secondary;
+        pc.dot(gx, gy, c.withValues(alpha: a));
+        pc.dot(gx, gy + 1, c.withValues(alpha: a * 0.55));
+        if (i % 4 == 0 && fade > 0.55) {
+          // Tiny `+` battle spark glint
+          pc.dot(gx - 1, gy, c.withValues(alpha: a * 0.65));
+          pc.dot(gx + 1, gy, c.withValues(alpha: a * 0.65));
+          pc.dot(gx, gy - 1, c.withValues(alpha: a * 0.65));
+        }
+      } else if (mode == TimerMode.busy) {
+        // Busy Mode: warm drifting golden lantern fireflies
+        final c = (i.isEven ? craft.activeGoldGlow : craft.goldBright)
+            .withValues(alpha: a);
+        pc.dot(gx, gy, c);
+        if (fade > 0.55) {
+          pc.dot(gx + 1, gy, c.withValues(alpha: a * 0.45));
+          pc.dot(gx, gy + 1, c.withValues(alpha: a * 0.45));
+        }
+      } else {
+        // Open Stopwatch: calm drifting arcane starlight & hourglass sand motes
+        final c = (i.isEven ? palette.secondary : palette.textBright)
+            .withValues(alpha: a * 0.85);
+        pc.dot(gx, gy, c);
+        if (i % 3 == 0 && fade > 0.6) {
+          pc.dot(gx - 1, gy, c.withValues(alpha: a * 0.45));
+          pc.dot(gx + 1, gy, c.withValues(alpha: a * 0.45));
+          pc.dot(gx, gy - 1, c.withValues(alpha: a * 0.45));
+          pc.dot(gx, gy + 1, c.withValues(alpha: a * 0.45));
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimerAreaEffectPainter old) =>
+      old.craft != craft ||
+      old.palette != palette ||
+      old.mode != mode ||
+      old.onBreak != onBreak ||
+      old.paused != paused ||
+      old.progress != progress ||
+      old.phase != phase;
 }

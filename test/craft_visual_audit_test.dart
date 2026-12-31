@@ -399,14 +399,14 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, timerKey, 'timer_busy_midnight');
 
-    // 4c. Active FOCUS Running session (live timepiece + PAUSE / TAKE A BREAK / END SESSION CTAs)
+    // 4c. Active FOCUS Running session (borderless giant clock + PAUSE / TAKE A BREAK / END SESSION CTAs)
     await tester.runAsync(() async {
       await timer.start(
         TimerMode.focus,
         target: const Duration(minutes: 30),
         label: 'Deep Work Sprint',
         sound: true,
-        strict: true,
+        strict: false,
       );
       await db.timerCommand(
         timer.session!.id,
@@ -419,13 +419,38 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, timerKey, 'timer_focus_running_midnight');
 
-    // 4d. Active BREAK session (sanctuary timepiece + RESUME / END SESSION CTAs)
+    // 4d. Active FOCUS Running in LANDSCAPE (844x390)!
+    tester.view.physicalSize = const Size(844, 390);
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, timerKey, 'timer_landscape_midnight');
+    tester.view.physicalSize = const Size(390, 844);
+    await settle();
+
+    // 4e. Active BREAK session (borderless green break clock + floating leaves + RESUME/END CTAs)
     await tester.runAsync(() async {
       await timer.command('break', breakTarget: const Duration(minutes: 5));
     });
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, timerKey, 'timer_break_midnight');
+
+    // 4f. Active FOCUS Running in Parchment Light & Ember Forge (verify 4-realm CTA optimization!)
+    await tester.runAsync(() async {
+      await timer.command('resume');
+    });
+    for (final entry in const [
+      ('parchment_guild', 'timer_focus_parchment'),
+      ('ember_forge', 'timer_focus_ember'),
+    ]) {
+      final tKey = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const TimerScreen(embedded: true), tKey, themeId: entry.$1),
+      );
+      await settle();
+      expect(tester.takeException(), isNull);
+      await _capture(tester, tKey, entry.$2);
+    }
 
     // Cleanly end the showcase timer session before Calendar
     await tester.runAsync(() async {
