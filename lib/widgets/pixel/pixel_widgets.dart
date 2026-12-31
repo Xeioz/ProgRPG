@@ -3,11 +3,11 @@ import 'pixel_motion.dart';
 import 'package:flutter/material.dart';
 import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
-import 'rpg_frame.dart';
+import 'craft/rpg_craft.dart';
 import '../../services/app_sounds.dart';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// PIXEL CARD — chunky double-bevel RPG frame
+// PIXEL CARD — handcrafted 16-bit pixel-grid RPG frame (4-realm harmonized)
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelCard extends StatelessWidget {
   final Widget child;
@@ -15,6 +15,8 @@ class PixelCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
   final bool goldBorder;
+  final RpgCraftStyle craftStyle;
+  final bool withVines;
 
   const PixelCard({
     super.key,
@@ -23,22 +25,24 @@ class PixelCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(12),
     this.radius = 12,
     this.goldBorder = false,
+    this.craftStyle = RpgCraftStyle.indigoRope,
+    this.withVines = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.realm;
-    return RpgFrame(
-        trim: goldBorder ? palette.border : palette.trimMuted,
-        background: background ?? palette.bgCard,
-        ornate: goldBorder,
-        padding: padding.add(const EdgeInsets.all(6)),
-        child: child);
+    return RpgCraftFrame(
+      style: craftStyle,
+      withVines: withVines,
+      backgroundOverride: background,
+      padding: padding.add(const EdgeInsets.all(4)),
+      child: child,
+    );
   }
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// SEGMENTED PROGRESS BAR — stepped block style like classic RPG HP/XP bars
+// SEGMENTED PROGRESS BAR — crisp specular-highlighted RPG HP/XP bar
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelProgressBar extends StatelessWidget {
   final double value; // 0.0 to 1.0
@@ -62,160 +66,26 @@ class PixelProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final clamped = value.clamp(0.0, 1.0);
     final palette = context.realm;
-    final trackEmpty = emptyColor ?? palette.barTrack;
-
     return Semantics(
       label: label ?? 'Progress',
       value: '${(clamped * 100).round()} percent',
       child: ExcludeSemantics(
-          child: PixelValues(
-              values: [clamped],
-              entrance: false,
-              builder: (context, values, phase) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (label != null) ...[
-                        Text(label!,
-                            style: PixelFonts.label(
-                                size: 14, color: palette.textMuted)),
-                        const SizedBox(height: 3),
-                      ],
-                      Container(
-                        height: height,
-                        decoration: BoxDecoration(
-                          color: palette.bgCanvas,
-                          borderRadius: BorderRadius.circular(3),
-                          border: Border.all(
-                              color: palette.frameOutline, width: 1.5),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: Row(
-                            children: List.generate(segments, (i) {
-                              final isFilled =
-                                  i < (values.first * segments).round();
-                              return Expanded(
-                                child: Container(
-                                  margin: const EdgeInsets.all(1.5),
-                                  decoration: BoxDecoration(
-                                    color: isFilled ? fillColor : trackEmpty,
-                                    borderRadius: BorderRadius.circular(1),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ))),
-    );
-  }
-}
-
-// ──────────────────────────────────────────────────────────────────────────────
-// PIXEL BUTTON — tactile 3D retro button with pressed animation
-// ──────────────────────────────────────────────────────────────────────────────
-class PixelButton extends StatefulWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final Color color;
-  final Color? textColor;
-  final double fontSize;
-  final Widget? icon;
-  final bool isLoading;
-  const PixelButton(
-      {super.key,
-      required this.label,
-      required this.onPressed,
-      this.color = PixelColors.emerald,
-      this.textColor,
-      this.fontSize = 10,
-      this.icon,
-      this.isLoading = false});
-
-  @override
-  State<PixelButton> createState() => _PixelButtonState();
-}
-
-class _PixelButtonState extends State<PixelButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.realm;
-    final enabled = !widget.isLoading && widget.onPressed != null;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final foreground =
-        widget.textColor == PixelColors.bgCanvas || widget.textColor == null
-            ? palette.textBright
-            : widget.textColor!;
-    final fillBase = palette.bgCardDark;
-
-    return Listener(
-      onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
-      onPointerUp: enabled ? (_) => setState(() => _pressed = false) : null,
-      onPointerCancel:
-          enabled ? (_) => setState(() => _pressed = false) : null,
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: reduce ? 0 : 90),
-        transform:
-            Matrix4.translationValues(0, (_pressed && !reduce) ? 2.0 : 0.0, 0),
-        child: ElevatedButton(
-          onPressed: !enabled
-              ? null
-              : () {
-                  AppSounds.click();
-                  widget.onPressed!();
-                },
-          style: ElevatedButton.styleFrom(
-                  backgroundColor: fillBase,
-                  foregroundColor: foreground,
-                  minimumSize: const Size(48, 48),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  shape: RpgBorder(
-                      side: BorderSide(color: widget.color, width: 2)))
-              .copyWith(
-                  animationDuration: Duration(milliseconds: reduce ? 0 : 120),
-                  backgroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.pressed)) {
-                      return Color.lerp(fillBase, widget.color, .24);
-                    }
-                    if (states.contains(WidgetState.hovered)) {
-                      return Color.lerp(fillBase, widget.color, .12);
-                    }
-                    return fillBase;
-                  }),
-                  elevation: WidgetStateProperty.resolveWith((states) =>
-                      states.contains(WidgetState.pressed) ? 0 : 3)),
-          child: widget.isLoading
-              ? Semantics(
-                  label: 'Saving',
-                  liveRegion: true,
-                  child: const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2)))
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (widget.icon != null) ...[
-                      widget.icon!,
-                      const SizedBox(width: 8)
-                    ],
-                    Flexible(
-                        child: Text(widget.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                fontFamily: 'Monocraft',
-                                fontFamilyFallback: const ['AppSans'],
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: foreground))),
-                  ],
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label != null) ...[
+              Text(label!,
+                  style: PixelFonts.label(size: 14, color: palette.textMuted)),
+              const SizedBox(height: 3),
+            ],
+            RpgCraftProgressBar(
+              value: clamped,
+              fillColor: fillColor,
+              emptyColor: emptyColor,
+              segments: segments,
+              height: height,
+            ),
+          ],
         ),
       ),
     );
@@ -223,13 +93,69 @@ class _PixelButtonState extends State<PixelButton> {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// PIXEL FLEX TABS — equal-width side-by-side RPG segmented selector
+// PIXEL BUTTON — tactile 3D 16-bit craft button (harmonized across all 4 realms)
+// ──────────────────────────────────────────────────────────────────────────────
+class PixelButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final Color color;
+  final Color? textColor;
+  final double fontSize;
+  final Widget? icon;
+  final bool isLoading;
+  final RpgButtonStyle? style;
+
+  const PixelButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.color = PixelColors.emerald,
+    this.textColor,
+    this.fontSize = 15,
+    this.icon,
+    this.isLoading = false,
+    this.style,
+  });
+
+  RpgButtonStyle _resolveStyle() {
+    if (style != null) return style!;
+    if (color == PixelColors.emerald) return RpgButtonStyle.emerald3D;
+    if (color == PixelColors.crimsonBright || color == PixelColors.crimson) {
+      return RpgButtonStyle.chiseledStone;
+    }
+    if (color == PixelColors.xpBlueBright || color == PixelColors.xpBlue) {
+      return RpgButtonStyle.carvedOak;
+    }
+    return RpgButtonStyle.carvedOak;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedStyle = _resolveStyle();
+    final resolvedFg = textColor == PixelColors.bgCanvas ? null : textColor;
+    return RpgCraftButton(
+      label: label,
+      onPressed: onPressed,
+      style: resolvedStyle,
+      icon: icon,
+      isLoading: isLoading,
+      fontSize: fontSize < 14 ? 15 : fontSize,
+      textColor: resolvedFg,
+    );
+  }
+}
+
+enum PixelFlexTabStyle { woodGold, indigoChip }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PIXEL FLEX TABS — equal-width 16-bit RPG segmented selector (Gold active!)
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelFlexTabs<T> extends StatelessWidget {
   final List<(T value, String label)> items;
   final T selected;
   final ValueChanged<T>? onSelected;
   final Set<T> disabled;
+  final PixelFlexTabStyle style;
 
   const PixelFlexTabs({
     super.key,
@@ -237,11 +163,11 @@ class PixelFlexTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.disabled = const {},
+    this.style = PixelFlexTabStyle.woodGold,
   });
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.realm;
     return Row(
       children: [
         for (var i = 0; i < items.length; i++) ...[
@@ -251,11 +177,8 @@ class PixelFlexTabs<T> extends StatelessWidget {
               label: items[i].$2,
               selected: items[i].$1 == selected,
               enabled: onSelected != null && !disabled.contains(items[i].$1),
-              palette: palette,
-              onTap: () {
-                AppSounds.click();
-                onSelected?.call(items[i].$1);
-              },
+              style: style,
+              onTap: () => onSelected?.call(items[i].$1),
             ),
           ),
         ],
@@ -268,50 +191,35 @@ class _PixelFlexTabButton extends StatelessWidget {
   final String label;
   final bool selected;
   final bool enabled;
-  final RealmPalette palette;
+  final PixelFlexTabStyle style;
   final VoidCallback onTap;
 
   const _PixelFlexTabButton({
     required this.label,
     required this.selected,
     required this.enabled,
-    required this.palette,
+    required this.style,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? palette.accent : palette.bgCardDark;
-    final fg = selected
-        ? (palette.isLight ? Colors.white : palette.bgCanvas)
-        : enabled
-            ? palette.textBright
-            : palette.textMuted;
-    final borderColor = selected ? palette.accent : palette.border;
+    final btnStyle = selected
+        ? RpgButtonStyle.goldActive
+        : style == PixelFlexTabStyle.indigoChip
+            ? RpgButtonStyle.indigoChip
+            : RpgButtonStyle.woodInactive;
     return Semantics(
       button: true,
       selected: selected,
       enabled: enabled,
       label: label,
-      child: Material(
-        color: bg,
-        shape: RpgBorder(side: BorderSide(color: borderColor, width: 2)),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: PixelFonts.label(size: 14, color: fg),
-              ),
-            ),
-          ),
-        ),
+      child: RpgCraftButton(
+        label: label,
+        style: btnStyle,
+        compact: true,
+        fontSize: 14,
+        onPressed: enabled ? onTap : null,
       ),
     );
   }
@@ -334,6 +242,7 @@ class PixelCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     return Semantics(
       checked: value,
       enabled: onChanged != null,
@@ -344,9 +253,9 @@ class PixelCheckbox extends StatelessWidget {
         child: Checkbox(
           value: value,
           onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
-          activeColor: PixelColors.emerald,
-          checkColor: PixelColors.bgCanvas,
-          side: const BorderSide(color: PixelColors.bevelLight, width: 2),
+          activeColor: palette.positive,
+          checkColor: palette.bgCanvas,
+          side: BorderSide(color: palette.border, width: 2),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
       ),
@@ -364,15 +273,7 @@ class PixelSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        decoration: PixelDecor.ribbon(),
-        child: Text(title,
-            textAlign: TextAlign.center,
-            style: PixelFonts.label(size: 14, color: PixelColors.bgCanvas)),
-      ),
-    );
+    return RpgSectionHeader(title: title, woodBanner: true);
   }
 }
 
@@ -395,13 +296,14 @@ class PixelStatBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: PixelColors.bgCanvas,
+          color: palette.bgCanvas,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: PixelColors.bevelDark, width: 1.5),
+          border: Border.all(color: palette.border, width: 1.5),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -411,7 +313,7 @@ class PixelStatBox extends StatelessWidget {
             Text(value, style: PixelFonts.label(size: 14, color: valueColor)),
             const SizedBox(height: 2),
             Text(label,
-                style: PixelFonts.label(size: 14, color: PixelColors.textMuted),
+                style: PixelFonts.label(size: 14, color: palette.textMuted),
                 textAlign: TextAlign.center),
           ],
         ),
@@ -469,23 +371,24 @@ class PixelQuestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: completed
-            ? PixelColors.bgCanvas.withValues(alpha: 0.6)
-            : PixelColors.bgCard,
+            ? palette.bgCanvas.withValues(alpha: 0.6)
+            : palette.bgCard,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: completed
-              ? PixelColors.emerald.withValues(alpha: 0.5)
-              : PixelColors.bevelDark,
+              ? palette.positive.withValues(alpha: 0.5)
+              : palette.border,
           width: 1.5,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-              color: PixelColors.bevelDark,
-              offset: Offset(2, 2),
+              color: palette.frameOutline,
+              offset: const Offset(2, 2),
               blurRadius: 0),
         ],
       ),
@@ -511,21 +414,18 @@ class PixelQuestTile extends StatelessWidget {
                   title,
                   style: PixelFonts.label(
                     size: 14,
-                    color: completed
-                        ? PixelColors.textMuted
-                        : PixelColors.textBright,
+                    color: completed ? palette.textMuted : palette.textBright,
                   ).copyWith(
                       decoration: completed
                           ? TextDecoration.lineThrough
                           : TextDecoration.none,
-                      decorationColor: PixelColors.emerald,
+                      decorationColor: palette.positive,
                       decorationThickness: 2),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style:
-                      PixelFonts.body(size: 16, color: PixelColors.textMuted),
+                  style: PixelFonts.body(size: 16, color: palette.textMuted),
                 ),
                 if (rewardPills != null && rewardPills!.isNotEmpty) ...[
                   const SizedBox(height: 4),

@@ -56,11 +56,14 @@ class RpgHomeTopBar extends StatelessWidget {
       return CustomPaint(
         painter: _WoodPlaquePainter(pal, braided: true, sapphireCorners: true),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              brand,
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: brand),
+              ),
               const SizedBox(height: 2),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

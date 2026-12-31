@@ -1,3 +1,4 @@
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import 'saved_activities_screen.dart';
 import '../widgets/activity_stopped_notice.dart';
@@ -350,10 +351,7 @@ class _TimerScreenState extends State<TimerScreen> {
           backgroundColor: context.realm.bgCanvas,
           appBar: running || (active && landscape)
               ? null
-              : RpgAppBar.adaptive(context,
-                  title: Text('TIMER',
-                      style: PixelFonts.title(
-                          size: 12, color: context.realm.accent))),
+              : RpgAppBar.adaptive(context, title: const Text('TIMER')),
           body: SafeArea(
               top: running || (active && landscape),
               bottom: false,
@@ -462,10 +460,11 @@ class _TimerScreenState extends State<TimerScreen> {
                                 label: const Text('Stop activity')),
                           ]))),
             Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: TextButton.icon(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: InkWell(
                   key: const ValueKey('saved-activities'),
-                  onPressed: _working
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: _working
                       ? null
                       : () async {
                           final selected = await Navigator.push<TimerSession>(
@@ -477,8 +476,44 @@ class _TimerScreenState extends State<TimerScreen> {
                             await _continueActivity(timer, selected);
                           }
                         },
-                  icon: const PixelIcon(Icons.history),
-                  label: Text('Saved activities (${timer.savedActivityCount})'),
+                  child: RpgCraftFrame(
+                    style: RpgCraftStyle.carvedWood,
+                    withVines: true,
+                    sapphireCorners: true,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        PixelIcon(
+                          Icons.history,
+                          size: 20,
+                          color: context.craft.woodTextPrimary,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Saved activities (${timer.savedActivityCount})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PixelFonts.label(
+                              size: 14,
+                              color: context.craft.woodTextPrimary,
+                            ).copyWith(
+                              shadows: [
+                                Shadow(
+                                  color: context.craft.woodTextShadow,
+                                  offset: const Offset(0, 1.2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 )),
             PixelFlexTabs<TimerMode>(
               items: [
@@ -515,34 +550,75 @@ class _TimerScreenState extends State<TimerScreen> {
                 style: PixelFonts.body(
                     size: 14, color: context.realm.textMuted)),
             const SizedBox(height: 14),
-            PixelCard(
+            RpgCraftFrame(
+                style: RpgCraftStyle.carvedWood,
+                withVines: true,
+                sapphireCorners: true,
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                   TextField(
                       controller: _label,
                       maxLength: 60,
-                      decoration: const InputDecoration(
-                          labelText: 'Activity (optional)')),
+                      style: PixelFonts.body(
+                        size: 16,
+                        color: context.craft.woodTextPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Activity (optional)',
+                        fillColor: context.craft.insetBg,
+                        labelStyle: PixelFonts.label(
+                          size: 14,
+                          color: context.craft.woodTextMuted,
+                        ),
+                        counterStyle: PixelFonts.label(
+                          size: 12,
+                          color: context.craft.woodTextMuted,
+                        ),
+                      )),
                   if (_mode != TimerMode.open) ...[
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     if (_linked?.isTimerDriven != true)
-                      Wrap(
-                          alignment: WrapAlignment.center,
-                          runAlignment: WrapAlignment.center,
-                          spacing: 12,
-                          children: [15, 30, 60]
-                              .map((m) => TextButton(
-                                  onPressed: () =>
-                                      setState(() => _minutes.text = '$m'),
-                                  child: Text('$m min')))
-                              .toList()),
-                    const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: RpgCraftButton(
+                                label: '${const [15, 30, 60][i]} min',
+                                style: _minutes.text.trim() ==
+                                        '${const [15, 30, 60][i]}'
+                                    ? RpgButtonStyle.goldActive
+                                    : RpgButtonStyle.carvedOak,
+                                compact: true,
+                                fontSize: 13.5,
+                                onPressed: () => setState(() =>
+                                    _minutes.text = '${const [15, 30, 60][i]}'),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    const SizedBox(height: 18),
                     TextField(
                         controller: _minutes,
                         readOnly: _linked?.isTimerDriven == true,
                         keyboardType: TextInputType.number,
+                        style: PixelFonts.body(
+                          size: 16,
+                          color: context.craft.woodTextPrimary,
+                        ),
                         decoration: InputDecoration(
+                            fillColor: context.craft.insetBg,
+                            labelStyle: PixelFonts.label(
+                              size: 14,
+                              color: context.craft.woodTextMuted,
+                            ),
+                            helperStyle: PixelFonts.body(
+                              size: 13,
+                              color: context.craft.woodTextMuted,
+                            ),
                             labelText: _linked?.isTimerDriven == true
                                 ? 'Automatic quest duration'
                                 : 'Duration (minutes)',
@@ -551,40 +627,46 @@ class _TimerScreenState extends State<TimerScreen> {
                                 : 'Choose 1–180 minutes')),
                   ],
                 ])),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             PixelCard(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                   Text('LINK TO A QUEST',
                       style: PixelFonts.title(color: context.realm.accent)),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(_linked?.title ?? 'No quest linked • time only'),
                   if (_linked?.isTimerDriven == true)
                     const Padding(
-                        padding: EdgeInsets.only(top: 12),
+                        padding: EdgeInsets.only(top: 10),
                         child: Text(
                             'Focus or Busy counts down the remaining target automatically. Longer targets use 180-minute blocks.')),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(_linked?.isQuantity == true &&
                           timerUnitMilliseconds(_linked!.unit) != null
                       ? 'Active time advances this ${_linked!.unit} target when the session ends. Breaks are excluded. Time is recorded by linked timers only.'
                       : 'Linking records effort. Checkbox quests and milestones still need your completion action.'),
                   const SizedBox(height: 12),
-                  Wrap(spacing: 12, runSpacing: 12, children: [
-                    TextButton(
-                        onPressed: _working ? null : () => _chooseQuest(timer),
-                        child: Text(
-                            _linked == null ? 'Choose quest' : 'Change quest')),
+                  Wrap(spacing: 10, runSpacing: 10, children: [
+                    RpgCraftButton(
+                        label:
+                            _linked == null ? 'Choose quest' : 'Change quest',
+                        style: RpgButtonStyle.carvedOak,
+                        compact: true,
+                        fontSize: 13.5,
+                        onPressed: _working ? null : () => _chooseQuest(timer)),
                     if (_linked != null)
-                      TextButton(
+                      RpgCraftButton(
+                          label: 'Remove link',
+                          style: RpgButtonStyle.indigoChip,
+                          compact: true,
+                          fontSize: 13.5,
                           onPressed: _working
                               ? null
                               : () => setState(() {
                                     _setLink(null);
                                     _minutes.text = '30';
-                                  }),
-                          child: const Text('Remove link')),
+                                  })),
                   ]),
                 ])),
             const SizedBox(height: 16),
@@ -594,13 +676,19 @@ class _TimerScreenState extends State<TimerScreen> {
                 isLoading: _working,
                 onPressed: _working ? null : () => _start(timer)),
             const SizedBox(height: 14),
-            TextButton.icon(
+            RpgCraftButton(
+                style: RpgButtonStyle.indigoChip,
+                compact: true,
                 onPressed: () => setState(() => _showOptions = !_showOptions),
                 icon: PixelIcon(
-                    _showOptions ? Icons.expand_less : Icons.tune),
-                label: Text(_showOptions
+                  _showOptions ? Icons.expand_less : Icons.tune,
+                  color: context.craft.isLight
+                      ? context.craft.insetText
+                      : context.craft.woodTextPrimary,
+                ),
+                label: _showOptions
                     ? 'Hide timer options'
-                    : 'Timer options & audio')),
+                    : 'Timer options & audio'),
             if (_showOptions) ...[
               const SizedBox(height: 8),
               if (_mode == TimerMode.focus)

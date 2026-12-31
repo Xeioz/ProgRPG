@@ -1,3 +1,4 @@
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/rpg_frame.dart';
 import 'weekly_progress_screen.dart';
@@ -11,7 +12,6 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/gamification_provider.dart';
 import '../theme/pixel_theme.dart';
-import '../widgets/pixel/pixel_widgets.dart';
 import 'auth/profile_setup_screen.dart';
 import 'rewards_screen.dart';
 import '../widgets/player_avatar.dart';
@@ -88,7 +88,62 @@ class _MenuScreenState extends State<MenuScreen> {
     final auth = context.watch<AuthProvider>();
     final gam = context.watch<GamificationProvider>();
     final palette = context.realm;
+    final craft = context.craft;
     final name = (auth.user?['name'] ?? 'HERO').toString().toUpperCase();
+
+    final rows = <(String, Color, VoidCallback)>[
+      (
+        'TUTORIAL & GUIDE',
+        palette.accent,
+        () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) =>
+                    TutorialLibraryScreen(onReplay: widget.onReplayTutorial)))
+      ),
+      (
+        'WEEKLY PROGRESS',
+        palette.positive,
+        () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const WeeklyProgressScreen()))
+      ),
+      (
+        'QUEST CALENDAR',
+        palette.secondary,
+        () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const QuestCalendarScreen()))
+      ),
+      (
+        'AVATAR REWARDS',
+        palette.accent,
+        () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RewardsScreen()),
+            )
+      ),
+      (
+        'HERO CARD',
+        palette.positive,
+        () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HeroCardScreen()),
+            )
+      ),
+      (
+        'BACKUP & RESTORE',
+        palette.secondary,
+        () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BackupScreen()))
+      ),
+      ('LOAD DEMO REALM', palette.accent, _loadDemoRealm),
+      (
+        'EDIT NAME',
+        palette.textBright,
+        () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ProfileSetupScreen(editing: true),
+              ),
+            )
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: palette.bgCanvas,
@@ -102,16 +157,24 @@ class _MenuScreenState extends State<MenuScreen> {
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
-                      16, 16, 16, 96 + MediaQuery.paddingOf(context).bottom),
+                      16, 14, 16, 108 + MediaQuery.paddingOf(context).bottom),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      // ── Player Profile Card ──────────────────────────────
-                      PixelCard(
-                        goldBorder: true,
+                      // ── Carved Wood Hero Summary Plaque (matches Menu ref) ──
+                      RpgCraftFrame(
+                        style: RpgCraftStyle.carvedWood,
+                        withVines: true,
+                        sapphireCorners: true,
                         padding: const EdgeInsets.all(16),
                         child: Row(
                           children: [
-                            PlayerAvatar(id: gam.equippedAvatar, size: 64),
+                            PlayerAvatar(
+                              id: gam.equippedAvatar,
+                              size: MediaQuery.sizeOf(context).width < 360 ||
+                                      MediaQuery.textScalerOf(context).scale(14) > 19
+                                  ? 58
+                                  : 76,
+                            ),
                             const SizedBox(width: 14),
                             Expanded(
                               child: Column(
@@ -119,30 +182,52 @@ class _MenuScreenState extends State<MenuScreen> {
                                 children: [
                                   Text(
                                     name,
-                                    style: PixelFonts.label(
-                                      size: 14,
-                                      color: palette.accent,
+                                    style: PixelFonts.title(
+                                      size: 18,
+                                      color: craft.isLight
+                                          ? const Color(0xFF241306)
+                                          : craft.goldGlow,
+                                    ).copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      shadows: [
+                                        Shadow(
+                                          color: craft.woodTextShadow,
+                                          offset: const Offset(0, 1.5),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     ProgressionPolicy.title(gam.level)
                                         .toUpperCase(),
-                                    style: PixelFonts.body(
-                                      size: 16,
-                                      color: palette.textMuted,
+                                    style: PixelFonts.label(
+                                      size: 13.5,
+                                      color: craft.woodTextMuted,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
-                                  Wrap(spacing: 12, runSpacing: 8, children: [
-                                    _miniStat('Level', '${gam.level}',
-                                        palette.accent),
-                                    _miniStat('Streak', '${gam.streak} days',
-                                        palette.warning),
+                                  const SizedBox(height: 8),
+                                  Wrap(spacing: 12, runSpacing: 6, children: [
                                     _miniStat(
-                                        'Avatars',
-                                        '${gam.unlockedAvatars.length}/5',
-                                        palette.accent),
+                                      'Level',
+                                      '${gam.level}',
+                                      craft.woodTextPrimary,
+                                      craft.woodTextMuted,
+                                    ),
+                                    _miniStat(
+                                      'Streak',
+                                      '${gam.streak} days',
+                                      craft.isLight
+                                          ? const Color(0xFF9A3E0A)
+                                          : palette.warning,
+                                      craft.woodTextMuted,
+                                    ),
+                                    _miniStat(
+                                      'Avatars',
+                                      '${gam.unlockedAvatars.length}/5',
+                                      craft.woodTextPrimary,
+                                      craft.woodTextMuted,
+                                    ),
                                   ]),
                                 ],
                               ),
@@ -151,100 +236,45 @@ class _MenuScreenState extends State<MenuScreen> {
                         ),
                       ),
 
+                      const SizedBox(height: 14),
+
+                      Text(
+                        '${gam.xp} lifetime XP',
+                        style: PixelFonts.body(
+                          size: 16,
+                          color: palette.secondary,
+                        ).copyWith(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 16),
 
-                      Text('${gam.xp} lifetime XP',
-                          style: PixelFonts.body(color: palette.secondary)),
-                      const SizedBox(height: 20),
-                      // ── Data ────────────────────────────────────────────
-                      _sectionLabel('DATA & PROFILE', palette),
+                      // ── Data & Profile (leaf flourish header + ornamental dividers) ──
+                      const RpgSectionHeader(title: 'DATA & PROFILE'),
                       const SizedBox(height: 8),
-                      PixelCard(
+                      RpgCraftFrame(
+                        style: RpgCraftStyle.indigoRope,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 4,
+                          horizontal: 16,
+                          vertical: 8,
                         ),
                         child: Column(
                           children: [
-                            _menuRow(
-                                'TUTORIAL & GUIDE',
-                                palette.accent,
-                                () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) => TutorialLibraryScreen(
-                                            onReplay:
-                                                widget.onReplayTutorial)))),
-                            _menuRow(
-                                'WEEKLY PROGRESS',
-                                palette.positive,
-                                () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            const WeeklyProgressScreen()))),
-                            _menuRow(
-                                'QUEST CALENDAR',
-                                palette.secondary,
-                                () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            const QuestCalendarScreen()))),
-                            _menuRow('AVATAR REWARDS', palette.accent, () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const RewardsScreen(),
-                                ),
-                              );
-                            }),
-                            _menuRow('HERO CARD', palette.positive, () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const HeroCardScreen(),
-                                ),
-                              );
-                            }),
-                            _menuRow(
-                              'BACKUP & RESTORE',
-                              palette.secondary,
-                              () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                      builder: (_) => const BackupScreen())),
-                            ),
-                            _menuRow(
-                              'LOAD DEMO REALM',
-                              palette.accent,
-                              _loadDemoRealm,
-                            ),
-                            Divider(
-                                color: palette.border.withValues(alpha: 0.4),
-                                height: 1),
-                            _menuRow(
-                              'EDIT NAME',
-                              palette.textBright,
-                              () async {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const ProfileSetupScreen(editing: true),
-                                  ),
-                                );
-                              },
-                            ),
+                            for (var i = 0; i < rows.length; i++) ...[
+                              if (i > 0) const RpgOrnamentalDivider(),
+                              _menuRow(rows[i].$1, rows[i].$2, rows[i].$3),
+                            ],
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: 24),
-                      _sectionLabel('APP AUDIO', palette),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 22),
+                      const RpgSectionHeader(title: 'APP AUDIO'),
+                      const SizedBox(height: 10),
                       AppAudioSettings(onFocusPreferenceChanged: () async {
                         await context
                             .read<TimerProvider?>()
                             ?.refreshNotificationPreferences();
                       }),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
 
                       Center(
                         child: FutureBuilder<String>(
@@ -270,29 +300,35 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  Widget _sectionLabel(String text, RealmPalette palette) => Text(
-        text,
-        style: PixelFonts.label(size: 14, color: palette.accent),
-      );
-
-  Widget _miniStat(String label, String val, Color color) => Wrap(
+  Widget _miniStat(
+    String label,
+    String val,
+    Color valColor,
+    Color labelColor,
+  ) =>
+      Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
             label,
-            style: PixelFonts.label(
-                size: 14, color: context.realm.textMuted),
+            style: PixelFonts.label(size: 13.5, color: labelColor),
           ),
-          const SizedBox(width: 3),
-          Text(val, style: PixelFonts.label(size: 14, color: color)),
+          const SizedBox(width: 4),
+          Text(
+            val,
+            style: PixelFonts.label(size: 13.5, color: valColor).copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       );
 
   Widget _menuRow(String label, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
             if (label == 'AVATAR REWARDS')
@@ -308,8 +344,6 @@ class _MenuScreenState extends State<MenuScreen> {
                   'EDIT NAME' => Icons.edit_outlined,
                   _ => Icons.history
                 },
-                // Preserve natural pixel-art palette for multi-color sprites;
-                // tint monochrome control icons to match the row accent.
                 color: switch (label) {
                   'HERO CARD' || 'BACKUP & RESTORE' => color,
                   _ => null,
@@ -318,7 +352,8 @@ class _MenuScreenState extends State<MenuScreen> {
             const SizedBox(width: 12),
             Expanded(
                 child: Text(label,
-                    style: PixelFonts.label(size: 14, color: color))),
+                    style: PixelFonts.label(size: 14, color: color)
+                        .copyWith(fontWeight: FontWeight.w700))),
             const SizedBox(width: 12),
             PixelIcon(Icons.chevron_right, color: color, size: 20),
           ],

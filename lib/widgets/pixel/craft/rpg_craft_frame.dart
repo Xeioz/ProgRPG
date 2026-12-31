@@ -870,13 +870,21 @@ class RpgSectionHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            title,
-            style: PixelFonts.title(size: 14, color: pal.woodTextGold).copyWith(
-              letterSpacing: 1.4,
-              shadows: const [
-                Shadow(color: Colors.black87, offset: Offset(0, 1.5)),
-              ],
+          Flexible(
+            flex: 4,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                maxLines: 1,
+                style: PixelFonts.title(size: 14, color: pal.woodTextGold)
+                    .copyWith(
+                  letterSpacing: 1.4,
+                  shadows: [
+                    Shadow(color: pal.woodTextShadow, offset: const Offset(0, 1.5)),
+                  ],
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 6),

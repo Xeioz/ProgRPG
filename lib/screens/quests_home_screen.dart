@@ -344,7 +344,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
   double _topBarHeight(BuildContext context) =>
       MediaQuery.sizeOf(context).width < 360 ||
               MediaQuery.textScalerOf(context).scale(11) > 15
-          ? 114
+          ? 124
           : 70;
 
   Widget _buildTopBar(
@@ -664,12 +664,13 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final expanded = type == QuestType.daily
         ? _completedTodayExpanded
         : _completedGroups.contains(type);
+    final craft = context.craft;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextButton.icon(
+      InkWell(
         key: ValueKey(type == QuestType.daily
             ? 'completed-today-toggle'
             : 'completed-today-toggle-${type.name}'),
-        onPressed: () => setState(() {
+        onTap: () => setState(() {
           if (type == QuestType.daily) {
             _completedTodayExpanded = !expanded;
           } else if (expanded) {
@@ -678,12 +679,46 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
             _completedGroups.add(type);
           }
         }),
-        icon: PixelIcon(expanded ? Icons.expand_less : Icons.expand_more),
-        label: Text(type == QuestType.daily
-            ? 'Completed today (${tasks.length})'
-            : 'Completed today · ${type == QuestType.main ? 'Main' : 'Side'} (${tasks.length})'),
+        borderRadius: BorderRadius.circular(4),
+        child: RpgCraftFrame(
+          style: RpgCraftStyle.carvedWood,
+          braided: false,
+          sapphireCorners: false,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              PixelIcon(
+                expanded ? Icons.expand_less : Icons.expand_more,
+                color: craft.woodTextPrimary,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  type == QuestType.daily
+                      ? 'Completed today (${tasks.length})'
+                      : 'Completed today · ${type == QuestType.main ? 'Main' : 'Side'} (${tasks.length})',
+                  textAlign: TextAlign.center,
+                  style: PixelFonts.label(
+                    size: 14,
+                    color: craft.woodTextPrimary,
+                  ).copyWith(
+                    shadows: [
+                      Shadow(
+                        color: craft.woodTextShadow,
+                        offset: const Offset(0, 1.2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      if (expanded)
+      if (expanded) ...[
+        const SizedBox(height: 10),
         for (final t in tasks)
           Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -697,6 +732,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                             _expandedDaily == t.id ? null : t.id)),
                     if (_expandedDaily == t.id) _details(t),
                   ])),
+      ],
     ]);
   }
 

@@ -367,19 +367,15 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Annoying speech bubble — crisp, frameless tail feel
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: widget.landscapeBattle ? 6 : 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.bgCard,
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.75),
-                              width: 1.5,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
+                        // Warm 16-bit parchment speech bubble pointed at Boss
+                        RpgCraftFrame(
+                          style: RpgCraftStyle.parchmentSpeech,
+                          speechTailLeft: true,
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            widget.landscapeBattle ? 8 : 10,
+                            14,
+                            widget.landscapeBattle ? 8 : 10,
                           ),
                           child: Text(
                             '“$tauntText”',
@@ -388,9 +384,9 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                             style: PixelFonts.body(
                               size: 14,
                               color: defeated
-                                  ? PixelColors.emerald
-                                  : palette.textBright,
-                            ),
+                                  ? const Color(0xFF1A6A38)
+                                  : const Color(0xFF2B1A0D),
+                            ).copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                         SizedBox(height: widget.landscapeBattle ? 6 : 8),
@@ -418,10 +414,10 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                         ),
                         const SizedBox(height: 5),
                         // ONE single clean Boss HP bar
-                        PixelProgressBar(
+                        RpgCraftProgressBar(
                           value: defeated ? 1.0 : hpFraction,
                           fillColor: accent,
-                          height: widget.landscapeBattle ? 9 : 11,
+                          height: widget.landscapeBattle ? 10 : 12,
                           segments: 16,
                         ),
                       ],

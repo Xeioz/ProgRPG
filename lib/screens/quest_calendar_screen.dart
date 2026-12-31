@@ -1,3 +1,4 @@
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/pixel_motion.dart';
 import '../widgets/tutorial/pip_hint.dart';
@@ -100,13 +101,13 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
   }
 
   Widget _filters() {
-    final palette = context.realm;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PixelFlexTabs<QuestType?>(
+            style: PixelFlexTabStyle.indigoChip,
             items: const [
               (null, 'All'),
               (QuestType.main, 'Main'),
@@ -119,7 +120,26 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             },
           ),
           const SizedBox(height: 8),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 230),
+              child: RpgCraftButton(
+                label: 'Show completed',
+                style: _completed
+                    ? RpgButtonStyle.goldActive
+                    : RpgButtonStyle.carvedOak,
+                compact: true,
+                fontSize: 13.5,
+                onPressed: () {
+                  setState(() => _completed = !_completed);
+                  _load();
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           PixelFlexTabs<bool>(
+            style: PixelFlexTabStyle.indigoChip,
             items: const [
               (false, 'Month'),
               (true, 'Unscheduled'),
@@ -132,36 +152,6 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
               });
               _load();
             },
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: () {
-              setState(() => _completed = !_completed);
-              _load();
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PixelCheckbox(
-                  value: _completed,
-                  size: 22,
-                  onChanged: (v) {
-                    setState(() => _completed = v);
-                    _load();
-                  },
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    'Show completed',
-                    style: PixelFonts.label(
-                      size: 14,
-                      color: _completed ? palette.accent : palette.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -176,28 +166,35 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             onPressed: _month.year <= 1900 && _month.month == 1
                 ? null
                 : () => _move(-1),
-            icon: const PixelIcon(Icons.chevron_left)),
+            icon: PixelIcon(Icons.chevron_left, color: context.realm.accent)),
         Expanded(
             child: Text(DateFormat.yMMMM().format(_month),
                 textAlign: TextAlign.center,
-                style: PixelFonts.title(color: context.realm.accent))),
+                style: PixelFonts.title(size: 16, color: context.realm.accent))),
         IconButton(
             tooltip: 'Next month',
             onPressed: _month.year >= 2100 && _month.month == 12
                 ? null
                 : () => _move(1),
-            icon: const PixelIcon(Icons.chevron_right))
+            icon: PixelIcon(Icons.chevron_right, color: context.realm.accent))
       ]),
+      const SizedBox(height: 4),
       Center(
-          child: TextButton(
-              onPressed: () {
-                setState(() {
-                  _month = DateTime(now.year, now.month);
-                  _selected = DateTime(now.year, now.month, now.day);
-                });
-                _load();
-              },
-              child: const Text('Today'))),
+          child: SizedBox(
+              width: 118,
+              child: RpgCraftButton(
+                label: 'Today',
+                style: RpgButtonStyle.carvedOak,
+                compact: true,
+                fontSize: 14,
+                onPressed: () {
+                  setState(() {
+                    _month = DateTime(now.year, now.month);
+                    _selected = DateTime(now.year, now.month, now.day);
+                  });
+                  _load();
+                },
+              ))),
       const SizedBox(height: 12),
       QuestMonthGrid(
           month: _month,

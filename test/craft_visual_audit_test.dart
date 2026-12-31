@@ -18,6 +18,10 @@ import 'package:progress_tracker/providers/goal_provider.dart';
 import 'package:progress_tracker/providers/task_provider.dart';
 import 'package:progress_tracker/providers/timer_provider.dart';
 import 'package:progress_tracker/screens/dashboard_screen.dart';
+import 'package:progress_tracker/screens/menu_screen.dart';
+import 'package:progress_tracker/screens/quest_calendar_screen.dart';
+import 'package:progress_tracker/screens/stats_screen.dart';
+import 'package:progress_tracker/screens/timer_screen.dart';
 import 'package:progress_tracker/services/database_service.dart';
 import 'package:progress_tracker/services/notification_service.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
@@ -317,12 +321,25 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // 1. Home Screen (Midnight Guild)
+    // 1. Home Screen (Midnight Guild) + Scrolled Daily & Major/Side Quests
     final homeKey = GlobalKey();
     await tester.pumpWidget(wrap(const DashboardScreen(), homeKey));
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, homeKey, 'home_midnight');
+
+    // 1b. Scrolled to DAILY QUESTS section
+    final homeScroll = find.byType(Scrollable).first;
+    await tester.drag(homeScroll, const Offset(0, -680));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, homeKey, 'quests_daily_midnight');
+
+    // 1c. Scrolled to MAIN QUESTS (Royal Scroll) & SIDE QUESTS (Bounty Parchment)
+    await tester.drag(homeScroll, const Offset(0, -650));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, homeKey, 'quests_major_side_midnight');
 
     // 2. Boss Ambush overlaid on Home Screen (Midnight Guild)
     final ambushKey = GlobalKey();
@@ -333,7 +350,7 @@ void main() {
             const DashboardScreen(),
             Positioned.fill(
               child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.45),
+                color: Colors.black.withValues(alpha: 0.48),
                 child: BossAmbushDialog(
                   boss: weeklyBossRoster.first,
                   mainQuest: Task(
@@ -356,7 +373,80 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, ambushKey, 'boss_ambush_midnight');
 
-    // 3. Home Screen (Parchment Light)
+    // 3. Stats Screen (Midnight Guild)
+    final statsKey = GlobalKey();
+    await tester.pumpWidget(wrap(const StatsScreen(), statsKey));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, statsKey, 'stats_midnight');
+
+    // 4. Timer Screen (Midnight Guild — Carved Wood + Parchment Boss Taunt)
+    final timerKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(const TimerScreen(embedded: true), timerKey),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, timerKey, 'timer_midnight');
+
+    // 5. Calendar Screen (Midnight Guild — Living Magic Day Tiles!)
+    // Seed a completed + an overdue + upcoming quests in current month so all
+    // 4 magic tile states (normal, golden due, cyan runic done, crimson overdue) show!
+    await tester.runAsync(() async {
+      final now = db.clock();
+      final goalId = (await db.getGoals()).first.id;
+      await db.createTask(Task(
+        id: 0,
+        userId: db.currentUserId!,
+        goalId: goalId,
+        title: 'Overdue Boss Deadline',
+        questType: QuestType.main,
+        priority: TaskPriority.high,
+        status: TaskStatus.pending,
+        dueDate: DateTime(
+            now.year, now.month, now.day > 3 ? now.day - 2 : 1, 18),
+      ));
+      final doneTask = await db.createTask(Task(
+        id: 0,
+        userId: db.currentUserId!,
+        goalId: goalId,
+        title: 'Cleared Magic Quest',
+        questType: QuestType.side,
+        priority: TaskPriority.medium,
+        status: TaskStatus.pending,
+        dueDate: DateTime(
+            now.year, now.month, now.day > 5 ? now.day - 4 : 2, 12),
+      ));
+      await db.completeTask(doneTask.id);
+      await db.createTask(Task(
+        id: 0,
+        userId: db.currentUserId!,
+        goalId: goalId,
+        title: 'Upcoming Golden Quest',
+        questType: QuestType.main,
+        priority: TaskPriority.medium,
+        status: TaskStatus.pending,
+        dueDate: DateTime(
+            now.year, now.month, now.day < 25 ? now.day + 3 : 28, 18),
+      ));
+    });
+    final calKey = GlobalKey();
+    await tester.pumpWidget(wrap(const QuestCalendarScreen(), calKey));
+    await settle();
+    // Toggle Show completed on so the glowing cyan runic circles are visible too!
+    await tester.tap(find.text('Show completed'));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, calKey, 'calendar_midnight');
+
+    // 6. Menu Screen (Midnight Guild — Carved Wood Plaque + Ornamental Dividers)
+    final menuKey = GlobalKey();
+    await tester.pumpWidget(wrap(const MenuScreen(), menuKey));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, menuKey, 'menu_midnight');
+
+    // 7. Home Screen (Parchment Light)
     final lightKey = GlobalKey();
     await tester.pumpWidget(
       wrap(const DashboardScreen(), lightKey, themeId: 'parchment_guild'),
@@ -365,7 +455,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, lightKey, 'home_parchment');
 
-    // 4. Home Screen (Forest Shrine)
+    // 8. Home Screen (Forest Shrine)
     final forestKey = GlobalKey();
     await tester.pumpWidget(
       wrap(const DashboardScreen(), forestKey, themeId: 'forest_shrine'),
@@ -374,7 +464,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, forestKey, 'home_forest');
 
-    // 5. Home Screen (Ember Forge)
+    // 9. Home Screen (Ember Forge)
     final emberKey = GlobalKey();
     await tester.pumpWidget(
       wrap(const DashboardScreen(), emberKey, themeId: 'ember_forge'),

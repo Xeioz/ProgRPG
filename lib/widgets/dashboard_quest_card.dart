@@ -1,3 +1,4 @@
+import 'pixel/craft/rpg_craft.dart';
 import 'pixel/pixel_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -71,28 +72,69 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     final done = t.status == TaskStatus.completed;
     final reduce = MediaQuery.disableAnimationsOf(context);
     final palette = context.realm;
-    final accent = t.questType == QuestType.main
+    final craft = context.craft;
+
+    final isMain = t.questType == QuestType.main;
+    final isSide = t.questType == QuestType.side;
+    final isDaily = t.questType == QuestType.daily;
+
+    // Distinct handcrafted material per Quest Type matching references 1 & 3!
+    final frameStyle = isMain
+        ? RpgCraftStyle.royalScroll
+        : isSide
+            ? RpgCraftStyle.bountyParchment
+            : RpgCraftStyle.indigoRope;
+
+    // High-contrast ink tailored to the card's material surface & active realm
+    final onBountyDarkInk = isSide && craft.isLight;
+    final titleColor = done
+        ? (isSide && !craft.isLight
+            ? const Color(0xFFD5C5AE)
+            : palette.textMuted)
+        : onBountyDarkInk
+            ? const Color(0xFF28180A)
+            : isSide
+                ? const Color(0xFFFFFAF0)
+                : palette.textBright;
+    final mutedColor = onBountyDarkInk
+        ? const Color(0xFF5D4227)
+        : isSide
+            ? const Color(0xFFEBDCC4)
+            : palette.textMuted;
+    final accent = isMain
         ? palette.accent
-        : palette.secondary;
+        : onBountyDarkInk
+            ? const Color(0xFF195E7A)
+            : isSide
+                ? const Color(0xFFFFE599)
+                : palette.secondary;
+    final goldInk = onBountyDarkInk
+        ? const Color(0xFF7D4E0B)
+        : isSide
+            ? const Color(0xFFFFDE7A)
+            : palette.accent;
+
+    final titleShadows = isSide && !craft.isLight
+        ? const [Shadow(color: Colors.black54, offset: Offset(0, 1.5))]
+        : null;
+
     final titleText = Text(t.title,
         maxLines: widget.compact ? 2 : 3,
         overflow: TextOverflow.ellipsis,
-        style: PixelFonts.body(
-                size: 18,
-                color: done ? palette.textMuted : palette.textBright)
-            .copyWith(
-                fontWeight: FontWeight.w700,
-                decoration:
-                    done ? TextDecoration.lineThrough : TextDecoration.none,
-                decorationColor: PixelColors.emerald,
-                decorationThickness: 2));
+        style: PixelFonts.body(size: 18, color: titleColor).copyWith(
+            fontWeight: FontWeight.w800,
+            shadows: titleShadows,
+            decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+            decorationColor: palette.positive,
+            decorationThickness: 2));
+
     final title = t.hasProgressTracking
         ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             titleText,
-            const SizedBox(height: 10),
-            Text(t.progressLabel,
-                style: PixelFonts.body(size: 16, color: accent)),
             const SizedBox(height: 8),
+            Text(t.progressLabel,
+                style: PixelFonts.body(size: 15, color: accent)),
+            const SizedBox(height: 6),
             Semantics(
                 label: t.isMilestone
                     ? 'Milestone completion'
@@ -101,11 +143,15 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                     ? t.progressLabel
                     : '${(t.fraction * 100).round()} percent',
                 child: ExcludeSemantics(
-                    child: PixelProgressBar(
-                        value: t.fraction, fillColor: accent, height: 10))),
+                    child: RpgCraftProgressBar(
+                        value: t.fraction,
+                        fillColor: accent,
+                        height: 11,
+                        segments: 16))),
             const SizedBox(height: 8),
           ])
         : titleText;
+
     final check = IconButton(
         tooltip: t.hasProgressTracking
             ? 'View progress for ${t.title}'
@@ -114,42 +160,56 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                 : 'Complete ${t.title}',
         onPressed: widget.busy ? null : widget.onToggle,
         icon: t.hasProgressTracking
-            ? PixelIcon(t.isTimerDriven ? Icons.timer_outlined : Icons.add,
-                color: PixelColors.gold, size: 28)
+            ? (t.isTimerDriven
+                ? const RpgIcon('timer', size: 28)
+                : const RpgIcon('plus', size: 26))
             : AnimatedSwitcher(
-                duration: Duration(milliseconds: reduce ? 0 : 300),
+                duration: Duration(milliseconds: reduce ? 0 : 280),
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: a, child: child),
                 child: Container(
                     key: ValueKey(done),
-                    width: 30,
-                    height: 30,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
-                        color: done ? PixelColors.emerald : palette.bgCanvas,
+                        color: done
+                            ? craft.emeraldMid
+                            : isSide
+                                ? craft.bountyDark
+                                : craft.woodDark,
                         border: Border.all(
-                            color: done
-                                ? PixelColors.emerald
-                                : palette.trimMuted,
+                            color: done ? craft.emeraldLight : craft.goldMid,
                             width: 2),
-                        borderRadius: BorderRadius.circular(2)),
+                        borderRadius: BorderRadius.circular(3),
+                        boxShadow: [
+                          BoxShadow(
+                            color: craft.outline.withValues(alpha: 0.7),
+                            offset: const Offset(0, 1.5),
+                          ),
+                        ]),
                     child: done
                         ? PixelIcon(Icons.check,
-                            color: palette.bgCanvas, size: 23)
+                            color: craft.ctaText, size: 22)
                         : null)));
-    return RpgFrame(
-        trim: done
-            ? const Color(0xff7fa98b)
-            : t.questType == QuestType.main
-                ? palette.border
-                : palette.trimMuted,
-        background: done ? palette.bgCardDark : palette.bgCard,
+
+    final innerPadding = isMain
+        ? const EdgeInsets.fromLTRB(18, 22, 18, 22)
+        : isSide
+            ? const EdgeInsets.fromLTRB(16, 18, 14, 16)
+            : const EdgeInsets.fromLTRB(16, 14, 14, 14);
+
+    return RpgCraftFrame(
+        style: frameStyle,
+        withVines: isDaily,
+        backgroundOverride:
+            done && !isSide ? palette.bgCardDark : null,
         padding: EdgeInsets.zero,
         child: Stack(children: [
           InkWell(
               onTap: widget.onDetails,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(6),
               child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: innerPadding,
                   child: !widget.compact
                       ? Row(children: [
                           RpgIcon(t.questType.name, size: 32),
@@ -166,18 +226,18 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: PixelFonts.body(
-                                          size: 16,
-                                          color: PixelColors.textMuted)),
-                                if (t.questType == QuestType.daily &&
+                                          size: 15, color: mutedColor)),
+                                if (isDaily &&
                                     t.dailyReminderMinute != null) ...[
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 5),
                                   Text('Reminder ${dailyReminderLabel(t)}',
                                       style: PixelFonts.body(
-                                          size: 16, color: PixelColors.gold)),
+                                          size: 15, color: goldInk)),
                                 ],
+                                const SizedBox(height: 2),
                                 Text('+${questXp(t)} XP',
                                     style: PixelFonts.body(
-                                        size: 16, color: accent)),
+                                        size: 15, color: accent)),
                               ])),
                           check,
                         ])
@@ -185,16 +245,22 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                              if (t.questType == QuestType.main) ...[
-                                Text('MAIN MISSION',
-                                    style: PixelFonts.label(
-                                        color: PixelColors.gold)),
-                                const SizedBox(height: 14),
+                              if (isMain) ...[
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('MAIN MISSION',
+                                        style: PixelFonts.label(
+                                            size: 13.5, color: goldInk)),
+                                    const RpgIcon('main', size: 22),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
                                 if ((t.goalTitle ?? '').isNotEmpty) ...[
                                   Text(t.goalTitle!,
                                       style: PixelFonts.body(
-                                          size: 14,
-                                          color: PixelColors.textMuted)),
+                                          size: 14, color: mutedColor)),
                                   const SizedBox(height: 10),
                                 ],
                               ],
@@ -204,26 +270,25 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                 Expanded(child: title),
                                 check
                               ]),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               if ((t.description ?? '').isNotEmpty) ...[
                                 Text(t.description!,
                                     maxLines: 3,
                                     overflow: TextOverflow.ellipsis,
                                     style: PixelFonts.body(
-                                        size: 16,
-                                        color: PixelColors.textMuted)),
-                                const SizedBox(height: 14),
+                                        size: 15, color: mutedColor)),
+                                const SizedBox(height: 12),
                               ],
                               Text(questDeadline(t),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: PixelFonts.body(
-                                      size: 16, color: PixelColors.textMuted)),
+                                      size: 15, color: goldInk)),
                               Row(children: [
                                 Expanded(
                                     child: Text('+${questXp(t)} XP',
                                         style: PixelFonts.body(
-                                            size: 16, color: accent))),
+                                            size: 15, color: accent))),
                                 PixelIcon(
                                     t.hasProgressTracking
                                         ? Icons.arrow_forward
@@ -231,22 +296,22 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                             ? Icons.expand_less
                                             : Icons.expand_more,
                                     size: 20,
-                                    color: accent)
+                                    color: goldInk)
                               ]),
-                              if (t.questType == QuestType.main) ...[
-                                const SizedBox(height: 12),
+                              if (isMain) ...[
+                                const SizedBox(height: 10),
                                 Text(
                                     t.hasProgressTracking
                                         ? 'View mission progress →'
                                         : 'View mission details →',
                                     style: PixelFonts.body(
-                                        size: 14, color: PixelColors.gold)),
+                                        size: 14, color: goldInk)),
                               ],
                             ]))),
           Positioned(
-              left: 8,
-              right: 8,
-              bottom: 8,
+              left: 12,
+              right: 12,
+              bottom: 10,
               child: IgnorePointer(
                   child: AnimatedBuilder(
                       animation: _reward,
@@ -259,12 +324,12 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                   Offset(0, reduce ? 0 : -24 * _reward.value),
                               child: Container(
                                   padding: const EdgeInsets.all(6),
-                                  color: PixelColors.bgCanvas,
+                                  color: palette.bgCanvas,
                                   child: Text('+${questXp(t)} XP',
                                       textAlign: TextAlign.center,
                                       style: PixelFonts.body(
                                           size: 17,
-                                          color: PixelColors.emerald)))))))),
+                                          color: palette.positive)))))))),
         ]));
   }
 }

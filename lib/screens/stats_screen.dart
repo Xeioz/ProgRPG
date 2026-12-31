@@ -11,6 +11,7 @@ import '../services/database_service.dart';
 import '../services/stats_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/activity_heatmap_card.dart';
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/pixel_motion.dart';
 import '../widgets/pixel/pixel_widgets.dart';
@@ -169,10 +170,8 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
       backgroundColor: palette.bgCanvas,
       appBar: RpgAppBar.adaptive(
         context,
-        title: Text(
-          'PLAYER STATS',
-          style: PixelFonts.title(size: 12, color: palette.accent),
-        ),
+        woodHeader: false,
+        title: const Text('PLAYER STATS'),
         actions: [
           IconButton(
             tooltip: 'Hero card',
@@ -336,7 +335,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     'QUESTS DONE',
                     '${summary.completed + summary.mainCompleted + summary.sideCompleted}',
                     Icons.task_alt,
-                    PixelColors.emerald,
+                    palette.positive,
                   ),
                   _summaryCard(
                     width,
@@ -350,7 +349,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
                     'MISSED DAILY',
                     '${summary.missed}',
                     Icons.event_busy,
-                    PixelColors.fire,
+                    palette.danger,
                   ),
                   _summaryCard(
                     width,
@@ -366,6 +365,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           const SizedBox(height: 16),
           // Signature animated RPG Potion Tubes (alive visual habit trend!)
           PixelCard(
+            withVines: true,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,43 +412,39 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           Row(
             children: [
               Expanded(
-                child: TextButton(
+                child: RpgCraftButton(
+                  label: 'Weekly review',
+                  style: RpgButtonStyle.carvedOak,
+                  compact: true,
+                  fontSize: 13.5,
+                  icon: PixelIcon(
+                    Icons.calendar_view_week,
+                    size: 18,
+                    color: context.craft.woodTextPrimary,
+                  ),
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) => const WeeklyProgressScreen(),
                     ),
                   ),
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PixelIcon(Icons.calendar_view_week, size: 20),
-                        SizedBox(width: 6),
-                        Text('Weekly review'),
-                      ],
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: TextButton(
+                child: RpgCraftButton(
+                  label: 'Daily records',
+                  style: RpgButtonStyle.carvedOak,
+                  compact: true,
+                  fontSize: 13.5,
+                  icon: PixelIcon(
+                    Icons.history,
+                    size: 18,
+                    color: context.craft.woodTextPrimary,
+                  ),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const DailyRecordScreen(),
-                    ),
-                  ),
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PixelIcon(Icons.history, size: 20),
-                        SizedBox(width: 6),
-                        Text('Daily records'),
-                      ],
                     ),
                   ),
                 ),
@@ -464,6 +460,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
     final palette = context.realm;
     return PixelCard(
       goldBorder: true,
+      withVines: true,
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -484,10 +481,11 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             ],
           ),
           const SizedBox(height: 12),
-          PixelProgressBar(
+          RpgCraftProgressBar(
             value: (data.xp % 500) / 500,
-            fillColor: PixelColors.emerald,
+            fillColor: palette.positive,
             segments: 20,
+            height: 15,
           ),
           const SizedBox(height: 6),
           Text(
@@ -510,7 +508,8 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
     return SizedBox(
       width: width,
       child: PixelCard(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        withVines: true,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         child: Column(
           children: [
             PixelIcon(icon, size: 20, color: color),

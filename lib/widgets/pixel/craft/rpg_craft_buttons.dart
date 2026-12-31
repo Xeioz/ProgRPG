@@ -111,73 +111,77 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
               pal: pal,
               pressed: depressed,
             ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: !enabled
-                    ? null
-                    : () {
-                        AppSounds.click();
-                        widget.onPressed!();
-                      },
-                borderRadius: BorderRadius.circular(4),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minWidth: 48,
-                    minHeight: widget.compact ? 44 : 48,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.compact ? 12 : 16,
-                      vertical: widget.compact ? 10 : 12,
-                    ),
-                    child: widget.isLoading
-                        ? const Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (widget.icon != null) ...[
-                                IconTheme(
-                                  data: IconThemeData(color: fg, size: 18),
-                                  child: widget.icon!,
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    widget.label,
-                                    maxLines: 1,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontFamily: 'Monocraft',
-                                      fontFamilyFallback: const ['AppSans'],
-                                      fontSize: widget.fontSize,
-                                      fontWeight: FontWeight.w700,
-                                      color: fg,
-                                      shadows: [
-                                        Shadow(
-                                          color: shadow,
-                                          offset: const Offset(0, 1.5),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
+            child: ElevatedButton(
+              onPressed: !enabled
+                  ? null
+                  : () {
+                      AppSounds.click();
+                      widget.onPressed!();
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                disabledBackgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                foregroundColor: fg,
+                disabledForegroundColor: fg,
+                elevation: 0,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: Size(48, widget.compact ? 44 : 48),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.compact ? 12 : 16,
+                  vertical: widget.compact ? 10 : 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
+              child: widget.isLoading
+                  ? Semantics(
+                      label: 'Saving',
+                      liveRegion: true,
+                      child: const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          IconTheme(
+                            data: IconThemeData(color: fg, size: 18),
+                            child: widget.icon!,
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Monocraft',
+                                fontFamilyFallback: const ['AppSans'],
+                                fontSize: widget.fontSize,
+                                fontWeight: FontWeight.w700,
+                                color: fg,
+                                shadows: [
+                                  Shadow(
+                                    color: shadow,
+                                    offset: const Offset(0, 1.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),

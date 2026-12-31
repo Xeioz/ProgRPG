@@ -2,54 +2,78 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
-import 'rpg_frame.dart';
+import 'craft/rpg_craft.dart';
 import 'pixel_icon.dart';
+import 'rpg_frame.dart';
 
-/// Status-bar safe, inset feature header matching the dashboard navigation frame.
+/// Status-bar safe, handcrafted 16-bit feature header harmonized across all 4 realms.
+/// Defaults to carved-wood with braided rope, vines & sapphire corners (Timer,
+/// Calendar, Menu); set [woodHeader] to false for the indigo-rope variant (Stats).
 class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? title, leading;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
   final bool automaticallyImplyLeading;
   final double height;
-  const RpgAppBar(
-      {super.key,
-      this.title,
-      this.leading,
-      this.actions,
-      this.bottom,
-      this.automaticallyImplyLeading = true,
-      this.height = 72});
-  factory RpgAppBar.adaptive(BuildContext context,
-          {Widget? title,
-          Widget? leading,
-          List<Widget>? actions,
-          PreferredSizeWidget? bottom,
-          bool automaticallyImplyLeading = true,
-          Color? backgroundColor,
-          Color? foregroundColor,
-          double? elevation}) =>
+  final bool woodHeader;
+
+  const RpgAppBar({
+    super.key,
+    this.title,
+    this.leading,
+    this.actions,
+    this.bottom,
+    this.automaticallyImplyLeading = true,
+    this.height = 72,
+    this.woodHeader = true,
+  });
+
+  factory RpgAppBar.adaptive(
+    BuildContext context, {
+    Widget? title,
+    Widget? leading,
+    List<Widget>? actions,
+    PreferredSizeWidget? bottom,
+    bool automaticallyImplyLeading = true,
+    bool woodHeader = true,
+    Color? backgroundColor,
+    Color? foregroundColor,
+    double? elevation,
+  }) =>
       RpgAppBar(
-          title: title,
-          leading: leading,
-          actions: actions,
-          bottom: bottom,
-          automaticallyImplyLeading: automaticallyImplyLeading,
-          height: MediaQuery.textScalerOf(context).scale(16) > 24 ? 112 : 72);
+        title: title,
+        leading: leading,
+        actions: actions,
+        bottom: bottom,
+        automaticallyImplyLeading: automaticallyImplyLeading,
+        woodHeader: woodHeader,
+        height: MediaQuery.textScalerOf(context).scale(16) > 24 ? 112 : 72,
+      );
+
   @override
   Size get preferredSize =>
       Size.fromHeight(height + (bottom?.preferredSize.height ?? 0));
+
   @override
   Widget build(BuildContext context) {
     final palette = context.realm;
+    final craft = context.craft;
+    final iconColor = woodHeader
+        ? (craft.isLight ? craft.woodTextPrimary : craft.goldGlow)
+        : palette.textBright;
+    final titleColor = woodHeader
+        ? (craft.isLight ? const Color(0xFF241306) : craft.goldGlow)
+        : palette.accent;
+
     final back = leading ??
         (automaticallyImplyLeading && Navigator.canPop(context)
             ? IconButton(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 onPressed: () => Navigator.maybePop(context),
-                icon: PixelIcon(Icons.arrow_back, color: palette.textBright))
+                icon: PixelIcon(Icons.arrow_back, color: iconColor))
             : null);
     final items = actions ?? const <Widget>[];
+
     return ColoredBox(
         color: palette.bgCanvas,
         child: SafeArea(
@@ -57,10 +81,14 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: RpgFrame(
-                    trim: palette.border,
-                    background: palette.navBg,
+                    craftStyle: woodHeader
+                        ? RpgCraftStyle.carvedWood
+                        : RpgCraftStyle.indigoRope,
+                    withVines: woodHeader,
+                    sapphireCorners: true,
+                    braided: true,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Column(children: [
                       SizedBox(
                           height: height - 20,
@@ -93,7 +121,10 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                                         constraints: const BoxConstraints(
                                           maxWidth: 44,
                                         ),
-                                        child: item,
+                                        child: IconTheme(
+                                          data: IconThemeData(color: iconColor),
+                                          child: item,
+                                        ),
                                       ),
                                   ]),
                                   Positioned.fill(
@@ -108,8 +139,21 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
                                             alignment: titleAlign,
                                             child: DefaultTextStyle(
                                               style: PixelFonts.title(
-                                                  size: 14,
-                                                  color: palette.accent),
+                                                size: 16,
+                                                color: titleColor,
+                                              ).copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 1.0,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: woodHeader
+                                                        ? craft.woodTextShadow
+                                                        : Colors.black54,
+                                                    offset:
+                                                        const Offset(0, 1.5),
+                                                  ),
+                                                ],
+                                              ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               textAlign: canCenter
