@@ -166,6 +166,9 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
   Widget _buildPage(BuildContext context) {
     final data = _data;
     final palette = context.realm;
+    final craft = context.craft;
+    final actionIconColor =
+        craft.isLight ? craft.woodTextPrimary : craft.goldBright;
     return Scaffold(
       backgroundColor: palette.bgCanvas,
       appBar: RpgAppBar.adaptive(
@@ -179,7 +182,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               context,
               MaterialPageRoute(builder: (_) => const HeroCardScreen()),
             ),
-            icon: PixelIcon(Icons.badge_outlined, color: palette.textBright),
+            icon: PixelIcon(Icons.badge_outlined, color: actionIconColor),
           ),
           IconButton(
             tooltip: 'Completion history',
@@ -190,13 +193,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               );
               if (mounted) await _load();
             },
-            icon: PixelIcon(Icons.history, color: palette.textBright),
+            icon: PixelIcon(Icons.history, color: actionIconColor),
           ),
           if (!_timeView)
             IconButton(
               tooltip: 'Refresh stats',
               onPressed: _load,
-              icon: PixelIcon(Icons.refresh, color: palette.textBright),
+              icon: PixelIcon(Icons.refresh, color: actionIconColor),
             ),
         ],
       ),
@@ -366,6 +369,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
           // Signature animated RPG Potion Tubes (alive visual habit trend!)
           PixelCard(
             withVines: true,
+            hangingVines: true,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

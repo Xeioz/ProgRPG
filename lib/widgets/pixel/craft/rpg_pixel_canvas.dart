@@ -231,7 +231,7 @@ class PixelCanvas {
     }
   }
 
-  /// Organic pixel emerald vines & leaves hugging a card corner (1:1 crisp scale).
+  /// Organic pixel vines wrapping/circling around a corner and along rails.
   void drawCornerVine(
     int cornerX,
     int cornerY,
@@ -246,17 +246,17 @@ class PixelCanvas {
       (8, 1),
       (9, 1),
       (10, 2),
-      (11, 2),
+      (11, 3),
       (12, 3),
       (13, 2),
-      (14, 2),
+      (14, 1),
       (2, 6),
       (2, 7),
       (1, 8),
-      (1, 9),
-      (2, 10),
-      (2, 11),
-      (3, 12),
+      (2, 9),
+      (3, 10),
+      (3, 11),
+      (2, 12),
     ];
     for (final pt in stemPts) {
       if (pt.$1 > maxReach || pt.$2 > maxReach) continue;
@@ -277,10 +277,105 @@ class PixelCanvas {
     }
 
     leaf(8, 0);
-    leaf(11, 3);
-    leaf(14, 1);
+    leaf(12, 4);
     leaf(0, 8);
-    leaf(3, 10);
+    leaf(4, 10);
+  }
+
+  /// Organic circling vine coils wrapping over-and-under a horizontal rail.
+  void drawWrappingVineH(
+    int startX,
+    int endX,
+    int railY,
+    RpgCraftPalette pal, {
+    bool topRail = true,
+  }) {
+    if (endX - startX < 28) return;
+    final inDir = topRail ? 1 : -1;
+    // Asymmetric organic coil placements so it never reads as mechanical tinsel
+    final span = endX - startX;
+    final anchors = <int>[
+      startX + (span * 0.16).round(),
+      startX + (span * 0.44).round(),
+      startX + (span * 0.76).round(),
+    ];
+    for (var idx = 0; idx < anchors.length; idx++) {
+      final ax = anchors[idx];
+      if (ax < startX + 4 || ax > endX - 10) continue;
+      // Diagonal vine coil wrapping over the braided rope (4-5px wide spiral)
+      for (int i = 0; i < 6; i++) {
+        final gx = ax + i;
+        final gy = railY + (i ~/ 2);
+        dot(gx, gy + 1, pal.vineOutline);
+        dot(gx, gy, i.isEven ? pal.vineDark : pal.vineMid);
+      }
+      // Small organic leaf pair sprouting off the coil
+      final leafY = railY + (idx.isEven ? -inDir : inDir * 3);
+      dot(ax + 2, leafY, pal.vineBright);
+      dot(ax + 3, leafY, pal.vineMid);
+      dot(ax + 3, leafY + inDir, pal.vineDark);
+      dot(ax + 5, railY + inDir * 2, pal.vineMid);
+      dot(ax + 6, railY + inDir * 2, pal.vineBright);
+    }
+  }
+
+  /// Organic circling vine coils wrapping over-and-under a vertical rail.
+  void drawWrappingVineV(
+    int railX,
+    int startY,
+    int endY,
+    RpgCraftPalette pal, {
+    bool leftRail = true,
+  }) {
+    if (endY - startY < 24) return;
+    final inDir = leftRail ? 1 : -1;
+    final midY = startY + ((endY - startY) * (leftRail ? 0.38 : 0.62)).round();
+    for (int i = 0; i < 6; i++) {
+      final gy = midY + i;
+      final gx = railX + (i ~/ 2);
+      dot(gx + 1, gy, pal.vineOutline);
+      dot(gx, gy, i.isEven ? pal.vineDark : pal.vineMid);
+    }
+    dot(railX + inDir * 3, midY + 2, pal.vineBright);
+    dot(railX + inDir * 3, midY + 3, pal.vineMid);
+    dot(railX - inDir, midY + 4, pal.vineMid);
+  }
+
+  /// Graceful asymmetric hanging/draping vine tendrils dropping down from the
+  /// top-right rail ONLY on cards with open breathing space (user sketch #2!).
+  void drawHangingVineCluster(
+    int anchorX,
+    int startY,
+    int lengthUnits,
+    RpgCraftPalette pal,
+  ) {
+    if (lengthUnits < 8) return;
+    // Primary longer swaying tendril
+    void drawTendril(int baseX, int topY, int len, int swaySign) {
+      for (int step = 0; step < len; step++) {
+        final sway = (math.sin(step * 0.42) * 1.6 * swaySign).round();
+        final gx = baseX + sway;
+        final gy = topY + step;
+        // Thin woody/mossy stem with subtle shadow
+        dot(gx + 1, gy, pal.vineOutline);
+        dot(gx, gy, step % 3 == 0 ? pal.vineDark : pal.vineMid);
+
+        // Alternating small organic pixel leaves along the hanging tendril
+        if (step >= 2 && step < len - 1 && step % 3 == 0) {
+          final side = (step ~/ 3).isEven ? -1 : 1;
+          dot(gx + side, gy, pal.vineMid);
+          dot(gx + side * 2, gy, pal.vineBright);
+          dot(gx + side, gy + 1, pal.vineDark);
+        }
+      }
+      // Delicate leaf bud tip at the bottom of the hanging vine
+      final tipX = baseX + (math.sin(len * 0.42) * 1.6 * swaySign).round();
+      dot(tipX, topY + len, pal.vineBright);
+      dot(tipX - 1, topY + len - 1, pal.vineMid);
+    }
+
+    drawTendril(anchorX, startY, lengthUnits, 1);
+    drawTendril(anchorX - 8, startY, (lengthUnits * 0.65).round(), -1);
   }
 
   /// Carved mahogany / oak / sunlit-birch wood fill with gentle organic grain.
@@ -491,22 +586,98 @@ class PixelCanvas {
     dot(x + dir * 4, y + 3, pal.vineMid);
   }
 
-  /// Crisp golden crown emblem for `MAJOR QUEST`.
+  /// Lush curving gold-and-woody vine branch wrapping around signboard ends.
+  void drawSignboardScrollBranch(
+    int anchorX,
+    int midY,
+    bool pointingLeft,
+    RpgCraftPalette pal,
+  ) {
+    final d = pointingLeft ? -1 : 1;
+    // Curved woody vine branch extending outward & curling up/down
+    final branch = <(int, int)>[
+      (0, 0),
+      (1, 0),
+      (2, -1),
+      (3, -1),
+      (4, -2),
+      (5, -2),
+      (6, -1),
+      (7, -2),
+      (8, -3),
+      (9, -3),
+      (2, 1),
+      (3, 2),
+      (4, 2),
+      (5, 3),
+      (6, 3),
+      (7, 2),
+      (8, 3),
+    ];
+    for (final pt in branch) {
+      final gx = anchorX + d * pt.$1;
+      final gy = midY + pt.$2;
+      dot(gx, gy + 1, pal.outline);
+      dot(gx, gy, pt.$1 < 5 ? pal.goldMid : pal.woodWarm);
+    }
+    // Gold scroll spiral curling into the signboard face
+    dot(anchorX - d * 1, midY - 2, pal.goldBright);
+    dot(anchorX - d * 2, midY - 2, pal.goldMid);
+    dot(anchorX - d * 2, midY - 1, pal.goldDark);
+    dot(anchorX - d * 1, midY + 2, pal.goldBright);
+    dot(anchorX - d * 2, midY + 2, pal.goldMid);
+    dot(anchorX - d * 2, midY + 1, pal.goldDark);
+
+    // Lush 2-tone moss-green leaf clusters along the upper & lower vine branch
+    void leafCluster(int lx, int ly) {
+      final gx = anchorX + d * lx;
+      final gy = midY + ly;
+      dot(gx, gy, pal.vineBright);
+      dot(gx + d, gy, pal.vineMid);
+      dot(gx, gy + 1, pal.vineMid);
+      dot(gx + d, gy + 1, pal.vineDark);
+    }
+
+    leafCluster(3, -3);
+    leafCluster(6, -4);
+    leafCluster(9, -5);
+    leafCluster(10, -2);
+    leafCluster(4, 3);
+    leafCluster(7, 4);
+    leafCluster(9, 2);
+  }
+
+  /// Crisp fuller golden crown emblem seated into the top of `MAIN QUESTS` signboard.
   void drawCrownEmblem(int centerX, int topY, RpgCraftPalette pal) {
-    final x = centerX - 5;
+    final x = centerX - 7;
     final y = topY;
-    // Crown base + 3 peaks
-    fill(x + 1, y + 5, 9, 2, pal.outline);
-    fill(x + 2, y + 4, 7, 2, pal.goldMid);
-    fill(x + 2, y + 5, 7, 1, pal.goldShadow);
+    // Crown dark silhouette
+    fill(x + 1, y + 6, 13, 3, pal.outline);
+    fill(x + 1, y + 2, 3, 5, pal.outline);
+    fill(x + 5, y + 1, 5, 6, pal.outline);
+    fill(x + 11, y + 2, 3, 5, pal.outline);
+
+    // Crown golden band + 3 tall royal peaks
+    fill(x + 2, y + 5, 11, 3, pal.goldMid);
+    fill(x + 2, y + 7, 11, 1, pal.goldShadow);
+    fill(x + 2, y + 5, 11, 1, pal.goldBright);
     // Left, center, right peaks
-    fill(x + 1, y + 2, 2, 3, pal.goldMid);
-    dot(x + 1, y + 1, pal.goldGlow);
-    fill(x + 4, y + 1, 3, 4, pal.goldBright);
-    dot(x + 5, y, pal.goldGlow);
-    fill(x + 8, y + 2, 2, 3, pal.goldMid);
-    dot(x + 9, y + 1, pal.goldGlow);
-    // Center ruby/sapphire gem on crown band
-    dot(x + 5, y + 4, pal.gemBright);
+    fill(x + 2, y + 3, 2, 3, pal.goldMid);
+    dot(x + 2, y + 2, pal.goldGlow);
+    fill(x + 6, y + 2, 3, 4, pal.goldBright);
+    dot(x + 7, y + 1, pal.goldGlow);
+    fill(x + 11, y + 3, 2, 3, pal.goldMid);
+    dot(x + 12, y + 2, pal.goldGlow);
+
+    // Center jewel + side studs on crown band
+    dot(x + 7, y + 6, pal.gemBright);
+    dot(x + 4, y + 6, pal.goldGlow);
+    dot(x + 10, y + 6, pal.goldGlow);
+
+    // Flanking tiny golden sparkle stars
+    dot(x - 2, y + 3, pal.goldGlow);
+    dot(x + 16, y + 3, pal.goldGlow);
+    dot(x - 4, y + 5, pal.goldBright);
+    dot(x + 18, y + 5, pal.goldBright);
   }
 }

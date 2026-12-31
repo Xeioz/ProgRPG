@@ -164,6 +164,7 @@ class _MenuScreenState extends State<MenuScreen> {
                       RpgCraftFrame(
                         style: RpgCraftStyle.carvedWood,
                         withVines: true,
+                        hangingVines: true,
                         sapphireCorners: true,
                         padding: const EdgeInsets.all(16),
                         child: Row(

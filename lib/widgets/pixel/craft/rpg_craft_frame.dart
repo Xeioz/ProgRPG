@@ -38,6 +38,7 @@ class RpgCraftFrame extends StatelessWidget {
   final RpgCraftStyle style;
   final EdgeInsetsGeometry padding;
   final bool withVines;
+  final bool hangingVines;
   final bool sapphireCorners;
   final bool braided;
   final bool warmOak;
@@ -51,6 +52,7 @@ class RpgCraftFrame extends StatelessWidget {
     this.style = RpgCraftStyle.indigoRope,
     this.padding = const EdgeInsets.all(14),
     this.withVines = false,
+    this.hangingVines = false,
     this.sapphireCorners = true,
     this.braided = true,
     this.warmOak = false,
@@ -75,6 +77,7 @@ class RpgCraftFrame extends StatelessWidget {
           style: style,
           pal: pal,
           withVines: withVines,
+          hangingVines: hangingVines,
           sapphireCorners: sapphireCorners,
           braided: braided,
           accentGemColor: accentGemColor,
@@ -186,6 +189,7 @@ class _CraftFrameFgPainter extends CustomPainter {
   final RpgCraftStyle style;
   final RpgCraftPalette pal;
   final bool withVines;
+  final bool hangingVines;
   final bool sapphireCorners;
   final bool braided;
   final Color? accentGemColor;
@@ -195,6 +199,7 @@ class _CraftFrameFgPainter extends CustomPainter {
     required this.style,
     required this.pal,
     required this.withVines,
+    required this.hangingVines,
     required this.sapphireCorners,
     required this.braided,
     required this.accentGemColor,
@@ -259,13 +264,24 @@ class _CraftFrameFgPainter extends CustomPainter {
     pc.fill(4, 4, w - 8, 1, pal.goldDark.withValues(alpha: 0.55));
     pc.fill(4, h - 5, w - 8, 1, pal.goldDark.withValues(alpha: 0.55));
 
-    // Optional corner emerald vines (drawn under clasps so gems pop cleanly)
+    // Organic wrapping vines circling along the rails + subtle corner vines
     if (withVines && w >= 24 && h >= 18) {
-      final reach = math.min(14, (h ~/ 2) - 1);
+      final reach = math.min(13, (h ~/ 2) - 1);
       pc.drawCornerVine(0, 0, 1, 1, pal, maxReach: reach);
       pc.drawCornerVine(w - 1, 0, -1, 1, pal, maxReach: reach);
       pc.drawCornerVine(0, h - 1, 1, -1, pal, maxReach: reach);
       pc.drawCornerVine(w - 1, h - 1, -1, -1, pal, maxReach: reach);
+      // Circling vine coils wrapping around the horizontal & vertical rails
+      pc.drawWrappingVineH(12, w - 12, 1, pal, topRail: true);
+      pc.drawWrappingVineH(12, w - 12, h - 4, pal, topRail: false);
+      pc.drawWrappingVineV(1, 10, h - 10, pal, leftRail: true);
+      pc.drawWrappingVineV(w - 4, 10, h - 10, pal, leftRail: false);
+    }
+
+    // Graceful draping hanging vines ONLY when card explicitly has breathing room
+    if (hangingVines && w >= 90 && h >= 44) {
+      final drapeLen = math.min(18, (h * 0.30).round());
+      pc.drawHangingVineCluster(w - 22, 4, drapeLen, pal);
     }
 
     // 4 1:1 ornate filigree clasps + sapphire corner gems
@@ -308,10 +324,16 @@ class _CraftFrameFgPainter extends CustomPainter {
     }
 
     if (withVines && w >= 28 && h >= 18) {
-      pc.drawCornerVine(0, 0, 1, 1, pal);
-      pc.drawCornerVine(w - 1, 0, -1, 1, pal);
-      pc.drawCornerVine(0, h - 1, 1, -1, pal);
-      pc.drawCornerVine(w - 1, h - 1, -1, -1, pal);
+      pc.drawCornerVine(0, 0, 1, 1, pal, maxReach: 11);
+      pc.drawCornerVine(w - 1, 0, -1, 1, pal, maxReach: 11);
+      pc.drawCornerVine(0, h - 1, 1, -1, pal, maxReach: 11);
+      pc.drawCornerVine(w - 1, h - 1, -1, -1, pal, maxReach: 11);
+      pc.drawWrappingVineH(14, w - 14, 1, pal, topRail: true);
+      pc.drawWrappingVineH(14, w - 14, h - 4, pal, topRail: false);
+    }
+    if (hangingVines && w >= 90 && h >= 44) {
+      final drapeLen = math.min(15, (h * 0.25).round());
+      pc.drawHangingVineCluster(w - 20, 4, drapeLen, pal);
     }
 
     if (w >= 18 && h >= 14) {
@@ -515,6 +537,7 @@ class _CraftFrameFgPainter extends CustomPainter {
       old.style != style ||
       old.pal != pal ||
       old.withVines != withVines ||
+      old.hangingVines != hangingVines ||
       old.sapphireCorners != sapphireCorners ||
       old.braided != braided ||
       old.accentGemColor != accentGemColor ||
@@ -819,24 +842,33 @@ class RpgSectionHeader extends StatelessWidget {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          CustomPaint(
-            painter: _WoodSectionRibbonPainter(pal, crowned: crowned),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                28,
-                crowned ? 14 : 7,
-                28,
-                7,
-              ),
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: PixelFonts.title(size: 14, color: pal.woodTextGold)
-                    .copyWith(
-                  letterSpacing: 1.2,
-                  shadows: const [
-                    Shadow(color: Colors.black87, offset: Offset(0, 1.5)),
-                  ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 256),
+            child: CustomPaint(
+              painter: _WoodSectionRibbonPainter(pal, crowned: crowned),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  42,
+                  crowned ? 18 : 10,
+                  42,
+                  10,
+                ),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: PixelFonts.title(
+                    size: 14.5,
+                    color: pal.isLight ? const Color(0xFF241306) : pal.goldGlow,
+                  ).copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.3,
+                    shadows: [
+                      Shadow(
+                        color: pal.woodTextShadow,
+                        offset: const Offset(0, 1.5),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -935,20 +967,42 @@ class _WoodSectionRibbonPainter extends CustomPainter {
     final pc = PixelCanvas(canvas, px: 2.0);
     final w = pc.cols(size.width);
     final h = pc.rows(size.height);
-    if (w < 24 || h < 10) return;
+    if (w < 40 || h < 12) return;
 
-    final top = crowned ? 5 : 1;
-    final barH = h - top - 1;
-    // Wood ribbon plank
-    pc.fill(6, top, w - 12, barH, pal.outline);
-    pc.drawWoodPlank(7, top + 1, w - 14, barH - 2, pal);
-    pc.fill(8, top + 1, w - 16, 1, pal.goldMid);
-    pc.fill(8, top + barH - 2, w - 16, 1, pal.goldDark);
+    final top = crowned ? 6 : 2;
+    final barH = h - top - 2;
+    final left = 13;
+    final right = w - 13;
+    final barW = right - left;
 
-    // Side vine/gold flourishes hugging left & right of ribbon
-    pc.drawLeafFlourish(7, top + (barH ~/ 2) - 2, true, pal);
-    pc.drawLeafFlourish(w - 8, top + (barH ~/ 2) - 2, false, pal);
+    // Carved medieval wooden tavern signboard body
+    pc.fill(left, top, barW, barH, pal.outline);
+    pc.drawWoodPlank(left + 1, top + 1, barW - 2, barH - 2, pal);
 
+    // Finished double-beveled bronze/gold top & bottom signboard rails
+    pc.fill(left + 2, top + 1, barW - 4, 1, pal.goldBright);
+    pc.fill(left + 2, top + 2, barW - 4, 1, pal.goldDark);
+    pc.fill(left + 2, top + barH - 3, barW - 4, 1, pal.goldMid);
+    pc.fill(left + 2, top + barH - 2, barW - 4, 1, pal.goldShadow);
+
+    // Finished gold beveled corner end-caps on all 4 corners (no raw cut-off corners!)
+    void endCap(int cx, int cy) {
+      pc.fill(cx, cy, 4, 4, pal.outline);
+      pc.fill(cx + 1, cy + 1, 2, 2, pal.goldMid);
+      pc.dot(cx + 1, cy + 1, pal.goldGlow);
+    }
+
+    endCap(left, top);
+    endCap(right - 4, top);
+    endCap(left, top + barH - 4);
+    endCap(right - 4, top + barH - 4);
+
+    // Lush curving gold scrollwork & woody vine branches embracing BOTH ends!
+    final midY = top + barH ~/ 2;
+    pc.drawSignboardScrollBranch(left + 1, midY, true, pal);
+    pc.drawSignboardScrollBranch(right - 2, midY, false, pal);
+
+    // Seated royal golden crown + sparkle stars for MAIN QUESTS
     if (crowned) {
       pc.drawCrownEmblem(w ~/ 2, 0, pal);
     }

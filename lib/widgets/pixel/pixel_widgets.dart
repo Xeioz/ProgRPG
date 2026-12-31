@@ -15,6 +15,7 @@ class PixelCard extends StatelessWidget {
   final bool goldBorder;
   final RpgCraftStyle craftStyle;
   final bool withVines;
+  final bool hangingVines;
 
   const PixelCard({
     super.key,
@@ -25,6 +26,7 @@ class PixelCard extends StatelessWidget {
     this.goldBorder = false,
     this.craftStyle = RpgCraftStyle.indigoRope,
     this.withVines = false,
+    this.hangingVines = false,
   });
 
   @override
@@ -32,6 +34,7 @@ class PixelCard extends StatelessWidget {
     return RpgCraftFrame(
       style: craftStyle,
       withVines: withVines,
+      hangingVines: hangingVines,
       backgroundOverride: background,
       padding: padding.add(const EdgeInsets.all(4)),
       child: child,

@@ -201,6 +201,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     return RpgCraftFrame(
         style: frameStyle,
         withVines: isDaily,
+        hangingVines: isDaily,
         backgroundOverride:
             done && !isSide ? palette.bgCardDark : null,
         padding: EdgeInsets.zero,
