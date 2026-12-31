@@ -40,8 +40,11 @@ class RpgHomeTopBar extends StatelessWidget {
       'ProgRPG',
       key: const ValueKey('app-brand'),
       textAlign: TextAlign.center,
-      style: PixelFonts.title(size: 17, color: pal.woodTextPrimary).copyWith(
-        letterSpacing: 1.2,
+      style: PixelFonts.title(
+        size: 18,
+        color: pal.isLight ? pal.woodTextPrimary : pal.goldGlow,
+      ).copyWith(
+        letterSpacing: 1.3,
         fontWeight: FontWeight.w800,
         shadows: [
           Shadow(color: pal.woodTextShadow, offset: const Offset(0, 2)),
@@ -88,26 +91,26 @@ class RpgHomeTopBar extends StatelessWidget {
     return CustomPaint(
       painter: _HomeTopBarCompositePainter(pal),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Row(
           children: [
             // Left recessed alcove (Bell)
             SizedBox(
-              width: 46,
+              width: 50,
               child: Center(child: bellAction),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             // Center carved wood plaque (`+`  ProgRPG  Chest)
             Expanded(
               child: Row(
                 children: [
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                   RpgSquareSlotButton(
                     key: createKey,
                     tooltip: 'Create quest',
                     onPressed: onCreate,
                     icon: createIcon,
-                    size: 38,
+                    size: 36,
                   ),
                   Expanded(
                     child: Center(
@@ -124,16 +127,16 @@ class RpgHomeTopBar extends StatelessWidget {
                     tooltip: 'Avatar rewards',
                     onPressed: onRewards,
                     icon: rewardsIcon,
-                    size: 38,
+                    size: 36,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 6),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             // Right recessed alcove (Hero Profile)
             SizedBox(
-              width: 46,
+              width: 50,
               child: Center(child: profileAction),
             ),
           ],
@@ -143,9 +146,10 @@ class RpgHomeTopBar extends StatelessWidget {
   }
 }
 
-/// Unified single-piece Top App Bar: continuous outer gold-and-outline craft
-/// silhouette with seamlessly recessed Bell/Hero alcoves, a warm braided wood
-/// center plaque, sloped gold divider brackets, and subtle corner pixel vines.
+/// Unified single-piece Top App Bar: continuous carved gold-filigree guild HUD
+/// bar with recessed Bell/Hero alcoves on the outer wings, angled beveled gold
+/// carpentry brackets locking the braided mahogany center plaque in place, and
+/// crisp uncluttered corner sapphire clasps.
 class _HomeTopBarCompositePainter extends CustomPainter {
   final RpgCraftPalette pal;
   const _HomeTopBarCompositePainter(this.pal);
@@ -155,71 +159,97 @@ class _HomeTopBarCompositePainter extends CustomPainter {
     final pc = PixelCanvas(canvas, px: 2.0);
     final w = pc.cols(size.width);
     final h = pc.rows(size.height);
-    if (w < 60 || h < 20) return;
+    if (w < 64 || h < 20) return;
 
-    final wingW = 28; // 56 logical px recessed alcoves
+    final wingW = 28; // 56 logical px alcoves
     final centerLeft = wingW;
     final centerRight = w - wingW;
     final centerW = centerRight - centerLeft;
 
-    // 1. Continuous outer silhouette across the entire Top Bar
-    pc.fill(0, 0, w, h, pal.outline);
+    // 1. Continuous outer HUD bar silhouette with stepped RPG corners
+    pc.fill(2, 0, w - 4, h, pal.outline);
+    pc.fill(1, 1, w - 2, h - 2, pal.outline);
+    pc.fill(0, 2, w, h - 4, pal.outline);
 
-    // 2. Left & right recessed alcoves (matching card interior weave!)
-    pc.drawIndigoInterior(2, 2, wingW - 2, h - 4, pal);
-    pc.drawIndigoInterior(centerRight, 2, wingW - 2, h - 4, pal);
+    // 2. Left & right recessed alcove interiors (woven realm texture)
+    pc.drawIndigoInterior(2, 2, wingW - 1, h - 4, pal);
+    pc.drawIndigoInterior(centerRight - 1, 2, wingW - 1, h - 4, pal);
 
-    // 3. Center carved wood plaque seamlessly nested between alcoves
+    // 3. Center carved wood plaque sitting proudly in the middle
     pc.drawWoodPlank(centerLeft, 2, centerW, h - 4, pal);
 
-    // 4. Continuous top & bottom outer gold rails + braided rope on center span
-    pc.fill(1, 1, w - 2, 1, pal.goldBright);
-    pc.fill(1, 2, w - 2, 1, pal.goldDark);
-    pc.fill(1, h - 3, w - 2, 1, pal.goldMid);
-    pc.fill(1, h - 2, w - 2, 1, pal.goldShadow);
+    // 4. Continuous gold outer rails across wings + braided rope on wood center
+    pc.fill(6, 1, wingW - 6, 1, pal.goldBright);
+    pc.fill(6, 2, wingW - 6, 1, pal.goldMid);
+    pc.fill(6, 3, wingW - 6, 1, pal.goldShadow);
+    pc.fill(6, h - 4, wingW - 6, 1, pal.goldShadow);
+    pc.fill(6, h - 3, wingW - 6, 1, pal.goldMid);
+    pc.fill(6, h - 2, wingW - 6, 1, pal.goldDark);
 
-    // Left & right outer vertical brass edge rails
-    pc.fill(1, 2, 1, h - 4, pal.goldBright);
-    pc.fill(2, 2, 1, h - 4, pal.goldDark);
-    pc.fill(w - 3, 2, 1, h - 4, pal.goldDark);
-    pc.fill(w - 2, 2, 1, h - 4, pal.goldBright);
+    pc.fill(centerRight, 1, wingW - 6, 1, pal.goldBright);
+    pc.fill(centerRight, 2, wingW - 6, 1, pal.goldMid);
+    pc.fill(centerRight, 3, wingW - 6, 1, pal.goldShadow);
+    pc.fill(centerRight, h - 4, wingW - 6, 1, pal.goldShadow);
+    pc.fill(centerRight, h - 3, wingW - 6, 1, pal.goldMid);
+    pc.fill(centerRight, h - 2, wingW - 6, 1, pal.goldDark);
 
-    // Braided gold rope across center wood span
-    pc.drawTiledRopeH(centerLeft + 3, centerRight - 3, 1, pal);
-    pc.drawTiledRopeH(centerLeft + 3, centerRight - 3, h - 4, pal);
+    // Outer left & right vertical gold rims
+    pc.fill(1, 6, 1, h - 12, pal.goldBright);
+    pc.fill(2, 6, 1, h - 12, pal.goldMid);
+    pc.fill(3, 6, 1, h - 12, pal.goldShadow);
+    pc.fill(w - 4, 6, 1, h - 12, pal.goldShadow);
+    pc.fill(w - 3, 6, 1, h - 12, pal.goldMid);
+    pc.fill(w - 2, 6, 1, h - 12, pal.goldBright);
 
-    // 5. Graceful sloped gold divider brackets joining wings to wood center
-    void paintSeamBracket(int sx) {
-      pc.fill(sx - 1, 2, 3, h - 4, pal.outline);
-      pc.fill(sx, 2, 1, h - 4, pal.goldMid);
-      // Top & bottom small diamond gold clasps (clean, NOT chunky stacked gems!)
-      pc.fill(sx - 2, 1, 5, 4, pal.outline);
-      pc.fill(sx - 1, 2, 3, 2, pal.goldMid);
-      pc.dot(sx, 2, pal.goldGlow);
-      pc.fill(sx - 2, h - 5, 5, 4, pal.outline);
-      pc.fill(sx - 1, h - 4, 3, 2, pal.goldMid);
-      pc.dot(sx, h - 4, pal.goldGlow);
-      // Subtle angled filigree ticks pointing into the wood plaque
-      final dir = sx == centerLeft ? 1 : -1;
-      pc.dot(sx + dir * 2, 5, pal.goldBright);
-      pc.dot(sx + dir * 3, 4, pal.goldMid);
-      pc.dot(sx + dir * 2, h - 6, pal.goldBright);
-      pc.dot(sx + dir * 3, h - 5, pal.goldMid);
+    // Woven braided gold rope across the center plaque top & bottom
+    pc.drawTiledRopeH(centerLeft + 2, centerRight - 2, 1, pal);
+    pc.drawTiledRopeH(centerLeft + 2, centerRight - 2, h - 4, pal);
+
+    // 5. Angled gold carpentry brackets gracefully locking center wood to wings
+    void paintJoinBracket(int sx, int inward) {
+      // Recessed wood/brass vertical pillar (2px gold + 1px dark groove)
+      pc.fill(sx - inward, 2, 1, h - 4, pal.outline);
+      pc.fill(sx, 2, 1, h - 4, pal.goldBright);
+      pc.fill(sx + inward, 2, 1, h - 4, pal.goldMid);
+      pc.fill(sx + inward * 2, 4, 1, h - 8, pal.woodDeep);
+
+      // Sloped triangular gold corner gussets pointing into the center wood
+      for (int s = 0; s < 5; s++) {
+        for (int t = 0; t < 5 - s; t++) {
+          final gx = sx + inward * (1 + s);
+          final gyTop = 3 + t;
+          final gyBot = h - 4 - t;
+          final col = (s + t == 4)
+              ? pal.goldBright
+              : (s == 0 || t == 0)
+                  ? pal.goldMid
+                  : pal.goldDark;
+          pc.dot(gx, gyTop, col);
+          pc.dot(gx, gyBot, col);
+        }
+      }
+
+      // Small sapphire accent dot nestled at top & bottom seam corners
+      pc.dot(sx + inward, 4, pal.gemBright);
+      pc.dot(sx + inward, h - 5, pal.gemBright);
     }
 
-    paintSeamBracket(centerLeft);
-    paintSeamBracket(centerRight);
+    paintJoinBracket(centerLeft, 1);
+    paintJoinBracket(centerRight - 1, -1);
 
-    // 6. Subtle medieval pixel vines on the 4 outer corners + sapphire clasps
-    pc.drawCornerVine(0, 0, 1, 1, pal, maxReach: 10);
-    pc.drawCornerVine(w - 1, 0, -1, 1, pal, maxReach: 10);
-    pc.drawCornerVine(0, h - 1, 1, -1, pal, maxReach: 10);
-    pc.drawCornerVine(w - 1, h - 1, -1, -1, pal, maxReach: 10);
-
+    // 6. Clean, uncluttered outer corner clasps + tiny delicate leaf accents
     pc.drawCornerGem(0, 0, pal);
     pc.drawCornerGem(w - 7, 0, pal);
     pc.drawCornerGem(0, h - 7, pal);
     pc.drawCornerGem(w - 7, h - 7, pal);
+
+    // Subtle tiny emerald leaves tucked gracefully beside the top outer clasps
+    pc.dot(7, 1, pal.vineMid);
+    pc.dot(8, 0, pal.vineBright);
+    pc.dot(9, 1, pal.vineDark);
+    pc.dot(w - 8, 1, pal.vineMid);
+    pc.dot(w - 9, 0, pal.vineBright);
+    pc.dot(w - 10, 1, pal.vineDark);
   }
 
   @override

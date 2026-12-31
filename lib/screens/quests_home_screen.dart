@@ -408,31 +408,63 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         dash.upcomingTasks.where((t) => t.questType == QuestType.daily);
     final total = daily.length;
     final done = daily.where((t) => t.status == TaskStatus.completed).length;
+    final compactHero = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 19;
+    final avatarSize = compactHero ? 64.0 : 82.0;
     return RpgCraftFrame(
         style: RpgCraftStyle.indigoRope,
         withVines: true,
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            PlayerAvatar(id: gam.equippedAvatar, size: 62),
-            const SizedBox(width: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            PlayerAvatar(id: gam.equippedAvatar, size: avatarSize),
+            const SizedBox(width: 14),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text((auth.user?['name'] ?? 'Hero').toString().toUpperCase(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: PixelFonts.body(
-                              size: 20, color: palette.textBright)
-                          .copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 3),
-                  Text(
-                      'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
-                      style: PixelFonts.label(color: palette.accent)),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              (auth.user?['name'] ?? 'Hero')
+                                  .toString()
+                                  .toUpperCase(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: PixelFonts.body(
+                                      size: 20, color: palette.textBright)
+                                  .copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
+                              style: PixelFonts.label(color: palette.accent),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      RpgSquareSlotButton(
+                        tooltip: 'Avatar rewards',
+                        size: 38,
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RewardsScreen(),
+                          ),
+                        ),
+                        icon: const RpgIcon('rewards', size: 22),
+                      ),
+                    ],
+                  ),
                   if (gam.streak > 0 || gam.streakShields > 0) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Wrap(
                         spacing: 8,
                         runSpacing: 4,
@@ -454,14 +486,6 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                         ]),
                   ],
                 ])),
-            const SizedBox(width: 8),
-            RpgSquareSlotButton(
-              tooltip: 'Avatar rewards',
-              size: 40,
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const RewardsScreen())),
-              icon: const RpgIcon('rewards', size: 22),
-            ),
           ]),
           const SizedBox(height: 14),
           _statusBar('TODAY', total == 0 ? 0 : done / total, '$done/$total',
