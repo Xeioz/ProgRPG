@@ -886,62 +886,70 @@ class RpgSectionHeader extends StatelessWidget {
     // Minimalist gold-and-leaf flourish divider (`QUESTS`, `DATA & PROFILE`)
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Container(
-              height: 2,
-              color: pal.goldDark.withValues(alpha: 0.48),
-            ),
-          ),
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 16,
-            height: 12,
-            child: CustomPaint(
-              painter: _LeafFlourishPainter(pal, pointingLeft: true),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 4,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                title,
-                maxLines: 1,
-                textHeightBehavior: const TextHeightBehavior(
-                  applyHeightToFirstAscent: false,
-                  applyHeightToLastDescent: false,
-                ),
-                style: PixelFonts.title(size: 14, color: pal.woodTextGold)
-                    .copyWith(
-                  height: 1.0,
-                  letterSpacing: 1.4,
-                  shadows: [
-                    Shadow(color: pal.woodTextShadow, offset: const Offset(0, 1.5)),
-                  ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxTextWidth = math.max(48.0, constraints.maxWidth - 88.0);
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Container(
+                  height: 2,
+                  color: pal.goldDark.withValues(alpha: 0.48),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 16,
-            height: 12,
-            child: CustomPaint(
-              painter: _LeafFlourishPainter(pal, pointingLeft: false),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 2,
-              color: pal.goldDark.withValues(alpha: 0.48),
-            ),
-          ),
-        ],
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 16,
+                height: 12,
+                child: CustomPaint(
+                  painter: _LeafFlourishPainter(pal, pointingLeft: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxTextWidth),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    textHeightBehavior: const TextHeightBehavior(
+                      applyHeightToFirstAscent: false,
+                      applyHeightToLastDescent: false,
+                    ),
+                    style: PixelFonts.title(size: 14, color: pal.woodTextGold)
+                        .copyWith(
+                      height: 1.0,
+                      letterSpacing: 1.4,
+                      shadows: [
+                        Shadow(
+                          color: pal.woodTextShadow,
+                          offset: const Offset(0, 1.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 16,
+                height: 12,
+                child: CustomPaint(
+                  painter: _LeafFlourishPainter(pal, pointingLeft: false),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 2,
+                  color: pal.goldDark.withValues(alpha: 0.48),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
