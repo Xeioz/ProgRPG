@@ -74,14 +74,29 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
     final accent = t.questType == QuestType.main
         ? palette.accent
         : palette.secondary;
+    final isSideParchment = t.questType == QuestType.side;
+    final cardTitleColor = isSideParchment
+        ? (done ? const Color(0xFF543C24) : const Color(0xFFFFFAF0))
+        : (done ? palette.textMuted : palette.textBright);
+    final cardMutedColor = isSideParchment
+        ? const Color(0xFF3A2715)
+        : palette.textMuted;
     final titleText = Text(t.title,
         maxLines: widget.compact ? 2 : 3,
         overflow: TextOverflow.ellipsis,
         style: PixelFonts.body(
                 size: 18,
-                color: done ? palette.textMuted : palette.textBright)
+                color: cardTitleColor)
             .copyWith(
                 fontWeight: FontWeight.w700,
+                shadows: isSideParchment && !done
+                    ? const [
+                        Shadow(
+                          color: Color(0xCC2A1A0C),
+                          offset: Offset(0, 1.5),
+                        ),
+                      ]
+                    : null,
                 decoration:
                     done ? TextDecoration.lineThrough : TextDecoration.none,
                 decorationColor: PixelColors.emerald,
@@ -151,9 +166,14 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
             QuestType.side => palette.secondary,
           };
     final questStyle = switch (t.questType) {
-      QuestType.main => RpgFrameStyle.panel,
+      QuestType.main => RpgFrameStyle.panelMainScroll,
       QuestType.daily => RpgFrameStyle.panelDaily,
       QuestType.side => RpgFrameStyle.panelSide,
+    };
+    final innerPad = switch (t.questType) {
+      QuestType.main => const EdgeInsets.fromLTRB(22, 26, 22, 26),
+      QuestType.side => const EdgeInsets.fromLTRB(18, 22, 18, 18),
+      QuestType.daily => const EdgeInsets.all(16),
     };
     return RpgFrame(
         style: questStyle,
@@ -167,7 +187,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
               onTap: widget.onDetails,
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: innerPad,
                   child: !widget.compact
                       ? Row(children: [
                           RpgIcon(t.questType.name, size: 32),
@@ -185,7 +205,7 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                       overflow: TextOverflow.ellipsis,
                                       style: PixelFonts.body(
                                           size: 16,
-                                          color: PixelColors.textMuted)),
+                                          color: cardMutedColor)),
                                 if (t.questType == QuestType.daily &&
                                     t.dailyReminderMinute != null) ...[
                                   const SizedBox(height: 6),
@@ -229,14 +249,14 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                                     overflow: TextOverflow.ellipsis,
                                     style: PixelFonts.body(
                                         size: 16,
-                                        color: PixelColors.textMuted)),
+                                        color: cardMutedColor)),
                                 const SizedBox(height: 14),
                               ],
                               Text(questDeadline(t),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: PixelFonts.body(
-                                      size: 16, color: PixelColors.textMuted)),
+                                      size: 16, color: cardMutedColor)),
                               Row(children: [
                                 Expanded(
                                     child: Text('+${questXp(t)} XP',

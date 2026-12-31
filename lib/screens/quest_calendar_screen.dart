@@ -9,6 +9,7 @@ import '../models/task.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
+import '../widgets/pixel/rpg_frame.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import '../widgets/quest_month_grid.dart';
 import 'tasks/quest_progress_screen.dart';
@@ -100,13 +101,13 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
   }
 
   Widget _filters() {
-    final palette = context.realm;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PixelFlexTabs<QuestType?>(
+            style: PixelFlexTabStyle.ropeChip,
             items: const [
               (null, 'All'),
               (QuestType.main, 'Main'),
@@ -119,7 +120,54 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
             },
           ),
           const SizedBox(height: 8),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 268),
+              child: RpgFrame(
+                style: RpgFrameStyle.woodBanner,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 3),
+                child: InkWell(
+                  onTap: () {
+                    setState(() => _completed = !_completed);
+                    _load();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_completed) ...[
+                          const PixelIcon(
+                            Icons.check,
+                            size: 16,
+                            color: Color(0xFFFFD86B),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            'Show completed',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: PixelFonts.label(
+                              size: 14,
+                              color: _completed
+                                  ? const Color(0xFFFFD86B)
+                                  : const Color(0xFFF3E4C8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           PixelFlexTabs<bool>(
+            style: PixelFlexTabStyle.ropeChip,
             items: const [
               (false, 'Month'),
               (true, 'Unscheduled'),
@@ -132,36 +180,6 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
               });
               _load();
             },
-          ),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: () {
-              setState(() => _completed = !_completed);
-              _load();
-            },
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PixelCheckbox(
-                  value: _completed,
-                  size: 22,
-                  onChanged: (v) {
-                    setState(() => _completed = v);
-                    _load();
-                  },
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    'Show completed',
-                    style: PixelFonts.label(
-                      size: 14,
-                      color: _completed ? palette.accent : palette.textMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -188,8 +206,25 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
                 : () => _move(1),
             icon: const PixelIcon(Icons.chevron_right))
       ]),
+      const SizedBox(height: 4),
       Center(
-          child: TextButton(
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: RpgNineSlice(
+                  asset: 'assets/ui/btn_wood_oak.png',
+                  imgWidth: 116,
+                  imgHeight: 38,
+                  left: 16,
+                  top: 10,
+                  right: 16,
+                  bottom: 10,
+                ),
+              ),
+            ),
+            TextButton(
               onPressed: () {
                 setState(() {
                   _month = DateTime(now.year, now.month);
@@ -197,7 +232,26 @@ class _QuestCalendarScreenState extends State<QuestCalendarScreen>
                 });
                 _load();
               },
-              child: const Text('Today'))),
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                foregroundColor: const Color(0xFFFFF2D6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 22,
+                  vertical: 10,
+                ),
+                minimumSize: const Size(96, 40),
+              ),
+              child: Text(
+                'Today',
+                style: PixelFonts.label(
+                  size: 14,
+                  color: const Color(0xFFFFF2D6),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
       const SizedBox(height: 12),
       QuestMonthGrid(
           month: _month,

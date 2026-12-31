@@ -5,40 +5,55 @@ import 'sprite_atlas.dart';
 export 'rpg_border.dart';
 export 'sprite_atlas.dart' show PixelSprites;
 
-/// Visual material & 16-bit pixel-art 9-slice asset style for RPG frames.
+/// Visual 16-bit pixel-art 9-slice texture styles (ALL pre-scaled to 1:1 logical
+/// phone pixels so `scale: 1.0` renders identically at 1x, 2x, 2.75x & 3x DPR).
 enum RpgFrameStyle {
-  /// Antique-gold scrollwork frame with faceted sapphire corner gems (Main / Core).
+  /// Braided rope + antique-gold filigree + 4 sapphire corner gems (Core / Stats / Menu).
   panel,
 
-  /// Carved bronze & forest-vine frame with emerald corner gems (Daily Quests).
+  /// Gold scrollwork + wrapping green vines + 4 sapphire corner gems (Daily Quests / Potions).
   panelDaily,
 
-  /// Burnished silver-bronze frame with amethyst corner gems (Side Quests).
+  /// Rolled antique-gold & sapphire-tipped royal parchment scroll (Main Quests).
+  panelMainScroll,
+
+  /// Stitched tan parchment tacked on carved wood with nail & leaf (Side Quests).
   panelSide,
 
-  /// Carved dark-wood Top AppBar with ornate gold & sapphire corner clasps.
+  /// Carved mahogany wood panel with braided rope, gold/vine corners & sapphire gems (Menu Profile / Timer).
+  panelWoodRope,
+
+  /// Deep crimson-burgundy ambush dialogue box with wood/gold trim, vines & 4 sapphire gems.
+  ambushCrimson,
+
+  /// Carved mahogany Top AppBar with braided rope & sapphire corner clasps.
   woodTopBar,
 
-  /// Carved dark-wood Bottom Dock with chunky gold clasps & emerald shelf rail.
+  /// Carved wood header banner with rope, gold flourishes, vines & 4 sapphire gems (Calendar / Timer / Menu).
+  headerWoodVine,
+
+  /// Carved mahogany Bottom Dock with braided rope & chunky gold riveted corners.
   woodNavBar,
 
-  /// Carved mahogany banner bar with gold riveted corner clasps (Reminders/Alerts).
+  /// Carved mahogany horizontal banner with rope & gold clasps (Reminders / Completed / Saved activities).
   woodBanner,
-
-  /// Carved oak beveled button plaque ("Player stats" & standard buttons).
-  woodButton,
-
-  /// Dark mahogany recessed sub-box with ornate gold filigree corner triangles.
-  woodInset,
 
   /// Alias for [woodBanner] (backwards compatibility).
   woodBar,
 
+  /// Carved oak beveled button plaque ("Player stats" / standard action buttons).
+  woodButton,
+
+  /// Dark mahogany recessed sub-box with ornate gold filigree corner triangles ("Next action:").
+  woodInset,
+
   /// Weathered mossy dungeon-stone bar (Home Weekly Boss strip).
   stone,
+
+  /// Warm 16-bit parchment scroll speech bubble with corner vines (Timer Boss taunt).
+  parchmentSpeech,
 }
 
-/// Exact pixel-art 9-slice texture specification.
 class _NineSliceSpec {
   final String asset;
   final double width;
@@ -47,8 +62,8 @@ class _NineSliceSpec {
   final double top;
   final double right;
   final double bottom;
-  final double scale;
   final bool hollowCenter;
+  final EdgeInsets bgInset;
 
   const _NineSliceSpec({
     required this.asset,
@@ -58,121 +73,160 @@ class _NineSliceSpec {
     required this.top,
     required this.right,
     required this.bottom,
-    required this.scale,
     this.hollowCenter = false,
+    this.bgInset = const EdgeInsets.all(5),
   });
 }
 
+/// Every asset below is stored at EXACT 1:1 logical phone pixels (`scale: 1.0`),
+/// eliminating Flutter high-DPI `centerSlice` bloat across Android 2x–3.5x screens.
 const Map<RpgFrameStyle, _NineSliceSpec> _kFrameSpecs = {
   RpgFrameStyle.panel: _NineSliceSpec(
-    asset: 'assets/ui/panel_main_gold.png',
-    width: 100,
-    height: 100,
-    left: 32,
-    top: 32,
-    right: 32,
-    bottom: 32,
-    scale: 1.0,
+    asset: 'assets/ui/panel_rope_gold.png',
+    width: 84,
+    height: 84,
+    left: 26,
+    top: 26,
+    right: 26,
+    bottom: 26,
     hollowCenter: true,
+    bgInset: EdgeInsets.all(6),
   ),
   RpgFrameStyle.panelDaily: _NineSliceSpec(
-    asset: 'assets/ui/panel_daily_emerald.png',
-    width: 100,
-    height: 100,
+    asset: 'assets/ui/panel_daily_vine.png',
+    width: 94,
+    height: 94,
     left: 32,
     top: 32,
     right: 32,
     bottom: 32,
-    scale: 1.0,
     hollowCenter: true,
+    bgInset: EdgeInsets.all(6),
+  ),
+  RpgFrameStyle.panelMainScroll: _NineSliceSpec(
+    asset: 'assets/ui/panel_scroll_main.png',
+    width: 150,
+    height: 96,
+    left: 26,
+    top: 22,
+    right: 26,
+    bottom: 22,
+    hollowCenter: true,
+    bgInset: EdgeInsets.fromLTRB(12, 12, 12, 12),
   ),
   RpgFrameStyle.panelSide: _NineSliceSpec(
-    asset: 'assets/ui/panel_side_sapphire.png',
-    width: 100,
-    height: 100,
+    asset: 'assets/ui/panel_side_parchment.png',
+    width: 176,
+    height: 86,
+    left: 24,
+    top: 22,
+    right: 24,
+    bottom: 18,
+  ),
+  RpgFrameStyle.panelWoodRope: _NineSliceSpec(
+    asset: 'assets/ui/panel_wood_rope.png',
+    width: 150,
+    height: 102,
     left: 32,
     top: 32,
     right: 32,
     bottom: 32,
-    scale: 1.0,
-    hollowCenter: true,
+  ),
+  RpgFrameStyle.ambushCrimson: _NineSliceSpec(
+    asset: 'assets/ui/panel_ambush_crimson.png',
+    width: 218,
+    height: 116,
+    left: 34,
+    top: 26,
+    right: 34,
+    bottom: 26,
   ),
   RpgFrameStyle.woodTopBar: _NineSliceSpec(
     asset: 'assets/ui/wood_topbar.png',
-    width: 260,
-    height: 76,
+    width: 204,
+    height: 58,
     left: 20,
-    top: 18,
+    top: 14,
     right: 20,
-    bottom: 18,
-    scale: 1.35,
+    bottom: 14,
+  ),
+  RpgFrameStyle.headerWoodVine: _NineSliceSpec(
+    asset: 'assets/ui/header_wood_vine.png',
+    width: 232,
+    height: 54,
+    left: 62,
+    top: 12,
+    right: 62,
+    bottom: 12,
   ),
   RpgFrameStyle.woodNavBar: _NineSliceSpec(
     asset: 'assets/ui/wood_navbar.png',
-    width: 260,
-    height: 94,
-    left: 27,
-    top: 20,
-    right: 27,
-    bottom: 24,
-    scale: 1.35,
+    width: 232,
+    height: 68,
+    left: 22,
+    top: 14,
+    right: 22,
+    bottom: 14,
   ),
   RpgFrameStyle.woodBanner: _NineSliceSpec(
     asset: 'assets/ui/wood_banner.png',
-    width: 260,
-    height: 74,
-    left: 22,
-    top: 16,
-    right: 22,
-    bottom: 16,
-    scale: 1.35,
+    width: 218,
+    height: 42,
+    left: 26,
+    top: 10,
+    right: 26,
+    bottom: 10,
   ),
   RpgFrameStyle.woodBar: _NineSliceSpec(
     asset: 'assets/ui/wood_banner.png',
-    width: 260,
-    height: 74,
+    width: 218,
+    height: 42,
+    left: 26,
+    top: 10,
+    right: 26,
+    bottom: 10,
+  ),
+  RpgFrameStyle.woodButton: _NineSliceSpec(
+    asset: 'assets/ui/wood_button.png',
+    width: 192,
+    height: 44,
+    left: 24,
+    top: 12,
+    right: 24,
+    bottom: 12,
+  ),
+  RpgFrameStyle.woodInset: _NineSliceSpec(
+    asset: 'assets/ui/wood_inset.png',
+    width: 180,
+    height: 52,
+    left: 20,
+    top: 14,
+    right: 20,
+    bottom: 14,
+  ),
+  RpgFrameStyle.stone: _NineSliceSpec(
+    asset: 'assets/ui/stone_boss_bar.png',
+    width: 192,
+    height: 56,
+    left: 14,
+    top: 12,
+    right: 26,
+    bottom: 12,
+  ),
+  RpgFrameStyle.parchmentSpeech: _NineSliceSpec(
+    asset: 'assets/ui/speech_parchment.png',
+    width: 176,
+    height: 76,
     left: 22,
     top: 16,
     right: 22,
     bottom: 16,
-    scale: 1.35,
-  ),
-  RpgFrameStyle.woodButton: _NineSliceSpec(
-    asset: 'assets/ui/wood_button.png',
-    width: 240,
-    height: 55,
-    left: 27,
-    top: 14,
-    right: 27,
-    bottom: 14,
-    scale: 1.25,
-  ),
-  RpgFrameStyle.woodInset: _NineSliceSpec(
-    asset: 'assets/ui/wood_inset.png',
-    width: 240,
-    height: 69,
-    left: 25,
-    top: 18,
-    right: 25,
-    bottom: 18,
-    scale: 1.35,
-  ),
-  RpgFrameStyle.stone: _NineSliceSpec(
-    asset: 'assets/ui/stone_boss_bar.png',
-    width: 260,
-    height: 75,
-    left: 18,
-    top: 16,
-    right: 36,
-    bottom: 18,
-    scale: 1.35,
   ),
 };
 
-/// Crash-proof, GPU-cached 9-slice 16-bit pixel-art image renderer.
-/// Uses Flutter's native `centerSlice` whenever the widget is large enough
-/// to preserve unstretched pixel corners, and falls back smoothly to `BoxFit.fill`
-/// on ultra-compact layouts so Flutter never throws a `centerSlice` assertion.
+/// Crash-proof, DPR-invariant 1:1 9-slice 16-bit pixel-art image renderer.
+/// Always uses `scale: 1.0` on 1:1 logical-pixel PNG assets so corners and rims
+/// never bloat or distort on high-DPI phones.
 class RpgNineSlice extends StatelessWidget {
   final String asset;
   final double imgWidth;
@@ -181,7 +235,6 @@ class RpgNineSlice extends StatelessWidget {
   final double top;
   final double right;
   final double bottom;
-  final double scale;
   final Color? color;
   final BlendMode? colorBlendMode;
 
@@ -194,15 +247,14 @@ class RpgNineSlice extends StatelessWidget {
     required this.top,
     required this.right,
     required this.bottom,
-    this.scale = 1.0,
     this.color,
     this.colorBlendMode,
   });
 
   @override
   Widget build(BuildContext context) {
-    final minW = (left + right) / scale;
-    final minH = (top + bottom) / scale;
+    final minW = left + right;
+    final minH = top + bottom;
     return LayoutBuilder(
       builder: (_, constraints) {
         final canSlice = constraints.maxWidth.isFinite &&
@@ -212,7 +264,7 @@ class RpgNineSlice extends StatelessWidget {
         if (canSlice) {
           return Image.asset(
             asset,
-            scale: scale,
+            scale: 1.0,
             centerSlice: Rect.fromLTRB(
               left,
               top,
@@ -241,8 +293,8 @@ class RpgNineSlice extends StatelessWidget {
   }
 }
 
-/// Authentic 16-bit carved wood, antique brass, mossy stone & gemstone RPG frame
-/// backed by real 9-slice pixel-art textures.
+/// Authentic 16-bit carved wood, rope, vine, stone & gemstone RPG frame
+/// backed by real 1:1 logical-pixel 9-slice textures.
 class RpgFrame extends StatelessWidget {
   final Widget child;
   final Color? trim;
@@ -277,7 +329,6 @@ class RpgFrame extends StatelessWidget {
       top: spec.top,
       right: spec.right,
       bottom: spec.bottom,
-      scale: spec.scale,
     );
 
     if (spec.hollowCenter) {
@@ -288,7 +339,7 @@ class RpgFrame extends StatelessWidget {
           children: [
             Positioned.fill(
               child: Padding(
-                padding: const EdgeInsets.all(6),
+                padding: spec.bgInset,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: resolvedBg,
@@ -309,7 +360,7 @@ class RpgFrame extends StatelessWidget {
       );
     }
 
-    // Opaque carved wood / mossy stone 9-slice textures sit behind content.
+    // Opaque carved wood / parchment / crimson / stone textures sit behind content.
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.passthrough,

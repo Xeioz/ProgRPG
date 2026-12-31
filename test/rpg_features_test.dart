@@ -24,6 +24,8 @@ import 'package:progress_tracker/providers/task_provider.dart';
 import 'package:progress_tracker/providers/timer_provider.dart';
 import 'package:progress_tracker/screens/dashboard_screen.dart';
 import 'package:progress_tracker/screens/hero_card_screen.dart';
+import 'package:progress_tracker/screens/menu_screen.dart';
+import 'package:progress_tracker/screens/quest_calendar_screen.dart';
 import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/screens/stats_screen.dart';
 import 'package:progress_tracker/screens/timer_screen.dart';
@@ -348,6 +350,89 @@ void main() {
     expect(find.text('DODGE'), findsOneWidget);
     expect(tester.takeException(), isNull);
     if (capture) await _snap(tester, ambushKey, 'midnight-boss-ambush');
+
+    const captureV3 = bool.fromEnvironment('CAPTURE_V3');
+    if (captureV3) {
+      // Real Android phone 3x DPR audit across ALL 6 screens!
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3.0;
+
+      final k1 = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const DashboardScreen(), k1, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, k1, 'v3-home-top');
+
+      // Scroll Home down to inspect Daily Quests, Main Scroll, Side Parchment!
+      await tester.drag(
+          find.byType(CustomScrollView).first, const Offset(0, -680));
+      await settle();
+      await _snap(tester, k1, 'v3-home-daily');
+
+      await tester.drag(
+          find.byType(CustomScrollView).first, const Offset(0, -560));
+      await settle();
+      await _snap(tester, k1, 'v3-home-main-side');
+
+      final kAmb = GlobalKey();
+      await tester.pumpWidget(
+        wrap(
+          Stack(
+            children: [
+              const DashboardScreen(),
+              ColoredBox(
+                color: const Color(0x660A0912),
+                child: BossAmbushDialog(
+                  boss: weeklyBossRoster.first,
+                  mainQuest: Task(
+                    id: 99,
+                    goalId: 1,
+                    userId: 1,
+                    title: 'Launch ProgRPG Showcase Build',
+                  ),
+                  unfinishedCount: 2,
+                  overdue: false,
+                ),
+              ),
+            ],
+          ),
+          kAmb,
+          themeId: 'midnight_rpg',
+        ),
+      );
+      await settle();
+      await _snap(tester, kAmb, 'v3-boss-ambush');
+
+      final kTimer = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const TimerScreen(embedded: true), kTimer, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, kTimer, 'v3-timer');
+
+      final kStats = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const StatsScreen(), kStats, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, kStats, 'v3-stats');
+
+      final kCal = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const QuestCalendarScreen(), kCal, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, kCal, 'v3-calendar');
+
+      final kMenu = GlobalKey();
+      await tester.pumpWidget(
+        wrap(const MenuScreen(), kMenu, themeId: 'midnight_rpg'),
+      );
+      await settle();
+      await _snap(tester, kMenu, 'v3-menu');
+    }
+
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -12,6 +12,7 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
   final bool automaticallyImplyLeading;
   final double height;
+  final RpgFrameStyle style;
   const RpgAppBar(
       {super.key,
       this.title,
@@ -19,13 +20,15 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
       this.actions,
       this.bottom,
       this.automaticallyImplyLeading = true,
-      this.height = 72});
+      this.height = 72,
+      this.style = RpgFrameStyle.headerWoodVine});
   factory RpgAppBar.adaptive(BuildContext context,
           {Widget? title,
           Widget? leading,
           List<Widget>? actions,
           PreferredSizeWidget? bottom,
           bool automaticallyImplyLeading = true,
+          RpgFrameStyle style = RpgFrameStyle.headerWoodVine,
           Color? backgroundColor,
           Color? foregroundColor,
           double? elevation}) =>
@@ -35,6 +38,7 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
           actions: actions,
           bottom: bottom,
           automaticallyImplyLeading: automaticallyImplyLeading,
+          style: style,
           height: MediaQuery.textScalerOf(context).scale(16) > 24 ? 112 : 72);
   @override
   Size get preferredSize =>
@@ -58,7 +62,7 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: RpgFrame(
-                    style: RpgFrameStyle.woodTopBar,
+                    style: style,
                     ornate: true,
                     trim: palette.border,
                     gemColor: palette.secondary,

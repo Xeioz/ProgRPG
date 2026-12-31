@@ -145,14 +145,13 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
               const Positioned.fill(
                 child: IgnorePointer(
                   child: RpgNineSlice(
-                    asset: 'assets/ui/panel_main_gold.png',
-                    imgWidth: 100,
-                    imgHeight: 100,
-                    left: 32,
-                    top: 32,
-                    right: 32,
-                    bottom: 32,
-                    scale: 1.0,
+                    asset: 'assets/ui/panel_rope_gold.png',
+                    imgWidth: 84,
+                    imgHeight: 84,
+                    left: 26,
+                    top: 26,
+                    right: 26,
+                    bottom: 26,
                   ),
                 ),
               ),

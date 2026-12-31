@@ -659,27 +659,79 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
 
   Widget _sectionTitle(String title, QuestType type) {
     final palette = context.realm;
+    final isMain = type == QuestType.main;
     return Row(
-        children: [
-          const SizedBox(width: 48),
-          Expanded(
-              child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(title,
+      children: [
+        const SizedBox(width: 48),
+        Expanded(
+          child: Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: isMain
+                        ? Image.asset(
+                            'assets/ui/header_major_crown.png',
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.none,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          )
+                        : const RpgNineSlice(
+                            asset: 'assets/ui/header_section_vine.png',
+                            imgWidth: 192,
+                            imgHeight: 38,
+                            left: 42,
+                            top: 8,
+                            right: 42,
+                            bottom: 8,
+                          ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    38,
+                    isMain ? 18 : 10,
+                    38,
+                    isMain ? 8 : 10,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      title,
+                      maxLines: 1,
                       textAlign: TextAlign.center,
                       style: PixelFonts.title(
-                          size: 11, color: palette.accent)))),
-          IconButton(
-            tooltip: 'Edit ${type.name} quests in Board',
-            onPressed: () => _openBoard(type),
-            icon: PixelIcon(
-              Icons.edit_outlined,
-              color: palette.accent,
-              size: 22,
+                        size: 11,
+                        color: const Color(0xFFFFD86B),
+                      ).copyWith(
+                        shadows: const [
+                          Shadow(
+                            color: Color(0xDD1A0E06),
+                            offset: Offset(0, 1.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
-      );
+        ),
+        IconButton(
+          tooltip: 'Edit ${type.name} quests in Board',
+          onPressed: () => _openBoard(type),
+          icon: PixelIcon(
+            Icons.edit_outlined,
+            color: palette.accent,
+            size: 22,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _details(Task t, {VoidCallback? edit}) => Padding(
@@ -722,23 +774,53 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         ? _completedTodayExpanded
         : _completedGroups.contains(type);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextButton.icon(
-        key: ValueKey(type == QuestType.daily
-            ? 'completed-today-toggle'
-            : 'completed-today-toggle-${type.name}'),
-        onPressed: () => setState(() {
-          if (type == QuestType.daily) {
-            _completedTodayExpanded = !expanded;
-          } else if (expanded) {
-            _completedGroups.remove(type);
-          } else {
-            _completedGroups.add(type);
-          }
-        }),
-        icon: PixelIcon(expanded ? Icons.expand_less : Icons.expand_more),
-        label: Text(type == QuestType.daily
-            ? 'Completed today (${tasks.length})'
-            : 'Completed today · ${type == QuestType.main ? 'Main' : 'Side'} (${tasks.length})'),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: RpgFrame(
+          style: RpgFrameStyle.woodBanner,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          child: InkWell(
+            key: ValueKey(type == QuestType.daily
+                ? 'completed-today-toggle'
+                : 'completed-today-toggle-${type.name}'),
+            onTap: () => setState(() {
+              if (type == QuestType.daily) {
+                _completedTodayExpanded = !expanded;
+              } else if (expanded) {
+                _completedGroups.remove(type);
+              } else {
+                _completedGroups.add(type);
+              }
+            }),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  PixelIcon(
+                    expanded ? Icons.expand_less : Icons.expand_more,
+                    size: 18,
+                    color: const Color(0xFFFFD86B),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      type == QuestType.daily
+                          ? 'Completed today (${tasks.length})'
+                          : 'Completed today · ${type == QuestType.main ? 'Main' : 'Side'} (${tasks.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PixelFonts.label(
+                        size: 14,
+                        color: const Color(0xFFFFD86B),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
       if (expanded)
         for (final t in tasks)

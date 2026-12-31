@@ -17,6 +17,7 @@ import '../providers/timer_provider.dart';
 import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/pixel/pixel_widgets.dart';
+import '../widgets/pixel/rpg_frame.dart';
 
 String timerDuration(int milliseconds) {
   final seconds = milliseconds ~/ 1000;
@@ -462,23 +463,53 @@ class _TimerScreenState extends State<TimerScreen> {
                                 label: const Text('Stop activity')),
                           ]))),
             Padding(
-                padding: const EdgeInsets.only(bottom: 20),
-                child: TextButton.icon(
-                  key: const ValueKey('saved-activities'),
-                  onPressed: _working
-                      ? null
-                      : () async {
-                          final selected = await Navigator.push<TimerSession>(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (_) =>
-                                      const SavedActivitiesScreen()));
-                          if (mounted && selected != null) {
-                            await _continueActivity(timer, selected);
-                          }
-                        },
-                  icon: const PixelIcon(Icons.history),
-                  label: Text('Saved activities (${timer.savedActivityCount})'),
+                padding: const EdgeInsets.only(bottom: 14),
+                child: RpgFrame(
+                  style: RpgFrameStyle.woodBanner,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  child: InkWell(
+                    key: const ValueKey('saved-activities'),
+                    onTap: _working
+                        ? null
+                        : () async {
+                            final selected = await Navigator.push<TimerSession>(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const SavedActivitiesScreen()));
+                            if (mounted && selected != null) {
+                              await _continueActivity(timer, selected);
+                            }
+                          },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const PixelIcon(
+                            Icons.history,
+                            size: 18,
+                            color: Color(0xFFFFD86B),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Saved activities (${timer.savedActivityCount})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: PixelFonts.label(
+                                size: 14,
+                                color: const Color(0xFFFFD86B),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 )),
             PixelFlexTabs<TimerMode>(
               items: [
@@ -516,41 +547,140 @@ class _TimerScreenState extends State<TimerScreen> {
                     size: 14, color: context.realm.textMuted)),
             const SizedBox(height: 14),
             PixelCard(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                  TextField(
-                      controller: _label,
-                      maxLength: 60,
-                      decoration: const InputDecoration(
-                          labelText: 'Activity (optional)')),
-                  if (_mode != TimerMode.open) ...[
-                    const SizedBox(height: 20),
-                    if (_linked?.isTimerDriven != true)
-                      Wrap(
-                          alignment: WrapAlignment.center,
-                          runAlignment: WrapAlignment.center,
-                          spacing: 12,
-                          children: [15, 30, 60]
-                              .map((m) => TextButton(
-                                  onPressed: () =>
-                                      setState(() => _minutes.text = '$m'),
-                                  child: Text('$m min')))
-                              .toList()),
-                    const SizedBox(height: 24),
+                style: RpgFrameStyle.panelWoodRope,
+                padding: const EdgeInsets.all(14),
+                child: Theme(
+                  data: Theme.of(context).copyWith(
+                    inputDecorationTheme: InputDecorationTheme(
+                      filled: true,
+                      fillColor: const Color(0xFF3E2616),
+                      labelStyle: PixelFonts.body(
+                        size: 15,
+                        color: const Color(0xFFF3E2C4),
+                      ),
+                      helperStyle: PixelFonts.body(
+                        size: 13,
+                        color: const Color(0xFFD6C09C),
+                      ),
+                      counterStyle: PixelFonts.body(
+                        size: 12,
+                        color: const Color(0xFFD6C09C),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(4),
+                        borderSide: const BorderSide(
+                          color: Color(0xFFC99B52),
+                          width: 1.5,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(4),
+                        borderSide: const BorderSide(
+                          color: Color(0xFFFFD466),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                     TextField(
-                        controller: _minutes,
-                        readOnly: _linked?.isTimerDriven == true,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                            labelText: _linked?.isTimerDriven == true
-                                ? 'Automatic quest duration'
-                                : 'Duration (minutes)',
-                            helperText: _linked?.isTimerDriven == true
-                                ? 'Exact remaining time: ${timerDuration(linkedQuestDuration(_linked!)!.inMilliseconds)}. Up to 180 min per session.'
-                                : 'Choose 1–180 minutes')),
-                  ],
-                ])),
+                        controller: _label,
+                        maxLength: 60,
+                        style: PixelFonts.body(
+                          size: 16,
+                          color: const Color(0xFFFFF6E5),
+                        ),
+                        decoration: const InputDecoration(
+                            labelText: 'Activity (optional)')),
+                    if (_mode != TimerMode.open) ...[
+                      const SizedBox(height: 16),
+                      if (_linked?.isTimerDriven != true)
+                        Row(
+                          children: [
+                            for (var idx = 0; idx < 3; idx++) ...[
+                              if (idx > 0) const SizedBox(width: 8),
+                              Expanded(
+                                child: Builder(builder: (_) {
+                                  final m = const [15, 30, 60][idx];
+                                  return Stack(
+                                    fit: StackFit.passthrough,
+                                    children: [
+                                      const Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: RpgNineSlice(
+                                            asset: 'assets/ui/btn_wood_oak.png',
+                                            imgWidth: 116,
+                                            imgHeight: 38,
+                                            left: 16,
+                                            top: 10,
+                                            right: 16,
+                                            bottom: 10,
+                                          ),
+                                        ),
+                                      ),
+                                      Material(
+                                        color: Colors.transparent,
+                                        child: InkWell(
+                                          onTap: () => setState(
+                                              () => _minutes.text = '$m'),
+                                          child: Container(
+                                            constraints: const BoxConstraints(
+                                              minHeight: 42,
+                                            ),
+                                            alignment: Alignment.center,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 8,
+                                            ),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Text(
+                                                '$m min',
+                                                style: PixelFonts.label(
+                                                  size: 14,
+                                                  color:
+                                                      const Color(0xFFFFF2D6),
+                                                ).copyWith(
+                                                  shadows: const [
+                                                    Shadow(
+                                                      color: Color(0xCC241206),
+                                                      offset: Offset(0, 1.5),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                            ],
+                          ],
+                        ),
+                      const SizedBox(height: 18),
+                      TextField(
+                          controller: _minutes,
+                          readOnly: _linked?.isTimerDriven == true,
+                          keyboardType: TextInputType.number,
+                          style: PixelFonts.body(
+                            size: 16,
+                            color: const Color(0xFFFFF6E5),
+                          ),
+                          decoration: InputDecoration(
+                              labelText: _linked?.isTimerDriven == true
+                                  ? 'Automatic quest duration'
+                                  : 'Duration (minutes)',
+                              helperText: _linked?.isTimerDriven == true
+                                  ? 'Exact remaining time: ${timerDuration(linkedQuestDuration(_linked!)!.inMilliseconds)}. Up to 180 min per session.'
+                                  : 'Choose 1–180 minutes')),
+                    ],
+                  ]),
+                )),
             const SizedBox(height: 20),
             PixelCard(
                 child: Column(

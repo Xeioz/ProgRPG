@@ -375,19 +375,12 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Annoying speech bubble — crisp, frameless tail feel
-                        Container(
+                        // Authentic 16-bit warm parchment scroll speech bubble (IDENTICAL to Timer reference!)
+                        RpgFrame(
+                          style: RpgFrameStyle.parchmentSpeech,
                           padding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: widget.landscapeBattle ? 6 : 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.bgCard,
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.75),
-                              width: 1.5,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
+                            horizontal: 18,
+                            vertical: widget.landscapeBattle ? 10 : 14,
                           ),
                           child: Text(
                             '“$tauntText”',
@@ -396,8 +389,8 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                             style: PixelFonts.body(
                               size: 14,
                               color: defeated
-                                  ? PixelColors.emerald
-                                  : palette.textBright,
+                                  ? const Color(0xFF196134)
+                                  : const Color(0xFF2B1B10),
                             ),
                           ),
                         ),

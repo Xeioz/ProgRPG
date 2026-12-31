@@ -488,7 +488,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: Text(
-                                          'Cheer me on ✦',
+                                          'Cheer me on!',
                                           style: PixelFonts.label(
                                             size: 12,
                                             color: palette.positive,

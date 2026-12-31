@@ -176,34 +176,31 @@ class _PixelButtonState extends State<PixelButton> {
     final bgSlice = useEmerald
         ? const RpgNineSlice(
             asset: 'assets/ui/btn_emerald.png',
-            imgWidth: 220,
-            imgHeight: 76,
-            left: 22,
-            top: 18,
-            right: 22,
-            bottom: 18,
-            scale: 1.35,
+            imgWidth: 148,
+            imgHeight: 48,
+            left: 16,
+            top: 12,
+            right: 16,
+            bottom: 12,
           )
         : widget.dark
             ? const RpgNineSlice(
-                asset: 'assets/ui/btn_dark.png',
-                imgWidth: 220,
-                imgHeight: 76,
-                left: 22,
-                top: 18,
-                right: 22,
-                bottom: 18,
-                scale: 1.35,
+                asset: 'assets/ui/btn_stone_dodge.png',
+                imgWidth: 148,
+                imgHeight: 48,
+                left: 20,
+                top: 12,
+                right: 20,
+                bottom: 12,
               )
             : const RpgNineSlice(
                 asset: 'assets/ui/wood_button.png',
-                imgWidth: 240,
-                imgHeight: 55,
-                left: 27,
-                top: 14,
-                right: 27,
-                bottom: 14,
-                scale: 1.25,
+                imgWidth: 192,
+                imgHeight: 44,
+                left: 24,
+                top: 12,
+                right: 24,
+                bottom: 12,
               );
 
     return Listener(
@@ -238,8 +235,9 @@ class _PixelButtonState extends State<PixelButton> {
                   foregroundColor: foreground,
                   elevation: 0,
                   minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 14),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: (useEmerald || widget.dark) ? 12 : 18,
+                      vertical: 14),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(4)),
                 ),
@@ -263,23 +261,45 @@ class _PixelButtonState extends State<PixelButton> {
                             const SizedBox(width: 8)
                           ],
                           Flexible(
-                            child: Text(
-                              widget.label,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Monocraft',
-                                fontFamilyFallback: const ['AppSans'],
-                                fontSize: useEmerald ? 17 : 15,
-                                fontWeight: FontWeight.w700,
-                                color: foreground,
-                                shadows: [
-                                  Shadow(
-                                    color: shadowColor,
-                                    offset: const Offset(0, 2),
+                            child: (useEmerald || widget.dark)
+                                ? FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      widget.label,
+                                      maxLines: 1,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontFamily: 'Monocraft',
+                                        fontFamilyFallback: const ['AppSans'],
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: foreground,
+                                        shadows: [
+                                          Shadow(
+                                            color: shadowColor,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : Text(
+                                    widget.label,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Monocraft',
+                                      fontFamilyFallback: const ['AppSans'],
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: foreground,
+                                      shadows: [
+                                        Shadow(
+                                          color: shadowColor,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ],
-                              ),
-                            ),
                           ),
                         ],
                       ),
@@ -292,14 +312,17 @@ class _PixelButtonState extends State<PixelButton> {
   }
 }
 
+enum PixelFlexTabStyle { woodGold, ropeChip }
+
 // ──────────────────────────────────────────────────────────────────────────────
-// PIXEL FLEX TABS — equal-width side-by-side RPG segmented selector
+// PIXEL FLEX TABS — authentic 16-bit side-by-side RPG segmented selector
 // ──────────────────────────────────────────────────────────────────────────────
 class PixelFlexTabs<T> extends StatelessWidget {
   final List<(T value, String label)> items;
   final T selected;
   final ValueChanged<T>? onSelected;
   final Set<T> disabled;
+  final PixelFlexTabStyle style;
 
   const PixelFlexTabs({
     super.key,
@@ -307,6 +330,7 @@ class PixelFlexTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.disabled = const {},
+    this.style = PixelFlexTabStyle.woodGold,
   });
 
   @override
@@ -321,6 +345,7 @@ class PixelFlexTabs<T> extends StatelessWidget {
               label: items[i].$2,
               selected: items[i].$1 == selected,
               enabled: onSelected != null && !disabled.contains(items[i].$1),
+              style: style,
               palette: palette,
               onTap: () {
                 AppSounds.click();
@@ -338,6 +363,7 @@ class _PixelFlexTabButton extends StatelessWidget {
   final String label;
   final bool selected;
   final bool enabled;
+  final PixelFlexTabStyle style;
   final RealmPalette palette;
   final VoidCallback onTap;
 
@@ -345,42 +371,97 @@ class _PixelFlexTabButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.enabled,
+    required this.style,
     required this.palette,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? palette.accent : palette.bgCardDark;
     final fg = selected
-        ? (palette.isLight ? Colors.white : palette.bgCanvas)
+        ? const Color(0xFF281607)
         : enabled
-            ? palette.textBright
-            : palette.textMuted;
-    final borderColor = selected ? palette.accent : palette.border;
+            ? const Color(0xFFF3E4C8)
+            : const Color(0xFF9C8D78);
+    final bgSlice = style == PixelFlexTabStyle.ropeChip
+        ? (selected
+            ? const RpgNineSlice(
+                asset: 'assets/ui/btn_rope_chip_active.png',
+                imgWidth: 84,
+                imgHeight: 42,
+                left: 16,
+                top: 10,
+                right: 16,
+                bottom: 10,
+              )
+            : const RpgNineSlice(
+                asset: 'assets/ui/btn_rope_chip.png',
+                imgWidth: 84,
+                imgHeight: 42,
+                left: 16,
+                top: 10,
+                right: 16,
+                bottom: 10,
+              ))
+        : (selected
+            ? const RpgNineSlice(
+                asset: 'assets/ui/btn_gold_active.png',
+                imgWidth: 108,
+                imgHeight: 40,
+                left: 16,
+                top: 10,
+                right: 16,
+                bottom: 10,
+              )
+            : const RpgNineSlice(
+                asset: 'assets/ui/btn_wood_inactive.png',
+                imgWidth: 108,
+                imgHeight: 40,
+                left: 20,
+                top: 10,
+                right: 20,
+                bottom: 10,
+              ));
+
     return Semantics(
       button: true,
       selected: selected,
       enabled: enabled,
       label: label,
-      child: Material(
-        color: bg,
-        shape: RpgBorder(side: BorderSide(color: borderColor, width: 2)),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: PixelFonts.label(size: 14, color: fg),
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.55,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(child: bgSlice),
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: enabled ? onTap : null,
+                borderRadius: BorderRadius.circular(4),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: PixelFonts.label(size: 14, color: fg).copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

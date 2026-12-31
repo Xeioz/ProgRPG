@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../theme/pixel_theme.dart';
-import 'pixel/rpg_frame.dart';
 
 bool sameCalendarDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
@@ -168,105 +167,124 @@ class _QuestMonthGridState extends State<QuestMonthGrid>
                       final chosen = sameCalendarDay(day, widget.selected);
                       final isToday = sameCalendarDay(day, widget.today);
 
-                      final trimColor = chosen
-                          ? palette.accent
-                          : burning
-                              ? palette.warning
-                              : isToday
-                                  ? palette.secondary
-                                  : allCompleted
-                                      ? palette.positive
-                                      : hasPending
-                                          ? palette.border
-                                          : palette.trimMuted
-                                              .withValues(alpha: 0.45);
+                      // Exact 16-bit day tile artwork matching Quest Calendar reference:
+                      // - Overdue / burning deadline -> glowing crimson frame + red alert orb
+                      // - Upcoming due / selected -> glowing golden fire aura frame
+                      // - Completed day -> glowing cyan-emerald rune ring with leaves
+                      // - Normal day -> carved bronze & green vine frame
+                      final tileAsset = (overdue > 0 || burning)
+                          ? 'assets/ui/cal_day_overdue.png'
+                          : allCompleted
+                              ? 'assets/ui/cal_day_done.png'
+                              : (chosen || hasPending || isToday)
+                                  ? 'assets/ui/cal_day_due.png'
+                                  : 'assets/ui/cal_day_normal.png';
 
-                      final bgColor = chosen
-                          ? Color.lerp(palette.bgCard, palette.accent, 0.24)
-                          : burning
-                              ? Color.lerp(palette.bgCard, palette.danger, 0.22)
-                              : allCompleted
-                                  ? Color.lerp(
-                                      palette.bgCard, palette.positive, 0.16)
-                                  : hasPending
-                                      ? Color.lerp(
-                                          palette.bgCard,
-                                          main > 0
-                                              ? palette.accent
-                                              : palette.secondary,
-                                          0.14)
-                                      : palette.bgCard;
+                      final numColor = (overdue > 0 || burning)
+                          ? const Color(0xFFFFDFD8)
+                          : allCompleted
+                              ? const Color(0xFFD8FFF4)
+                              : (chosen || hasPending || isToday)
+                                  ? const Color(0xFFFFF0C2)
+                                  : const Color(0xFFF3EFE6);
 
-                      final cellCard = RpgFrame(
-                        trim: trimColor,
-                        background: bgColor,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 6,
-                          horizontal: 2,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '${day.day}',
-                              style: PixelFonts.label(
-                                color: burning
-                                    ? palette.danger
-                                    : isToday
-                                        ? palette.secondary
-                                        : palette.textBright,
+                      final cellCard = Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Image.asset(
+                                tileAsset,
+                                fit: BoxFit.fill,
+                                filterQuality: FilterQuality.none,
+                                gaplessPlayback: true,
+                                errorBuilder: (_, __, ___) => DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: palette.bgCard,
+                                    border: Border.all(
+                                      color: palette.border,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                            if (items.isNotEmpty) ...[
-                              const SizedBox(height: 5),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (allCompleted)
-                                    Text(
-                                      '✓',
-                                      style: PixelFonts.label(
-                                        size: 13,
-                                        color: palette.positive,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 6,
+                              horizontal: 4,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${day.day}',
+                                  style: PixelFonts.label(
+                                    size: 14,
+                                    color: numColor,
+                                  ).copyWith(
+                                    shadows: const [
+                                      Shadow(
+                                        color: Color(0xCC0D0A14),
+                                        offset: Offset(0, 1.5),
                                       ),
-                                    )
-                                  else ...[
-                                    if (main > 0)
-                                      Container(
-                                        width: 6,
-                                        height: 6,
-                                        color: burning
-                                            ? palette.danger
-                                            : palette.accent,
-                                      ),
-                                    if (side > 0)
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(left: 2),
-                                        child: Container(
-                                          width: 6,
-                                          height: 6,
-                                          color: palette.secondary,
+                                    ],
+                                  ),
+                                ),
+                                if (items.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (allCompleted)
+                                        const Text(
+                                          '✓',
+                                          style: TextStyle(
+                                            fontFamily: 'Monocraft',
+                                            fontSize: 11,
+                                            color: Color(0xFF7BFFCD),
+                                          ),
+                                        )
+                                      else ...[
+                                        if (main > 0)
+                                          Container(
+                                            width: 5,
+                                            height: 5,
+                                            color: burning
+                                                ? const Color(0xFFFF6B6B)
+                                                : const Color(0xFFFFD466),
+                                          ),
+                                        if (side > 0)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                left: 2),
+                                            child: Container(
+                                              width: 5,
+                                              height: 5,
+                                              color: const Color(0xFF66D8EE),
+                                            ),
+                                          ),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          items.length > 9
+                                              ? '9+'
+                                              : '${items.length}',
+                                          style: PixelFonts.label(
+                                            size: 11,
+                                            color: burning
+                                                ? const Color(0xFFFFB86B)
+                                                : const Color(0xFFFFE599),
+                                          ),
                                         ),
-                                      ),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      items.length > 9
-                                          ? '9+'
-                                          : '${items.length}',
-                                      style: PixelFonts.label(
-                                        size: 13,
-                                        color: burning
-                                            ? palette.warning
-                                            : palette.textBright,
-                                      ),
-                                    ),
-                                  ],
+                                      ],
+                                    ],
+                                  ),
                                 ],
-                              ),
-                            ],
-                          ],
-                        ),
+                              ],
+                            ),
+                          ),
+                        ],
                       );
 
                       final decoratedCell = burning

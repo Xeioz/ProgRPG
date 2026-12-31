@@ -43,7 +43,7 @@ class BossAmbushDialog extends StatefulWidget {
         context: context,
         barrierDismissible: true,
         barrierLabel: 'Dismiss boss ambush',
-        barrierColor: const Color(0xDD0A0912),
+        barrierColor: const Color(0x660A0912),
         transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (_, __, ___) => BossAmbushDialog(
           boss: boss,
@@ -338,39 +338,39 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            // Authentic 16-bit folded crimson-gold scroll ribbon (IDENTICAL to reference!)
+                            const SizedBox(height: 8),
+                            // Authentic 16-bit crimson vine + sapphire gem ambush box (IDENTICAL to reference!)
                             ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 360),
+                              constraints: const BoxConstraints(maxWidth: 340),
                               child: _PixelAmbushRibbon(
                                 message: _ambushLine(),
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            // Chunky 3D emerald STRIKE BACK pixel button (IDENTICAL to reference!)
+                            const SizedBox(height: 14),
+                            // Side-by-side stone DODGE + chunky 3D emerald STRIKE BACK (IDENTICAL to reference!)
                             ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 210,
-                                maxWidth: 245,
-                              ),
-                              child: PixelButton(
-                                label: 'STRIKE BACK',
-                                color: PixelColors.emerald,
-                                textColor: Colors.white,
-                                filled: true,
-                                onPressed: _onStrikeBack,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                minWidth: 132,
-                                maxWidth: 165,
-                              ),
-                              child: PixelButton(
-                                label: 'DODGE',
-                                dark: true,
-                                onPressed: _onDodge,
+                              constraints: const BoxConstraints(maxWidth: 340),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: PixelButton(
+                                      label: 'DODGE',
+                                      dark: true,
+                                      textColor: Colors.white,
+                                      onPressed: _onDodge,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: PixelButton(
+                                      label: 'STRIKE BACK',
+                                      color: PixelColors.emerald,
+                                      textColor: Colors.white,
+                                      filled: true,
+                                      onPressed: _onStrikeBack,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -388,7 +388,7 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
   }
 }
 
-/// Authentic 16-bit folded crimson/maroon scroll ribbon banner (9-slice pixel art).
+/// Authentic 16-bit crimson vine + sapphire gem ambush dialogue box (1:1 9-slice).
 class _PixelAmbushRibbon extends StatelessWidget {
   final String message;
 
@@ -396,43 +396,25 @@ class _PixelAmbushRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        const Positioned.fill(
-          child: IgnorePointer(
-            child: RpgNineSlice(
-              asset: 'assets/ui/ambush_ribbon.png',
-              imgWidth: 340,
-              imgHeight: 150,
-              left: 56,
-              top: 26,
-              right: 56,
-              bottom: 36,
-              scale: 1.45,
+    return RpgFrame(
+      style: RpgFrameStyle.ambushCrimson,
+      padding: const EdgeInsets.fromLTRB(26, 22, 26, 22),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: PixelFonts.body(
+          size: 16,
+          color: const Color(0xFFFFF4EA),
+        ).copyWith(
+          height: 1.4,
+          shadows: const [
+            Shadow(
+              color: Color(0xCC18060B),
+              offset: Offset(0, 1.5),
             ),
-          ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(44, 22, 44, 30),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: PixelFonts.body(
-              size: 16,
-              color: const Color(0xFFFDF2E9),
-            ).copyWith(
-              height: 1.4,
-              shadows: const [
-                Shadow(
-                  color: Color(0xCC12060B),
-                  offset: Offset(0, 1.5),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -16,6 +16,7 @@ import '../widgets/pixel/pixel_motion.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import '../widgets/pixel/potion_tube.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
+import '../widgets/pixel/rpg_frame.dart';
 import 'daily_record_screen.dart';
 import 'hero_card_screen.dart';
 import 'history_screen.dart';
@@ -169,9 +170,10 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
       backgroundColor: palette.bgCanvas,
       appBar: RpgAppBar.adaptive(
         context,
+        style: RpgFrameStyle.panel,
         title: Text(
           'PLAYER STATS',
-          style: PixelFonts.title(size: 12, color: palette.accent),
+          style: PixelFonts.title(size: 12, color: const Color(0xFFFFD86B)),
         ),
         actions: [
           IconButton(
@@ -180,7 +182,7 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               context,
               MaterialPageRoute(builder: (_) => const HeroCardScreen()),
             ),
-            icon: PixelIcon(Icons.badge_outlined, color: palette.textBright),
+            icon: const PixelIcon(Icons.badge_outlined, color: Color(0xFFFFD86B)),
           ),
           IconButton(
             tooltip: 'Completion history',
@@ -191,13 +193,13 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
               );
               if (mounted) await _load();
             },
-            icon: PixelIcon(Icons.history, color: palette.textBright),
+            icon: const PixelIcon(Icons.history, color: Color(0xFFFFD86B)),
           ),
           if (!_timeView)
             IconButton(
               tooltip: 'Refresh stats',
               onPressed: _load,
-              icon: PixelIcon(Icons.refresh, color: palette.textBright),
+              icon: const PixelIcon(Icons.refresh, color: Color(0xFFFFD86B)),
             ),
         ],
       ),
@@ -364,8 +366,9 @@ class _StatsScreenState extends State<StatsScreen> with WidgetsBindingObserver {
             },
           ),
           const SizedBox(height: 16),
-          // Signature animated RPG Potion Tubes (alive visual habit trend!)
+          // Signature animated RPG Potion Tubes (gold + vine border matching reference!)
           PixelCard(
+            style: RpgFrameStyle.panelDaily,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
