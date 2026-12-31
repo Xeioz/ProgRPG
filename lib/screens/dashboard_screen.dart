@@ -530,9 +530,12 @@ class PixelNavBar extends StatelessWidget {
         child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: wide ? 440 : 340),
             child: RpgFrame(
+                style: RpgFrameStyle.woodBar,
+                ornate: true,
                 trim: palette.border,
-                background: palette.navBg,
-                padding: const EdgeInsets.all(12),
+                gemColor: palette.accent,
+                bottomRailColor: palette.positive,
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   if (large) ...[
                     Text(

@@ -123,44 +123,66 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
     final pin = context.watch<DashboardProvider>().priority;
     final active = context.watch<TimerProvider?>()?.session?.isActive == true;
     final palette = context.realm;
+    final woodHeaderBg = palette.isLight
+        ? const Color(0xFFD8BC90)
+        : const Color(0xFF533420);
+    final woodInsetBg = palette.isLight
+        ? const Color(0xFFE7D3B0)
+        : const Color(0xFF3E2617);
     return PixelHighlight(
         revision: (pin?.task.id, pin?.milestoneId),
         child: PixelCard(
             goldBorder: true,
-            padding: const EdgeInsets.all(16),
+            gemColor: palette.secondary,
+            padding: EdgeInsets.zero,
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 6,
+                  // Carved wood header banner matching Image 1!
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                    decoration: BoxDecoration(
+                      color: woodHeaderBg,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: palette.border,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          Text('PRIORITY QUEST',
+                              style: PixelFonts.title(color: palette.accent)),
+                          if (pin != null)
+                            Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 3),
+                                decoration: BoxDecoration(
+                                    color: pin.task.questType == QuestType.main
+                                        ? const Color(0xFF7A1D33)
+                                        : pin.task.questType == QuestType.daily
+                                            ? const Color(0xFF1E5936)
+                                            : const Color(0xFF1D4A73),
+                                    border: Border.all(
+                                        color: palette.accent, width: 1.5),
+                                    borderRadius: BorderRadius.circular(3)),
+                                child: Text(
+                                    pin.task.questType.name.toUpperCase(),
+                                    style: PixelFonts.label(
+                                        size: 13,
+                                        color: const Color(0xFFFFE7A8)))),
+                        ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('PRIORITY QUEST',
-                            style: PixelFonts.title(color: palette.accent)),
-                        if (pin != null)
-                          Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                  color: palette.bgCanvas,
-                                  border: Border.all(
-                                      color: pin.task.questType ==
-                                              QuestType.main
-                                          ? palette.accent
-                                          : palette.secondary),
-                                  borderRadius: BorderRadius.circular(3)),
-                              child: Text(
-                                  pin.task.questType.name.toUpperCase(),
-                                  style: PixelFonts.label(
-                                      size: 14,
-                                      color: pin.task.questType ==
-                                              QuestType.main
-                                          ? palette.accent
-                                          : palette.secondary))),
-                      ]),
-                  const SizedBox(height: 12),
                   if (pin == null) ...[
                     Text('Choose the quest that matters most next.',
                         style: PixelFonts.body(color: palette.textMuted)),
@@ -183,7 +205,7 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                               task: pin.task)));
                                 }),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -200,15 +222,17 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 10, vertical: 8),
                                         decoration: BoxDecoration(
-                                            color: palette.bgCanvas,
-                                            border: Border(
-                                                left: BorderSide(
-                                                    color: palette.accent,
-                                                    width: 3))),
+                                            color: woodInsetBg,
+                                            border: Border.all(
+                                              color: palette.border,
+                                              width: 1.5,
+                                            ),
+                                            borderRadius:
+                                                BorderRadius.circular(4)),
                                         child: Text(
                                             'Next action: ${pin.milestoneTitle}',
                                             style: PixelFonts.body(
-                                                size: 16,
+                                                size: 15,
                                                 color: palette.accent))),
                                   ],
                                   const SizedBox(height: 10),
@@ -231,12 +255,12 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                   const SizedBox(height: 8),
                                   Text(questDeadline(pin.task),
                                       style: PixelFonts.body(
-                                          size: 16,
+                                          size: 15,
                                           color: palette.textMuted)),
                                   if (pin.task.questType == QuestType.daily)
                                     Text('Priority for today only',
                                         style: PixelFonts.body(
-                                            size: 16,
+                                            size: 15,
                                             color: palette.textMuted)),
                                 ]))),
                     const SizedBox(height: 12),
@@ -281,6 +305,9 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                     ]),
                   ],
                   if (_busy) const LinearProgressIndicator(),
+                      ],
+                    ),
+                  ),
                 ])));
   }
 }

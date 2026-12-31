@@ -12,6 +12,10 @@ import '../../services/app_sounds.dart';
 class PixelCard extends StatelessWidget {
   final Widget child;
   final Color? background;
+  final Color? trim;
+  final Color? gemColor;
+  final Color? bottomRailColor;
+  final RpgFrameStyle style;
   final EdgeInsetsGeometry padding;
   final double radius;
   final bool goldBorder;
@@ -20,6 +24,10 @@ class PixelCard extends StatelessWidget {
     super.key,
     required this.child,
     this.background,
+    this.trim,
+    this.gemColor,
+    this.bottomRailColor,
+    this.style = RpgFrameStyle.panel,
     this.padding = const EdgeInsets.all(12),
     this.radius = 12,
     this.goldBorder = false,
@@ -29,8 +37,11 @@ class PixelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.realm;
     return RpgFrame(
-        trim: goldBorder ? palette.border : palette.trimMuted,
-        background: background ?? palette.bgCard,
+        style: style,
+        trim: trim ?? (goldBorder ? palette.border : palette.trimMuted),
+        background: background,
+        gemColor: gemColor,
+        bottomRailColor: bottomRailColor,
         ornate: goldBorder,
         padding: padding.add(const EdgeInsets.all(6)),
         child: child);
@@ -124,6 +135,7 @@ class PixelButton extends StatefulWidget {
   final double fontSize;
   final Widget? icon;
   final bool isLoading;
+  final bool filled;
   const PixelButton(
       {super.key,
       required this.label,
@@ -132,7 +144,8 @@ class PixelButton extends StatefulWidget {
       this.textColor,
       this.fontSize = 10,
       this.icon,
-      this.isLoading = false});
+      this.isLoading = false,
+      this.filled = false});
 
   @override
   State<PixelButton> createState() => _PixelButtonState();
@@ -146,11 +159,19 @@ class _PixelButtonState extends State<PixelButton> {
     final palette = context.realm;
     final enabled = !widget.isLoading && widget.onPressed != null;
     final reduce = MediaQuery.disableAnimationsOf(context);
-    final foreground =
-        widget.textColor == PixelColors.bgCanvas || widget.textColor == null
-            ? palette.textBright
-            : widget.textColor!;
-    final fillBase = palette.bgCardDark;
+    final fillBase = widget.filled
+        ? widget.color
+        : palette.isLight
+            ? const Color(0xFFDFC79F)
+            : const Color(0xFF533420);
+    final foreground = widget.filled
+        ? (widget.textColor ?? Colors.white)
+        : (widget.textColor == PixelColors.bgCanvas || widget.textColor == null
+            ? (palette.isLight ? palette.textBright : const Color(0xFFFFE7B0))
+            : widget.textColor!);
+    final borderSide = widget.filled
+        ? Color.lerp(widget.color, Colors.white, 0.40)!
+        : Color.lerp(widget.color, palette.border, 0.45)!;
 
     return Listener(
       onPointerDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -175,7 +196,7 @@ class _PixelButtonState extends State<PixelButton> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   shape: RpgBorder(
-                      side: BorderSide(color: widget.color, width: 2)))
+                      side: BorderSide(color: borderSide, width: 2.5)))
               .copyWith(
                   animationDuration: Duration(milliseconds: reduce ? 0 : 120),
                   backgroundColor: WidgetStateProperty.resolveWith((states) {

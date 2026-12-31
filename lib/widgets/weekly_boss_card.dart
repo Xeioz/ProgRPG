@@ -12,6 +12,7 @@ import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
 import 'pixel/pixel_icon.dart';
 import 'pixel/pixel_widgets.dart';
+import 'pixel/rpg_frame.dart';
 
 enum BossEmotion { taunting, enraged, shaken, defeated }
 
@@ -221,19 +222,36 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     // Single clean HP label — NEVER duplicate numbers!
     final singleHpLabel = defeated ? 'DEFEATED' : '$effectiveHp HP';
 
-    // ── Ultra-compact frameless Home strip (no holder box!) ────────────────
+    // ── Carved Dungeon-Stone Home Boss Bar (synced moss/ember/rune accents!) ──
     if (widget.miniStrip) {
-      return InkWell(
-        onTap: widget.onTapBattle ?? _pokeBoss,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+      return RpgFrame(
+        style: RpgFrameStyle.stone,
+        gemColor: status.boss.stoneAccent,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: InkWell(
+          onTap: widget.onTapBattle ?? _pokeBoss,
+          borderRadius: BorderRadius.circular(6),
           child: Row(
             children: [
-              _floatingSprite(
-                asset: status.boss.asset,
-                emotion: emotion,
-                size: 52,
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: palette.bgCanvas.withValues(alpha: 0.75),
+                  border: Border.all(
+                    color: status.boss.stoneAccent.withValues(alpha: 0.85),
+                    width: 2,
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                padding: const EdgeInsets.all(2),
+                child: Image.asset(
+                  status.boss.asset,
+                  fit: BoxFit.contain,
+                  cacheWidth: 104,
+                  filterQuality: FilterQuality.none,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -254,25 +272,37 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          singleHpLabel,
-                          style: PixelFonts.label(size: 14, color: accent),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          flex: 0,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              singleHpLabel,
+                              maxLines: 1,
+                              style: PixelFonts.label(
+                                size: 14,
+                                color:
+                                    defeated ? palette.positive : palette.accent,
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 6),
                     PixelProgressBar(
                       value: defeated ? 1.0 : hpFraction,
-                      fillColor: accent,
-                      height: 8,
-                      segments: 16,
+                      fillColor: defeated ? palette.positive : palette.warning,
+                      height: 9,
+                      segments: 18,
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 4),
-              PixelIcon(Icons.chevron_right, size: 18, color: accent),
+              PixelIcon(Icons.chevron_right, size: 18, color: palette.accent),
             ],
           ),
         ),

@@ -221,16 +221,51 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                             CrossAxisAlignment.stretch,
                                         children: [
                                           if (warning != null)
-                                            TextButton.icon(
-                                                onPressed: () => Navigator.push(
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: 12),
+                                              child: RpgFrame(
+                                                style: RpgFrameStyle.woodBar,
+                                                ornate: true,
+                                                trim: palette.border,
+                                                gemColor: palette.warning,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 12,
+                                                  vertical: 8,
+                                                ),
+                                                child: InkWell(
+                                                  onTap: () => Navigator.push(
                                                     context,
                                                     MaterialPageRoute(
-                                                        builder: (_) =>
-                                                            const ReminderInboxScreen())),
-                                                icon: const PixelIcon(Icons
-                                                    .notifications_off_outlined),
-                                                label: const Text(
-                                                    'Phone reminders need attention')),
+                                                      builder: (_) =>
+                                                          const ReminderInboxScreen(),
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      const PixelIcon(
+                                                        Icons
+                                                            .notifications_off_outlined,
+                                                        size: 22,
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Text(
+                                                          'Phone reminders need attention',
+                                                          style:
+                                                              PixelFonts.label(
+                                                            size: 14,
+                                                            color:
+                                                                palette.accent,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
                                           const PriorityQuestCard(),
                                         ])))),
                     SliverToBoxAdapter(
@@ -373,8 +408,10 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
         textAlign: TextAlign.center,
         style: PixelFonts.title(size: 11, color: palette.accent));
     return RpgFrame(
+        style: RpgFrameStyle.woodBar,
+        ornate: true,
         trim: palette.border,
-        background: palette.navBg,
+        gemColor: palette.secondary,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: _topBarHeight(context) > 72
             ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -484,13 +521,40 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
           _statusBar('XP', gam.levelProgress, '${gam.xpInCurrentLevel}/500',
               palette.secondary),
           const SizedBox(height: 14),
-          TextButton.icon(
-              onPressed: () =>
-                  setState(() => _playerExpanded = !_playerExpanded),
-              icon: PixelIcon(
-                  _playerExpanded ? Icons.expand_less : Icons.expand_more),
-              label:
-                  Text(_playerExpanded ? 'Hide player stats' : 'Player stats')),
+          RpgFrame(
+            style: RpgFrameStyle.woodBar,
+            ornate: false,
+            trim: palette.border,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: InkWell(
+              onTap: () => setState(() => _playerExpanded = !_playerExpanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    PixelIcon(
+                      _playerExpanded ? Icons.expand_less : Icons.expand_more,
+                      size: 18,
+                      color: palette.accent,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _playerExpanded ? 'Hide player stats' : 'Player stats',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PixelFonts.label(
+                          size: 14,
+                          color: palette.accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           if (_playerExpanded)
             LayoutBuilder(builder: (context, constraints) {
               final columns = constraints.maxWidth < 300 ||

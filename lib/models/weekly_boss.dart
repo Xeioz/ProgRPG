@@ -1,7 +1,11 @@
+import 'package:flutter/material.dart';
+
 class WeeklyBossSpec {
   final String id;
   final String name;
   final String asset;
+  final String attackAsset;
+  final Color stoneAccent;
   final List<String> taunts;
   final List<String> pausedLines;
   final List<String> stoppedLines;
@@ -14,6 +18,8 @@ class WeeklyBossSpec {
     required this.id,
     required this.name,
     required this.asset,
+    required this.attackAsset,
+    required this.stoneAccent,
     required this.taunts,
     required this.pausedLines,
     required this.stoppedLines,
@@ -30,6 +36,8 @@ const weeklyBossRoster = <WeeklyBossSpec>[
     id: 'iron_golem',
     name: 'Iron Moss Golem',
     asset: 'assets/bosses/boss_golem.png',
+    attackAsset: 'assets/bosses/boss_golem_attack.png',
+    stoneAccent: Color(0xFF56A844),
     taunts: [
       'Still staring at your screen? Bet you check your phone in 3 min.',
       'My stone armor laughs at your "5-minute break".',
@@ -86,6 +94,8 @@ const weeklyBossRoster = <WeeklyBossSpec>[
     id: 'void_drake',
     name: 'Crimson Void Drake',
     asset: 'assets/bosses/boss_drake.png',
+    attackAsset: 'assets/bosses/boss_drake_attack.png',
+    stoneAccent: Color(0xFFFF6B35),
     taunts: [
       'You call THAT focus? One notification and you\'re toast!',
       'Just pause the timer—you know you want a snack.',
@@ -142,6 +152,8 @@ const weeklyBossRoster = <WeeklyBossSpec>[
     id: 'rune_lich',
     name: 'Phantom Rune Lich',
     asset: 'assets/bosses/boss_lich.png',
+    attackAsset: 'assets/bosses/boss_lich_attack.png',
+    stoneAccent: Color(0xFF66D8EE),
     taunts: [
       'Hehehe... why work now when "tomorrow" exists?',
       'Look at your other tabs. Aren\'t they calling your name?',

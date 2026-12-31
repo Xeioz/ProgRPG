@@ -136,12 +136,24 @@ class _DashboardQuestCardState extends State<DashboardQuestCard>
                         ? PixelIcon(Icons.check,
                             color: palette.bgCanvas, size: 23)
                         : null)));
+    final questTrim = done
+        ? palette.positive.withValues(alpha: 0.72)
+        : switch (t.questType) {
+            QuestType.main => palette.border,
+            QuestType.daily => Color.lerp(palette.positive, palette.border, 0.45)!,
+            QuestType.side => Color.lerp(palette.secondary, palette.border, 0.45)!,
+          };
+    final questGem = done
+        ? palette.positive
+        : switch (t.questType) {
+            QuestType.main => palette.accent,
+            QuestType.daily => palette.positive,
+            QuestType.side => palette.secondary,
+          };
     return RpgFrame(
-        trim: done
-            ? const Color(0xff7fa98b)
-            : t.questType == QuestType.main
-                ? palette.border
-                : palette.trimMuted,
+        ornate: !done,
+        trim: questTrim,
+        gemColor: questGem,
         background: done ? palette.bgCardDark : palette.bgCard,
         padding: EdgeInsets.zero,
         child: Stack(children: [

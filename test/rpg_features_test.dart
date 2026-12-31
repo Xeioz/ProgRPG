@@ -86,6 +86,7 @@ void main() {
     expect(boss.totalDamage, greaterThan(0));
     expect(boss.hpRemaining, lessThan(boss.boss.maxHp));
     for (final spec in weeklyBossRoster) {
+      expect(spec.attackAsset, startsWith('assets/bosses/'));
       expect(spec.taunts.length, greaterThanOrEqualTo(8));
       expect(spec.pausedLines.length, greaterThanOrEqualTo(8));
       expect(spec.stoppedLines.length, greaterThanOrEqualTo(6));
@@ -333,7 +334,7 @@ void main() {
       ),
     );
     await settle();
-    expect(find.text('BOSS AMBUSH · OVERDUE!'), findsOneWidget);
+    expect(find.textContaining('AMBUSH!!'), findsOneWidget);
     expect(find.text('STRIKE BACK'), findsOneWidget);
     expect(find.text('DODGE'), findsOneWidget);
     expect(tester.takeException(), isNull);

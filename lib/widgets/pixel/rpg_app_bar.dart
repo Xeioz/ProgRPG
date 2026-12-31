@@ -57,10 +57,12 @@ class RpgAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: RpgFrame(
+                    style: RpgFrameStyle.woodBar,
+                    ornate: true,
                     trim: palette.border,
-                    background: palette.navBg,
+                    gemColor: palette.secondary,
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Column(children: [
                       SizedBox(
                           height: height - 20,
