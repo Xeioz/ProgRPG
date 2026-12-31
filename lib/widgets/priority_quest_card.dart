@@ -1,3 +1,4 @@
+import 'pixel/craft/rpg_craft.dart';
 import 'pixel/pixel_icon.dart';
 import 'pixel/pixel_motion.dart';
 import 'package:flutter/material.dart';
@@ -123,50 +124,56 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
     final pin = context.watch<DashboardProvider>().priority;
     final active = context.watch<TimerProvider?>()?.session?.isActive == true;
     final palette = context.realm;
+    final craft = context.craft;
+
+    Widget? badge;
+    if (pin != null) {
+      badge = switch (pin.task.questType) {
+        QuestType.main => RpgJeweledBadge.main(craft),
+        QuestType.side => RpgJeweledBadge.side(craft),
+        QuestType.daily => RpgJeweledBadge.daily(craft),
+      };
+    }
+
     return PixelHighlight(
         revision: (pin?.task.id, pin?.milestoneId),
-        child: PixelCard(
-            goldBorder: true,
-            padding: const EdgeInsets.all(16),
-            child: Column(
+        child: RpgPriorityFrame(
+            header: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    'PRIORITY QUEST',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PixelFonts.title(
+                      size: 15,
+                      color: craft.woodTextGold,
+                    ).copyWith(
+                      letterSpacing: 0.8,
+                      shadows: const [
+                        Shadow(color: Colors.black87, offset: Offset(0, 1.5)),
+                      ],
+                    ),
+                  ),
+                ),
+                if (badge != null) ...[
+                  const SizedBox(width: 8),
+                  badge,
+                ],
+              ],
+            ),
+            body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        Text('PRIORITY QUEST',
-                            style: PixelFonts.title(color: palette.accent)),
-                        if (pin != null)
-                          Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                  color: palette.bgCanvas,
-                                  border: Border.all(
-                                      color: pin.task.questType ==
-                                              QuestType.main
-                                          ? palette.accent
-                                          : palette.secondary),
-                                  borderRadius: BorderRadius.circular(3)),
-                              child: Text(
-                                  pin.task.questType.name.toUpperCase(),
-                                  style: PixelFonts.label(
-                                      size: 14,
-                                      color: pin.task.questType ==
-                                              QuestType.main
-                                          ? palette.accent
-                                          : palette.secondary))),
-                      ]),
-                  const SizedBox(height: 12),
                   if (pin == null) ...[
                     Text('Choose the quest that matters most next.',
                         style: PixelFonts.body(color: palette.textMuted)),
                     const SizedBox(height: 12),
-                    PixelButton(
+                    RpgCraftButton(
                         label: 'Choose priority quest',
+                        style: RpgButtonStyle.carvedOak,
                         icon: const PixelIcon(Icons.push_pin_outlined),
                         onPressed: _busy
                             ? null
@@ -183,7 +190,7 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                               task: pin.task)));
                                 }),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -192,57 +199,68 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                               size: 20,
                                               color: palette.textBright)
                                           .copyWith(
-                                              fontWeight: FontWeight.w700)),
+                                              fontWeight: FontWeight.w800)),
                                   if (pin.milestoneTitle != null) ...[
-                                    const SizedBox(height: 10),
-                                    Container(
+                                    const SizedBox(height: 12),
+                                    RpgCraftFrame(
+                                      style: RpgCraftStyle.woodInset,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 11,
+                                      ),
+                                      child: SizedBox(
                                         width: double.infinity,
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 8),
-                                        decoration: BoxDecoration(
-                                            color: palette.bgCanvas,
-                                            border: Border(
-                                                left: BorderSide(
-                                                    color: palette.accent,
-                                                    width: 3))),
                                         child: Text(
-                                            'Next action: ${pin.milestoneTitle}',
-                                            style: PixelFonts.body(
-                                                size: 16,
-                                                color: palette.accent))),
+                                          'Next action: ${pin.milestoneTitle}',
+                                          style: PixelFonts.body(
+                                            size: 15,
+                                            color: craft.woodTextGold,
+                                          ).copyWith(
+                                            shadows: const [
+                                              Shadow(
+                                                color: Colors.black87,
+                                                offset: Offset(0, 1.2),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ],
-                                  const SizedBox(height: 10),
+                                  const SizedBox(height: 12),
                                   Text(
                                       pin.task.hasProgressTracking
                                           ? pin.task.progressLabel
                                           : 'Not completed yet',
                                       style: PixelFonts.body(
-                                          size: 16,
+                                          size: 15,
                                           color: pin.task.hasProgressTracking
                                               ? palette.accent
                                               : palette.textMuted)),
                                   if (pin.task.hasProgressTracking) ...[
                                     const SizedBox(height: 6),
-                                    PixelProgressBar(
+                                    RpgCraftProgressBar(
                                         value: pin.task.fraction,
                                         fillColor: palette.accent,
-                                        height: 10),
+                                        height: 12,
+                                        segments: 16),
                                   ],
                                   const SizedBox(height: 8),
                                   Text(questDeadline(pin.task),
                                       style: PixelFonts.body(
-                                          size: 16,
+                                          size: 15,
                                           color: palette.textMuted)),
                                   if (pin.task.questType == QuestType.daily)
                                     Text('Priority for today only',
                                         style: PixelFonts.body(
-                                            size: 16,
+                                            size: 15,
                                             color: palette.textMuted)),
                                 ]))),
                     const SizedBox(height: 12),
-                    PixelButton(
+                    RpgCraftButton(
                         label:
                             active ? 'View active timer' : 'Start linked timer',
+                        style: RpgButtonStyle.emerald3D,
                         icon: const PixelIcon(Icons.timer_outlined),
                         onPressed: _busy
                             ? null
@@ -255,29 +273,41 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                 })),
                     const SizedBox(height: 10),
                     Wrap(spacing: 8, runSpacing: 8, children: [
-                      TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() => choosePriority(context)),
-                          child: const Text('Change priority')),
-                      TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() => context
-                                  .read<DatabaseService>()
-                                  .unpinPriority()),
-                          child: const Text('Unpin')),
-                      TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _run(() async {
-                                    await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) => QuestProgressScreen(
-                                                task: pin.task)));
-                                  }),
-                          child: const Text('View quest')),
+                      RpgCraftButton(
+                        label: 'Change priority',
+                        style: RpgButtonStyle.indigoChip,
+                        compact: true,
+                        fontSize: 13.5,
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => choosePriority(context)),
+                      ),
+                      RpgCraftButton(
+                        label: 'Unpin',
+                        style: RpgButtonStyle.indigoChip,
+                        compact: true,
+                        fontSize: 13.5,
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() => context
+                                .read<DatabaseService>()
+                                .unpinPriority()),
+                      ),
+                      RpgCraftButton(
+                        label: 'View quest',
+                        style: RpgButtonStyle.indigoChip,
+                        compact: true,
+                        fontSize: 13.5,
+                        onPressed: _busy
+                            ? null
+                            : () => _run(() async {
+                                  await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) => QuestProgressScreen(
+                                              task: pin.task)));
+                                }),
+                      ),
                     ]),
                   ],
                   if (_busy) const LinearProgressIndicator(),

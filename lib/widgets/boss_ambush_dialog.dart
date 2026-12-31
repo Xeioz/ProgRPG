@@ -8,15 +8,15 @@ import '../models/weekly_boss.dart';
 import '../services/app_sounds.dart';
 import '../theme/pixel_theme.dart';
 import 'pip_overlay.dart';
-import 'pixel/pixel_widgets.dart';
-import 'pixel/rpg_frame.dart';
+import 'pixel/craft/rpg_craft.dart';
 
 enum BossAmbushAction { counter, dodge }
 
-/// Interactive Boss Ambush popup shown on app open when unfinished Main Quests
-/// are waiting. The Boss lunges in with an animated punch + screen shake +
-/// impact shockwave, and the player can tap the Boss or COUNTER STRIKE to slash
-/// back before jumping straight into the quest.
+/// Dramatic frameless Boss Ambush overlay matching Reference #2:
+/// The Boss's attack sprite bursts straight over the dimmed Home UI with
+/// golden impact arcs & debris sparks, anchored above a crimson velvet damask
+/// ambush box (wood/vine/sapphire trim), scared Pip peeking over the right
+/// corner, and chunky 3D chiseled-stone DODGE / emerald STRIKE BACK buttons.
 class BossAmbushDialog extends StatefulWidget {
   final WeeklyBossSpec boss;
   final Task mainQuest;
@@ -42,8 +42,8 @@ class BossAmbushDialog extends StatefulWidget {
         context: context,
         barrierDismissible: true,
         barrierLabel: 'Dismiss boss ambush',
-        barrierColor: Colors.black.withValues(alpha: 0.72),
-        transitionDuration: const Duration(milliseconds: 200),
+        barrierColor: Colors.black.withValues(alpha: 0.45),
+        transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (_, __, ___) => BossAmbushDialog(
           boss: boss,
           mainQuest: mainQuest,
@@ -53,7 +53,7 @@ class BossAmbushDialog extends StatefulWidget {
         transitionBuilder: (_, anim, __, child) => FadeTransition(
           opacity: anim,
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.92, end: 1.0).animate(
+            scale: Tween<double>(begin: 0.90, end: 1.0).animate(
               CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
             ),
             child: child,
@@ -69,7 +69,7 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
     with TickerProviderStateMixin {
   late final AnimationController _attack = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 850),
+    duration: const Duration(milliseconds: 880),
   );
   late final AnimationController _counter = AnimationController(
     vsync: this,
@@ -100,9 +100,7 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
 
   void _tapBossCounter() {
     AppSounds.click();
-    setState(() {
-      _pokeHits++;
-    });
+    setState(() => _pokeHits++);
     if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
       _counter.forward(from: 0);
     }
@@ -140,40 +138,36 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
     final extra = widget.unfinishedCount > 1
         ? ' (${widget.unfinishedCount} Main Quests waiting!)'
         : '';
-    return 'AMBUSH!! "$q" is still unfinished$extra — take THIS!!';
+    return 'AMBUSH!! $q is still unfinished$extra — take THIS!!';
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = context.realm;
+    final craft = context.craft;
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
+          constraints: const BoxConstraints(maxWidth: 368),
           child: RepaintBoundary(
             child: AnimatedBuilder(
               animation: Listenable.merge([_attack, _counter]),
               builder: (_, __) {
                 final a = _attack.value;
-                // Boss lunges in (0..0.38), punches impact at 0.38..0.68, settles 0.68..1.0
                 final impactWindow =
-                    a >= 0.32 && a <= 0.78 ? (a - 0.32) / 0.46 : 0.0;
-                final shakeMag = a >= 0.32 && a <= 0.72
-                    ? (1.0 - (a - 0.32) / 0.40) * 11.0
+                    a >= 0.30 && a <= 0.78 ? (a - 0.30) / 0.48 : 0.0;
+                final shakeMag = a >= 0.30 && a <= 0.70
+                    ? (1.0 - (a - 0.30) / 0.40) * 10.0
                     : 0.0;
                 final shakeX = math.sin(a * math.pi * 14) * shakeMag;
-                final shakeY = math.cos(a * math.pi * 11) * (shakeMag * 0.45);
-                final flashAlpha = a >= 0.32 && a <= 0.56
-                    ? math.sin(((a - 0.32) / 0.24) * math.pi) * 0.35
-                    : 0.0;
+                final shakeY = math.cos(a * math.pi * 11) * (shakeMag * 0.4);
 
-                // Boss sprite lunge + counter knockback
                 final lungeScale = a < 0.35
-                    ? 0.85 + (a / 0.35) * 0.35
-                    : a < 0.60
-                        ? 1.20 - ((a - 0.35) / 0.25) * 0.20
+                    ? 0.84 + (a / 0.35) * 0.28
+                    : a < 0.62
+                        ? 1.12 - ((a - 0.35) / 0.27) * 0.12
                         : 1.0;
                 final counterShake = _counter.isAnimating
                     ? math.sin(_counter.value * math.pi * 8) *
@@ -187,199 +181,190 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
                   offset: Offset(shakeX, shakeY),
                   child: Material(
                     color: Colors.transparent,
-                    child: Stack(
-                      clipBehavior: Clip.none,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        RpgFrame(
-                          ornate: true,
-                          trim: _countered
-                              ? palette.positive
-                              : widget.overdue
-                                  ? palette.danger
-                                  : palette.warning,
-                          background: palette.bgCard,
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                        // 1. Frameless Dramatic Boss Attack Burst!
+                        Center(
+                          child: GestureDetector(
+                            onTap: _tapBossCounter,
+                            child: SizedBox(
+                              width: 248,
+                              height: 224,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  // Ambient golden impact slash arcs framing the Boss attack
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: CustomPaint(
+                                        painter: _AmbushSlashAuraPainter(
+                                          impactProgress: impactWindow,
+                                          goldColor: craft.goldGlow,
+                                          dangerColor: palette.danger,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Transform.translate(
+                                    offset: Offset(counterShake, 0),
+                                    child: Transform.scale(
+                                      scale: lungeScale,
+                                      child: Image.asset(
+                                        widget.boss.attackAsset,
+                                        width: 214,
+                                        height: 214,
+                                        cacheWidth: 428,
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.none,
+                                        color: counterFlash
+                                            ? craft.goldGlow
+                                                .withValues(alpha: 0.55)
+                                            : null,
+                                        colorBlendMode: counterFlash
+                                            ? BlendMode.srcATop
+                                            : BlendMode.dst,
+                                        errorBuilder: (_, __, ___) =>
+                                            Image.asset(
+                                          widget.boss.asset,
+                                          width: 180,
+                                          height: 180,
+                                          fit: BoxFit.contain,
+                                          filterQuality: FilterQuality.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_counter.isAnimating &&
+                                      _counter.value < 0.72)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: _CounterSlashPainter(
+                                            (_counter.value / 0.72)
+                                                .clamp(0.0, 1.0),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (_counter.isAnimating)
+                                    Positioned(
+                                      top: 6 - _counter.value * 22,
+                                      child: Text(
+                                        _countered ? 'COUNTER!' : 'WHACK!',
+                                        style: PixelFonts.title(
+                                          size: 16,
+                                          color: craft.emeraldLight,
+                                        ).copyWith(
+                                          shadows: const [
+                                            Shadow(
+                                              color: Colors.black,
+                                              offset: Offset(2, 2),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        // 2. Crimson Velvet Damask Ambush Box + Scared Pip peeking
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            RpgCraftFrame(
+                              style: RpgCraftStyle.ambushCrimson,
+                              padding:
+                                  const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
                                     widget.overdue
                                         ? 'BOSS AMBUSH · OVERDUE!'
                                         : 'BOSS AMBUSH!',
-                                    style: PixelFonts.title(
-                                      size: 14,
-                                      color: palette.danger,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              // Interactive Boss Arena (tap Boss to counter-poke!)
-                              Center(
-                                child: GestureDetector(
-                                  onTap: _tapBossCounter,
-                                  child: SizedBox(
-                                    width: 144,
-                                    height: 122,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        if (impactWindow > 0 &&
-                                            impactWindow < 1)
-                                          Positioned.fill(
-                                            child: CustomPaint(
-                                              painter: _ImpactBurstPainter(
-                                                progress: impactWindow,
-                                                color: palette.danger,
-                                              ),
-                                            ),
-                                          ),
-                                        Transform.translate(
-                                          offset: Offset(counterShake, 0),
-                                          child: Transform.scale(
-                                            scale: lungeScale,
-                                            child: Image.asset(
-                                              widget.boss.asset,
-                                              width: 108,
-                                              height: 108,
-                                              cacheWidth: 216,
-                                              fit: BoxFit.contain,
-                                              filterQuality: FilterQuality.none,
-                                              color: counterFlash
-                                                  ? palette.accent
-                                                      .withValues(alpha: 0.6)
-                                                  : null,
-                                              colorBlendMode: counterFlash
-                                                  ? BlendMode.srcATop
-                                                  : BlendMode.dst,
-                                            ),
-                                          ),
+                                    textAlign: TextAlign.center,
+                                    style: PixelFonts.label(
+                                      size: 12.5,
+                                      color: craft.goldGlow,
+                                    ).copyWith(
+                                      letterSpacing: 1.0,
+                                      shadows: const [
+                                        Shadow(
+                                          color: Colors.black87,
+                                          offset: Offset(0, 1.5),
                                         ),
-                                        if (_counter.isAnimating &&
-                                            _counter.value < 0.7)
-                                          Positioned.fill(
-                                            child: CustomPaint(
-                                              painter: _CounterSlashPainter(
-                                                (_counter.value / 0.7)
-                                                    .clamp(0.0, 1.0),
-                                              ),
-                                            ),
-                                          ),
-                                        if (impactWindow > 0.05 &&
-                                            impactWindow < 0.85)
-                                          Positioned(
-                                            top: 4 - impactWindow * 16,
-                                            child: Text(
-                                              'SMASH!',
-                                              style: PixelFonts.title(
-                                                size: 16,
-                                                color: palette.warning,
-                                              ).copyWith(
-                                                shadows: const [
-                                                  Shadow(
-                                                    color: Colors.black,
-                                                    offset: Offset(2, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        if (_counter.isAnimating)
-                                          Positioned(
-                                            top: 2 - _counter.value * 22,
-                                            child: Text(
-                                              _countered
-                                                  ? 'COUNTER!'
-                                                  : 'WHACK!',
-                                              style: PixelFonts.title(
-                                                size: 15,
-                                                color: palette.positive,
-                                              ).copyWith(
-                                                shadows: const [
-                                                  Shadow(
-                                                    color: Colors.black,
-                                                    offset: Offset(2, 2),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
                                       ],
                                     ),
                                   ),
-                                ),
-                              ),
-                              Text(
-                                'Tap ${widget.boss.name} to hit back!',
-                                textAlign: TextAlign.center,
-                                style: PixelFonts.body(
-                                  size: 12,
-                                  color: palette.textMuted,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: palette.bgCanvas,
-                                  border: Border.all(
-                                    color: palette.danger,
-                                    width: 1.5,
-                                  ),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  '“${_ambushLine()}”',
-                                  textAlign: TextAlign.center,
-                                  style: PixelFonts.body(
-                                    size: 14,
-                                    color: palette.textBright,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: PixelButton(
-                                      label: 'DODGE',
-                                      color: palette.border,
-                                      onPressed: _onDodge,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: PixelButton(
-                                      label: 'STRIKE BACK',
-                                      color: palette.positive,
-                                      onPressed: _onStrikeBack,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _ambushLine(),
+                                    textAlign: TextAlign.center,
+                                    style: PixelFonts.body(
+                                      size: 15.5,
+                                      color: const Color(0xFFFFF8EE),
+                                    ).copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.45,
+                                      shadows: const [
+                                        Shadow(
+                                          color: Colors.black87,
+                                          offset: Offset(0, 1.5),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
-                            ],
-                          ),
-                        ),
-                        if (flashAlpha > 0.01)
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: palette.danger
-                                      .withValues(alpha: flashAlpha),
-                                  borderRadius: BorderRadius.circular(8),
+                            ),
+                            // Scared Pip nervously peeking over the right corner
+                            const Positioned(
+                              right: -12,
+                              bottom: -14,
+                              child: IgnorePointer(
+                                child: SizedBox(
+                                  width: 46,
+                                  height: 46,
+                                  child: CustomPaint(
+                                    painter: PipMoodPainter(
+                                      mood: PipMood.scared,
+                                      blink: false,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        // 3. Chunky 3D Stone DODGE + 3D Emerald STRIKE BACK
+                        Row(
+                          children: [
+                            Expanded(
+                              child: RpgCraftButton(
+                                label: 'DODGE',
+                                style: RpgButtonStyle.chiseledStone,
+                                fontSize: 15,
+                                onPressed: _onDodge,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: RpgCraftButton(
+                                label: 'STRIKE BACK',
+                                style: RpgButtonStyle.emerald3D,
+                                fontSize: 15,
+                                onPressed: _onStrikeBack,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -393,46 +378,77 @@ class _BossAmbushDialogState extends State<BossAmbushDialog>
   }
 }
 
-class _ImpactBurstPainter extends CustomPainter {
-  final double progress;
-  final Color color;
-  const _ImpactBurstPainter({required this.progress, required this.color});
+class _AmbushSlashAuraPainter extends CustomPainter {
+  final double impactProgress;
+  final Color goldColor;
+  final Color dangerColor;
+
+  const _AmbushSlashAuraPainter({
+    required this.impactProgress,
+    required this.goldColor,
+    required this.dangerColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final alpha = (1.0 - progress).clamp(0.0, 1.0);
-    final p = Paint()
-      ..color = color.withValues(alpha: alpha * 0.85)
+    final center = Offset(size.width * 0.5, size.height * 0.52);
+    final burst = impactProgress > 0 && impactProgress < 1
+        ? (1.0 - impactProgress)
+        : 0.55;
+
+    // Dramatic warm golden action arcs around the attacking boss
+    final arcPaint = Paint()
+      ..color = goldColor.withValues(alpha: 0.45 * burst + 0.22)
       ..strokeWidth = 3.0
       ..style = PaintingStyle.stroke
-      ..isAntiAlias = false;
+      ..strokeCap = StrokeCap.round;
 
-    final r = 18.0 + progress * 54.0;
-    canvas.drawRect(
-      Rect.fromCenter(center: center, width: r * 2, height: r * 1.5),
-      p,
+    canvas.drawArc(
+      Rect.fromCircle(center: center + const Offset(-14, 0), radius: 82),
+      -math.pi * 0.85,
+      math.pi * 0.52,
+      false,
+      arcPaint,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: center + const Offset(10, -4), radius: 86),
+      -math.pi * 0.22,
+      math.pi * 0.48,
+      false,
+      arcPaint,
     );
 
-    final rayPaint = Paint()
-      ..color = const Color(0xFFFFD166).withValues(alpha: alpha)
-      ..strokeWidth = 3.0
+    // Crisp pixel spark flecks radiating outward
+    final sparkPaint = Paint()
+      ..color = goldColor.withValues(alpha: 0.85)
       ..isAntiAlias = false;
-    for (var i = 0; i < 8; i++) {
-      final angle = i * (math.pi / 4);
-      final inner = 16.0 + progress * 22.0;
-      final outer = 30.0 + progress * 44.0;
-      canvas.drawLine(
-        center + Offset(math.cos(angle) * inner, math.sin(angle) * inner),
-        center + Offset(math.cos(angle) * outer, math.sin(angle) * outer),
-        rayPaint,
-      );
+    const sparks = [
+      Offset(-78, -42),
+      Offset(84, -36),
+      Offset(-88, 18),
+      Offset(82, 24),
+      Offset(-54, -76),
+      Offset(62, -68),
+      Offset(-64, 58),
+      Offset(66, 52),
+    ];
+    for (final s in sparks) {
+      final pos = center + s;
+      canvas.drawRect(Rect.fromCenter(center: pos, width: 4, height: 4), sparkPaint);
+    }
+
+    if (impactProgress > 0 && impactProgress < 1) {
+      final ring = Paint()
+        ..color = dangerColor.withValues(alpha: (1 - impactProgress) * 0.65)
+        ..strokeWidth = 3.0
+        ..style = PaintingStyle.stroke;
+      canvas.drawCircle(center, 44 + impactProgress * 64, ring);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ImpactBurstPainter old) =>
-      old.progress != progress;
+  bool shouldRepaint(covariant _AmbushSlashAuraPainter old) =>
+      old.impactProgress != impactProgress;
 }
 
 class _CounterSlashPainter extends CustomPainter {
@@ -443,13 +459,13 @@ class _CounterSlashPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final p = Paint()
       ..color = const Color(0xFFFFF6CC)
-      ..strokeWidth = 4.0
+      ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.square
       ..isAntiAlias = false;
-    final x1 = size.width * 0.12;
-    final y1 = size.height * 0.85;
-    final x2 = x1 + (size.width * 0.76) * progress;
-    final y2 = y1 - (size.height * 0.72) * progress;
+    final x1 = size.width * 0.14;
+    final y1 = size.height * 0.84;
+    final x2 = x1 + (size.width * 0.72) * progress;
+    final y2 = y1 - (size.height * 0.70) * progress;
     canvas.drawLine(Offset(x1, y1), Offset(x2, y2), p);
   }
 

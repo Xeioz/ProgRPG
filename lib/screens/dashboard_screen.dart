@@ -17,6 +17,7 @@ import '../services/notification_service.dart';
 import '../theme/pixel_theme.dart';
 import '../widgets/boss_ambush_dialog.dart';
 import '../widgets/pip_overlay.dart';
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/rpg_frame.dart';
 import 'quests_home_screen.dart';
 import 'quest_calendar_screen.dart';
@@ -513,127 +514,20 @@ class PixelNavBar extends StatelessWidget {
   });
 
   static const _items = [
-    _NavItem(index: 1, icon: 'timer', label: 'TIMER'),
-    _NavItem(index: 3, icon: 'stats', label: 'STATS'),
-    _NavItem(index: 0, icon: 'home', label: 'HOME'),
-    _NavItem(index: 2, icon: 'calendar', label: 'CALENDAR'),
-    _NavItem(index: 4, icon: 'gear', label: 'MENU'),
+    RpgDockItem(index: 1, icon: 'timer', label: 'TIMER'),
+    RpgDockItem(index: 3, icon: 'stats', label: 'STATS'),
+    RpgDockItem(index: 0, icon: 'home', label: 'HOME'),
+    RpgDockItem(index: 2, icon: 'calendar', label: 'CALENDAR'),
+    RpgDockItem(index: 4, icon: 'gear', label: 'MENU'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.realm;
-    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
-    final wide = MediaQuery.sizeOf(context).width >= 760;
-    return Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: wide ? 440 : 340),
-            child: RpgFrame(
-                trim: palette.border,
-                background: palette.navBg,
-                padding: const EdgeInsets.all(12),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  if (large) ...[
-                    Text(
-                        _items
-                            .firstWhere((item) => item.index == currentIndex)
-                            .label,
-                        style: PixelFonts.label(color: palette.textBright),
-                        textAlign: TextAlign.center),
-                    const SizedBox(height: 8)
-                  ],
-                  Row(
-                      children: List.generate(_items.length, (i) {
-                    final active = _items[i].index == currentIndex;
-                    return Expanded(
-                        child: KeyedSubtree(
-                            key: guideKeys?[_items[i].index],
-                            child: Semantics(
-                                button: true,
-                                selected: active,
-                                label: _items[i].label,
-                                child: Tooltip(
-                                    message: _items[i].label,
-                                    child: Material(
-                                        color: active
-                                            ? palette.accent
-                                                .withValues(alpha: .16)
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: InkWell(
-                                            key: ValueKey(
-                                                'nav-${_items[i].label.toLowerCase()}'),
-                                            borderRadius:
-                                                BorderRadius.circular(10),
-                                            onTap: () {
-                                              AppSounds.click();
-                                              onTap(_items[i].index);
-                                            },
-                                            child: ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                        minHeight: 48,
-                                                        minWidth: 48),
-                                                child: Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(vertical: 4),
-                                                    child: Column(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          ExcludeSemantics(
-                                                              child: RpgIcon(
-                                                                  _items[i]
-                                                                      .icon,
-                                                                  size: i == 2
-                                                                      ? 28
-                                                                      : 22,
-                                                                  color: active
-                                                                      ? null
-                                                                      : palette
-                                                                          .textMuted)),
-                                                          if (!large) ...[
-                                                            const SizedBox(
-                                                                height: 4),
-                                                            ExcludeSemantics(
-                                                                child: FittedBox(
-                                                                    fit: BoxFit
-                                                                        .scaleDown,
-                                                                    child: Text(
-                                                                        _items[i].label[0] +
-                                                                            _items[i]
-                                                                                .label
-                                                                                .substring(
-                                                                                    1)
-                                                                                .toLowerCase(),
-                                                                        textAlign:
-                                                                            TextAlign
-                                                                                .center,
-                                                                        style: TextStyle(
-                                                                            fontFamily:
-                                                                                'Monocraft',
-                                                                            fontSize:
-                                                                                12,
-                                                                            height:
-                                                                                1.2,
-                                                                            color: active
-                                                                                ? palette.accent
-                                                                                : palette.textMuted))))
-                                                          ],
-                                                        ])))))))));
-                  })),
-                ]))));
+    return RpgBottomDock(
+      currentIndex: currentIndex,
+      onTap: onTap,
+      items: _items,
+      guideKeys: guideKeys,
+    );
   }
-}
-
-class _NavItem {
-  final String icon;
-  final String label;
-  final int index;
-  const _NavItem(
-      {required this.index, required this.icon, required this.label});
 }

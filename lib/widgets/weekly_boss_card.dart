@@ -10,6 +10,7 @@ import '../providers/dashboard_provider.dart';
 import '../services/app_sounds.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
+import 'pixel/craft/rpg_craft.dart';
 import 'pixel/pixel_icon.dart';
 import 'pixel/pixel_widgets.dart';
 
@@ -221,60 +222,101 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
     // Single clean HP label — NEVER duplicate numbers!
     final singleHpLabel = defeated ? 'DEFEATED' : '$effectiveHp HP';
 
-    // ── Ultra-compact frameless Home strip (no holder box!) ────────────────
+    // ── Home Mossy Stone Boss Strip (portrait socket + stone HP bar) ───────
     if (widget.miniStrip) {
+      final hpBarColor = defeated
+          ? palette.positive
+          : emotion == BossEmotion.shaken
+              ? const Color(0xFFFF9B3D)
+              : const Color(0xFFFFA53B);
       return InkWell(
         onTap: widget.onTapBattle ?? _pokeBoss,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(
-            children: [
-              _floatingSprite(
-                asset: status.boss.asset,
-                emotion: emotion,
-                size: 52,
+        borderRadius: BorderRadius.circular(6),
+        child: Row(
+          children: [
+            RpgCraftFrame(
+              style: RpgCraftStyle.mossyStone,
+              padding: const EdgeInsets.all(4),
+              child: SizedBox(
+                width: 50,
+                height: 50,
+                child: Center(
+                  child: _floatingSprite(
+                    asset: status.boss.asset,
+                    emotion: emotion,
+                    size: 42,
+                  ),
+                ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: RpgCraftFrame(
+                style: RpgCraftStyle.mossyStone,
+                padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+                child: Row(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            status.boss.name.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: PixelFonts.label(
-                              size: 14,
-                              color: palette.textBright,
-                            ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  status.boss.name.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PixelFonts.label(
+                                    size: 14,
+                                    color: const Color(0xFFF6F2E8),
+                                  ).copyWith(
+                                    shadows: const [
+                                      Shadow(
+                                        color: Colors.black87,
+                                        offset: Offset(0, 1.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                singleHpLabel,
+                                style: PixelFonts.label(
+                                  size: 14,
+                                  color: hpBarColor,
+                                ).copyWith(
+                                  shadows: const [
+                                    Shadow(
+                                      color: Colors.black87,
+                                      offset: Offset(0, 1.5),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          singleHpLabel,
-                          style: PixelFonts.label(size: 14, color: accent),
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          RpgCraftProgressBar(
+                            value: defeated ? 1.0 : hpFraction,
+                            fillColor: hpBarColor,
+                            emptyColor: const Color(0xFF28292B),
+                            height: 10,
+                            segments: 16,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 5),
-                    PixelProgressBar(
-                      value: defeated ? 1.0 : hpFraction,
-                      fillColor: accent,
-                      height: 8,
-                      segments: 16,
-                    ),
+                    const SizedBox(width: 4),
+                    PixelIcon(Icons.chevron_right, size: 18, color: hpBarColor),
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
-              PixelIcon(Icons.chevron_right, size: 18, color: accent),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
