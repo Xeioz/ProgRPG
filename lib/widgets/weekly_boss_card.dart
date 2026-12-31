@@ -224,11 +224,14 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
 
     // ── Home Mossy Stone Boss Strip (portrait socket + stone HP bar) ───────
     if (widget.miniStrip) {
+      final craft = context.craft;
       final hpBarColor = defeated
           ? palette.positive
-          : emotion == BossEmotion.shaken
-              ? const Color(0xFFFF9B3D)
+          : craft.isLight
+              ? const Color(0xFFB5540E)
               : const Color(0xFFFFA53B);
+      final stoneShadow =
+          craft.isLight ? const Color(0x44FFFFFF) : Colors.black87;
       return InkWell(
         onTap: widget.onTapBattle ?? _pokeBoss,
         borderRadius: BorderRadius.circular(6),
@@ -271,12 +274,12 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                                   overflow: TextOverflow.ellipsis,
                                   style: PixelFonts.label(
                                     size: 14,
-                                    color: const Color(0xFFF6F2E8),
+                                    color: craft.stoneText,
                                   ).copyWith(
-                                    shadows: const [
+                                    shadows: [
                                       Shadow(
-                                        color: Colors.black87,
-                                        offset: Offset(0, 1.5),
+                                        color: stoneShadow,
+                                        offset: const Offset(0, 1.5),
                                       ),
                                     ],
                                   ),
@@ -289,10 +292,10 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                                   size: 14,
                                   color: hpBarColor,
                                 ).copyWith(
-                                  shadows: const [
+                                  shadows: [
                                     Shadow(
-                                      color: Colors.black87,
-                                      offset: Offset(0, 1.5),
+                                      color: stoneShadow,
+                                      offset: const Offset(0, 1.5),
                                     ),
                                   ],
                                 ),
@@ -303,7 +306,7 @@ class _WeeklyBossCardState extends State<WeeklyBossCard>
                           RpgCraftProgressBar(
                             value: defeated ? 1.0 : hpFraction,
                             fillColor: hpBarColor,
-                            emptyColor: const Color(0xFF28292B),
+                            emptyColor: craft.stoneBarEmpty,
                             height: 10,
                             segments: 16,
                           ),

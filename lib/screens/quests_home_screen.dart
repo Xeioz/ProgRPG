@@ -253,16 +253,18 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                                                           size: 15,
                                                           color: context
                                                               .craft
-                                                              .woodTextGold,
+                                                              .woodTextPrimary,
                                                         ).copyWith(
                                                           fontWeight:
                                                               FontWeight.w700,
-                                                          shadows: const [
+                                                          shadows: [
                                                             Shadow(
-                                                              color:
-                                                                  Colors.black87,
+                                                              color: context
+                                                                  .craft
+                                                                  .woodTextShadow,
                                                               offset:
-                                                                  Offset(0, 1.5),
+                                                                  const Offset(
+                                                                      0, 1.5),
                                                             ),
                                                           ],
                                                         ),
@@ -408,11 +410,12 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
     final done = daily.where((t) => t.status == TaskStatus.completed).length;
     return RpgCraftFrame(
         style: RpgCraftStyle.indigoRope,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+        withVines: true,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            PlayerAvatar(id: gam.equippedAvatar, size: 60),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            PlayerAvatar(id: gam.equippedAvatar, size: 62),
             const SizedBox(width: 12),
             Expanded(
                 child: Column(
@@ -424,62 +427,40 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                       style: PixelFonts.body(
                               size: 20, color: palette.textBright)
                           .copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                            'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
-                            style: PixelFonts.label(color: palette.accent)),
-                        if (gam.streak > 0)
-                          Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                  color: palette.bgCanvas,
-                                  border: Border.all(
-                                      color: palette.warning, width: 1.5),
-                                  borderRadius: BorderRadius.circular(4)),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const RpgIcon('streak', size: 14),
-                                    const SizedBox(width: 4),
-                                    Text('${gam.streak}d',
-                                        style: PixelFonts.label(
-                                            size: 14, color: palette.warning)),
-                                  ])),
-                        if (gam.streakShields > 0)
-                          Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                  color: palette.bgCanvas,
-                                  border: Border.all(
-                                      color: palette.secondary, width: 1.5),
-                                  borderRadius: BorderRadius.circular(4)),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    PixelIcon(Icons.shield_outlined,
-                                        size: 14, color: palette.secondary),
-                                    const SizedBox(width: 4),
-                                    Text('${gam.streakShields}',
-                                        style: PixelFonts.label(
-                                            size: 14,
-                                            color: palette.secondary)),
-                                  ])),
-                      ]),
+                  const SizedBox(height: 3),
+                  Text(
+                      'LVL ${gam.level} · ${ProgressionPolicy.title(gam.level)}',
+                      style: PixelFonts.label(color: palette.accent)),
+                  if (gam.streak > 0 || gam.streakShields > 0) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (gam.streak > 0)
+                            RpgMiniBadge(
+                              icon: const RpgIcon('streak', size: 14),
+                              text: '${gam.streak}d',
+                              accent: palette.warning,
+                            ),
+                          if (gam.streakShields > 0)
+                            RpgMiniBadge(
+                              icon: PixelIcon(Icons.shield_outlined,
+                                  size: 14, color: palette.secondary),
+                              text: '${gam.streakShields}',
+                              accent: palette.secondary,
+                            ),
+                        ]),
+                  ],
                 ])),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             RpgSquareSlotButton(
               tooltip: 'Avatar rewards',
-              size: 42,
+              size: 40,
               onPressed: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const RewardsScreen())),
-              icon: const RpgIcon('rewards', size: 24),
+              icon: const RpgIcon('rewards', size: 22),
             ),
           ]),
           const SizedBox(height: 14),
@@ -496,7 +477,7 @@ class _QuestsHomeScreenState extends State<QuestsHomeScreen> {
                 setState(() => _playerExpanded = !_playerExpanded),
             icon: PixelIcon(
               _playerExpanded ? Icons.expand_less : Icons.expand_more,
-              color: context.craft.woodTextGold,
+              color: context.craft.woodTextPrimary,
             ),
             label: _playerExpanded ? 'Hide player stats' : 'Player stats',
           ),

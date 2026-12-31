@@ -40,10 +40,11 @@ class RpgHomeTopBar extends StatelessWidget {
       'ProgRPG',
       key: const ValueKey('app-brand'),
       textAlign: TextAlign.center,
-      style: PixelFonts.title(size: 16, color: pal.woodTextGold).copyWith(
-        letterSpacing: 1.0,
-        shadows: const [
-          Shadow(color: Colors.black87, offset: Offset(0, 2)),
+      style: PixelFonts.title(size: 17, color: pal.woodTextPrimary).copyWith(
+        letterSpacing: 1.2,
+        fontWeight: FontWeight.w800,
+        shadows: [
+          Shadow(color: pal.woodTextShadow, offset: const Offset(0, 2)),
         ],
       ),
     );
@@ -87,16 +88,16 @@ class RpgHomeTopBar extends StatelessWidget {
     return CustomPaint(
       painter: _HomeTopBarCompositePainter(pal),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(
           children: [
-            // Left indigo wing (Bell)
+            // Left recessed alcove (Bell)
             SizedBox(
-              width: 48,
+              width: 46,
               child: Center(child: bellAction),
             ),
-            const SizedBox(width: 6),
-            // Center carved mahogany plaque (`+`  ProgRPG  Chest)
+            const SizedBox(width: 8),
+            // Center carved wood plaque (`+`  ProgRPG  Chest)
             Expanded(
               child: Row(
                 children: [
@@ -113,7 +114,7 @@ class RpgHomeTopBar extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: brand,
                         ),
                       ),
@@ -129,10 +130,10 @@ class RpgHomeTopBar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 6),
-            // Right indigo wing (Hero Profile)
+            const SizedBox(width: 8),
+            // Right recessed alcove (Hero Profile)
             SizedBox(
-              width: 48,
+              width: 46,
               child: Center(child: profileAction),
             ),
           ],
@@ -142,6 +143,9 @@ class RpgHomeTopBar extends StatelessWidget {
   }
 }
 
+/// Unified single-piece Top App Bar: continuous outer gold-and-outline craft
+/// silhouette with seamlessly recessed Bell/Hero alcoves, a warm braided wood
+/// center plaque, sloped gold divider brackets, and subtle corner pixel vines.
 class _HomeTopBarCompositePainter extends CustomPainter {
   final RpgCraftPalette pal;
   const _HomeTopBarCompositePainter(this.pal);
@@ -153,51 +157,69 @@ class _HomeTopBarCompositePainter extends CustomPainter {
     final h = pc.rows(size.height);
     if (w < 60 || h < 20) return;
 
-    final wingW = 28; // 56 logical px wings
+    final wingW = 28; // 56 logical px recessed alcoves
     final centerLeft = wingW;
-    final centerW = w - wingW * 2;
+    final centerRight = w - wingW;
+    final centerW = centerRight - centerLeft;
 
-    // 1. Left & right recessed indigo wings with filigree + sapphire corner gems
-    void paintWing(int x0, bool isLeft) {
-      pc.fill(x0, 0, wingW, h, pal.outline);
-      pc.drawIndigoInterior(x0 + 2, 2, wingW - 4, h - 4, pal);
-      // Outer gold rails + subtle corner vines
-      pc.fill(x0 + 1, 1, wingW - 2, 1, pal.goldBright);
-      pc.fill(x0 + 1, 2, wingW - 2, 1, pal.goldDark);
-      pc.fill(x0 + 1, h - 3, wingW - 2, 1, pal.goldMid);
-      pc.fill(x0 + 1, h - 2, wingW - 2, 1, pal.goldShadow);
-      if (isLeft) {
-        pc.fill(x0 + 1, 1, 1, h - 2, pal.goldMid);
-        pc.fill(x0 + 2, 2, 1, h - 4, pal.goldDark);
-        pc.drawCornerFiligree(x0, 0, 1, 1, pal, withSapphire: true);
-        pc.drawCornerFiligree(x0, h - 1, 1, -1, pal, withSapphire: true);
-      } else {
-        pc.fill(x0 + wingW - 2, 1, 1, h - 2, pal.goldMid);
-        pc.fill(x0 + wingW - 3, 2, 1, h - 4, pal.goldDark);
-        pc.drawCornerFiligree(x0 + wingW - 1, 0, -1, 1, pal, withSapphire: true);
-        pc.drawCornerFiligree(x0 + wingW - 1, h - 1, -1, -1, pal,
-            withSapphire: true);
-      }
+    // 1. Continuous outer silhouette across the entire Top Bar
+    pc.fill(0, 0, w, h, pal.outline);
+
+    // 2. Left & right recessed alcoves (matching card interior weave!)
+    pc.drawIndigoInterior(2, 2, wingW - 2, h - 4, pal);
+    pc.drawIndigoInterior(centerRight, 2, wingW - 2, h - 4, pal);
+
+    // 3. Center carved wood plaque seamlessly nested between alcoves
+    pc.drawWoodPlank(centerLeft, 2, centerW, h - 4, pal);
+
+    // 4. Continuous top & bottom outer gold rails + braided rope on center span
+    pc.fill(1, 1, w - 2, 1, pal.goldBright);
+    pc.fill(1, 2, w - 2, 1, pal.goldDark);
+    pc.fill(1, h - 3, w - 2, 1, pal.goldMid);
+    pc.fill(1, h - 2, w - 2, 1, pal.goldShadow);
+
+    // Left & right outer vertical brass edge rails
+    pc.fill(1, 2, 1, h - 4, pal.goldBright);
+    pc.fill(2, 2, 1, h - 4, pal.goldDark);
+    pc.fill(w - 3, 2, 1, h - 4, pal.goldDark);
+    pc.fill(w - 2, 2, 1, h - 4, pal.goldBright);
+
+    // Braided gold rope across center wood span
+    pc.drawTiledRopeH(centerLeft + 3, centerRight - 3, 1, pal);
+    pc.drawTiledRopeH(centerLeft + 3, centerRight - 3, h - 4, pal);
+
+    // 5. Graceful sloped gold divider brackets joining wings to wood center
+    void paintSeamBracket(int sx) {
+      pc.fill(sx - 1, 2, 3, h - 4, pal.outline);
+      pc.fill(sx, 2, 1, h - 4, pal.goldMid);
+      // Top & bottom small diamond gold clasps (clean, NOT chunky stacked gems!)
+      pc.fill(sx - 2, 1, 5, 4, pal.outline);
+      pc.fill(sx - 1, 2, 3, 2, pal.goldMid);
+      pc.dot(sx, 2, pal.goldGlow);
+      pc.fill(sx - 2, h - 5, 5, 4, pal.outline);
+      pc.fill(sx - 1, h - 4, 3, 2, pal.goldMid);
+      pc.dot(sx, h - 4, pal.goldGlow);
+      // Subtle angled filigree ticks pointing into the wood plaque
+      final dir = sx == centerLeft ? 1 : -1;
+      pc.dot(sx + dir * 2, 5, pal.goldBright);
+      pc.dot(sx + dir * 3, 4, pal.goldMid);
+      pc.dot(sx + dir * 2, h - 6, pal.goldBright);
+      pc.dot(sx + dir * 3, h - 5, pal.goldMid);
     }
 
-    paintWing(0, true);
-    paintWing(w - wingW, false);
+    paintSeamBracket(centerLeft);
+    paintSeamBracket(centerRight);
 
-    // 2. Center carved mahogany plaque overlapping the seam cleanly
-    pc.fill(centerLeft - 1, 0, centerW + 2, h, pal.outline);
-    pc.drawWoodPlank(centerLeft + 1, 2, centerW - 2, h - 4, pal);
-    pc.drawTiledRopeH(centerLeft + 5, centerLeft + centerW - 5, 1, pal);
-    pc.drawTiledRopeH(centerLeft + 5, centerLeft + centerW - 5, h - 4, pal);
-    // Vertical brass side rails separating wood plaque from indigo wings
-    pc.fill(centerLeft, 5, 1, h - 10, pal.goldBright);
-    pc.fill(centerLeft + 1, 5, 1, h - 10, pal.goldDark);
-    pc.fill(centerLeft + centerW - 2, 5, 1, h - 10, pal.goldDark);
-    pc.fill(centerLeft + centerW - 1, 5, 1, h - 10, pal.goldBright);
-    // 4 sapphire seam clasps framing the center plaque
-    pc.drawCornerGem(centerLeft - 1, 0, pal);
-    pc.drawCornerGem(centerLeft + centerW - 6, 0, pal);
-    pc.drawCornerGem(centerLeft - 1, h - 7, pal);
-    pc.drawCornerGem(centerLeft + centerW - 6, h - 7, pal);
+    // 6. Subtle medieval pixel vines on the 4 outer corners + sapphire clasps
+    pc.drawCornerVine(0, 0, 1, 1, pal, maxReach: 10);
+    pc.drawCornerVine(w - 1, 0, -1, 1, pal, maxReach: 10);
+    pc.drawCornerVine(0, h - 1, 1, -1, pal, maxReach: 10);
+    pc.drawCornerVine(w - 1, h - 1, -1, -1, pal, maxReach: 10);
+
+    pc.drawCornerGem(0, 0, pal);
+    pc.drawCornerGem(w - 7, 0, pal);
+    pc.drawCornerGem(0, h - 7, pal);
+    pc.drawCornerGem(w - 7, h - 7, pal);
   }
 
   @override
@@ -340,20 +362,27 @@ class RpgBottomDock extends StatelessWidget {
                                         gradient: LinearGradient(
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
-                                          colors: [
-                                            pal.woodWarm,
-                                            pal.woodMid,
-                                          ],
+                                          colors: pal.isLight
+                                              ? [
+                                                  pal.activeGoldTop,
+                                                  pal.activeGoldMid,
+                                                ]
+                                              : [
+                                                  pal.woodWarm,
+                                                  pal.woodMid,
+                                                ],
                                         ),
                                         borderRadius: BorderRadius.circular(5),
                                         border: Border.all(
-                                          color: pal.activeGoldBorder,
+                                          color: pal.isLight
+                                              ? pal.outline
+                                              : pal.activeGoldBorder,
                                           width: 2,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
                                             color: pal.activeGoldGlow
-                                                .withValues(alpha: 0.55),
+                                                .withValues(alpha: pal.isLight ? 0.35 : 0.55),
                                             blurRadius: 10,
                                             spreadRadius: 0,
                                           ),
@@ -389,43 +418,47 @@ class RpgBottomDock extends StatelessWidget {
                                               child: RpgIcon(
                                                 item.icon,
                                                 size: active ? 26 : 22,
-                                                color: active
-                                                    ? null
-                                                    : const Color(0xFFB5ABA4),
-                                              ),
+                                              color: active
+                                                  ? null
+                                                  : pal.isLight
+                                                      ? const Color(0xFF6B533A)
+                                                      : const Color(0xFFB5ABA4),
                                             ),
-                                            if (!large) ...[
-                                              const SizedBox(height: 3),
-                                              ExcludeSemantics(
-                                                child: FittedBox(
-                                                  fit: BoxFit.scaleDown,
-                                                  child: Text(
-                                                    displayLabel,
-                                                    textAlign: TextAlign.center,
-                                                    style: TextStyle(
-                                                      fontFamily: 'Monocraft',
-                                                      fontFamilyFallback: const [
-                                                        'AppSans',
-                                                      ],
-                                                      fontSize: 11.5,
-                                                      height: 1.2,
-                                                      fontWeight: active
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500,
-                                                      color: active
-                                                          ? pal.goldGlow
-                                                          : pal.woodTextMuted,
-                                                      shadows: const [
-                                                        Shadow(
-                                                          color: Colors.black87,
-                                                          offset: Offset(0, 1),
-                                                        ),
-                                                      ],
-                                                    ),
+                                          ),
+                                          if (!large) ...[
+                                            const SizedBox(height: 3),
+                                            ExcludeSemantics(
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(
+                                                  displayLabel,
+                                                  textAlign: TextAlign.center,
+                                                  style: TextStyle(
+                                                    fontFamily: 'Monocraft',
+                                                    fontFamilyFallback: const [
+                                                      'AppSans',
+                                                    ],
+                                                    fontSize: 11.5,
+                                                    height: 1.2,
+                                                    fontWeight: active
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w500,
+                                                    color: active
+                                                        ? pal.dockActiveText
+                                                        : pal.woodTextMuted,
+                                                    shadows: [
+                                                      Shadow(
+                                                        color:
+                                                            pal.woodTextShadow,
+                                                        offset:
+                                                            const Offset(0, 1),
+                                                      ),
+                                                    ],
                                                   ),
                                                 ),
                                               ),
-                                            ],
+                                            ),
+                                          ],
                                           ],
                                         ),
                                       ),

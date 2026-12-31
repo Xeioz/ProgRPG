@@ -356,7 +356,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await _capture(tester, ambushKey, 'boss_ambush_midnight');
 
-    // 3. Home Screen (Parchment Light) to verify theme harmony!
+    // 3. Home Screen (Parchment Light)
     final lightKey = GlobalKey();
     await tester.pumpWidget(
       wrap(const DashboardScreen(), lightKey, themeId: 'parchment_guild'),
@@ -364,6 +364,24 @@ void main() {
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, lightKey, 'home_parchment');
+
+    // 4. Home Screen (Forest Shrine)
+    final forestKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(const DashboardScreen(), forestKey, themeId: 'forest_shrine'),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, forestKey, 'home_forest');
+
+    // 5. Home Screen (Ember Forge)
+    final emberKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(const DashboardScreen(), emberKey, themeId: 'ember_forge'),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, emberKey, 'home_ember');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

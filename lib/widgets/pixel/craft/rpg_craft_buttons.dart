@@ -65,19 +65,21 @@ class _RpgCraftButtonState extends State<RpgCraftButton> {
 
     final fg = widget.textColor ??
         switch (widget.style) {
-          RpgButtonStyle.carvedOak => pal.woodTextGold,
+          RpgButtonStyle.carvedOak => pal.woodTextPrimary,
           RpgButtonStyle.goldActive => pal.activeGoldInk,
           RpgButtonStyle.emerald3D => Colors.white,
-          RpgButtonStyle.chiseledStone => const Color(0xFFE6ECF2),
-          RpgButtonStyle.indigoChip => const Color(0xFFF3E6CA),
-          RpgButtonStyle.woodInactive => const Color(0xFFEADBC0),
+          RpgButtonStyle.chiseledStone => pal.stoneText,
+          RpgButtonStyle.indigoChip =>
+            pal.isLight ? pal.woodTextPrimary : const Color(0xFFF3E6CA),
+          RpgButtonStyle.woodInactive => pal.woodTextMuted,
         };
 
     final shadow = switch (widget.style) {
       RpgButtonStyle.goldActive => const Color(0x44FFF4B8),
       RpgButtonStyle.emerald3D => const Color(0xFF0A3217),
-      RpgButtonStyle.chiseledStone => const Color(0xFF141619),
-      _ => const Color(0xCC1E1007),
+      RpgButtonStyle.chiseledStone =>
+        pal.isLight ? const Color(0x44FFFFFF) : const Color(0xFF141619),
+      _ => pal.woodTextShadow,
     };
 
     final hasGoldGlow = widget.style == RpgButtonStyle.goldActive;
@@ -209,20 +211,22 @@ class _CraftButtonPainter extends CustomPainter {
         pc.fill(0, 1, w, h - 2, pal.outline);
         // Warm oak bevel body
         pc.drawWoodPlank(1, 1, w - 2, h - 2, pal, warmOak: true);
-        // Outer brass bevel rim
+        // Crisp 3D top sheen & bottom lip
         pc.fill(2, 1, w - 4, 1, pal.goldBright);
-        pc.fill(2, h - 2, w - 4, 1, pal.woodDeep);
-        // Inner recessed decorative notch border (matching Home "Player stats")
-        if (w > 16 && h > 10) {
-          pc.fill(4, 3, w - 8, 1, pal.goldShadow);
-          pc.fill(4, h - 4, w - 8, 1, pal.goldHighlightOrMid());
-          pc.fill(3, 4, 1, h - 8, pal.goldShadow);
-          pc.fill(w - 4, 4, 1, h - 8, pal.goldShadow);
+        pc.fill(2, 2, w - 4, 1, pal.woodHighlight);
+        final lip = pressed ? 1 : 2;
+        pc.fill(2, h - 1 - lip, w - 4, lip, pal.woodDeep);
+        // Inner recessed decorative notch frame (matching Home "Player stats")
+        if (w > 18 && h > 11) {
+          pc.fill(4, 4, w - 8, 1, pal.goldDark);
+          pc.fill(4, h - 4 - lip, w - 8, 1, pal.goldHighlightOrMid());
+          pc.fill(3, 5, 1, h - 9 - lip, pal.goldDark);
+          pc.fill(w - 4, 5, 1, h - 9 - lip, pal.goldDark);
           // Stepped inner corner studs
-          pc.dot(4, 4, pal.goldBright);
-          pc.dot(w - 5, 4, pal.goldBright);
-          pc.dot(4, h - 5, pal.goldBright);
-          pc.dot(w - 5, h - 5, pal.goldBright);
+          pc.dot(4, 5, pal.goldBright);
+          pc.dot(w - 5, 5, pal.goldBright);
+          pc.dot(4, h - 5 - lip, pal.goldBright);
+          pc.dot(w - 5, h - 5 - lip, pal.goldBright);
         }
 
       case RpgButtonStyle.goldActive:
@@ -459,4 +463,76 @@ class RpgCraftProgressBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Crisp pixel-beveled RPG mini stat badge (replaces plain rounded CSS pills
+/// for streak flames, shield counts, etc. inside the Adventurer Hero Card).
+class RpgMiniBadge extends StatelessWidget {
+  final Widget icon;
+  final String text;
+  final Color accent;
+
+  const RpgMiniBadge({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.craft;
+    return CustomPaint(
+      painter: _MiniBadgePainter(pal: pal, accent: accent),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            icon,
+            const SizedBox(width: 4),
+            Text(
+              text,
+              style: PixelFonts.label(size: 13.5, color: accent).copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniBadgePainter extends CustomPainter {
+  final RpgCraftPalette pal;
+  final Color accent;
+  const _MiniBadgePainter({required this.pal, required this.accent});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pc = PixelCanvas(canvas, px: 2.0);
+    final w = pc.cols(size.width);
+    final h = pc.rows(size.height);
+    if (w < 6 || h < 6) return;
+
+    final darkAccent = Color.lerp(accent, pal.outline, 0.45)!;
+    final brightAccent = Color.lerp(accent, Colors.white, 0.25)!;
+    final fill = pal.isLight
+        ? Color.lerp(pal.cardIndigo, accent, 0.10)!
+        : pal.cardIndigoDeep;
+
+    // Crisp notched pixel outline
+    pc.fill(1, 0, w - 2, h, pal.outline);
+    pc.fill(0, 1, w, h - 2, pal.outline);
+    // Colored bevel rim
+    pc.fill(1, 1, w - 2, h - 2, darkAccent);
+    pc.fill(2, 1, w - 4, 1, brightAccent);
+    // Recessed interior
+    pc.fill(2, 2, w - 4, h - 4, fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniBadgePainter old) =>
+      old.pal != pal || old.accent != accent;
 }

@@ -32,7 +32,8 @@ class PixelCanvas {
     canvas.drawRect(r, _paint);
   }
 
-  /// Draws a seamlessly repeating horizontal braided rope (3px tall in grid units).
+  /// Draws a seamlessly repeating horizontal braided rope (3px tall in grid units)
+  /// with warm 6-unit intertwined diagonal twists (not mechanical dots).
   void drawTiledRopeH(
     int startX,
     int endX,
@@ -46,20 +47,27 @@ class PixelCanvas {
       fill(startX, y + 3, endX - startX, 1, pal.outline);
     }
     for (int x = startX; x < endX; x++) {
-      final phase = (x - startX) % 4;
-      // Diagonal braided twist pattern
-      if (phase == 0) {
-        dot(x, y, pal.goldDark);
-        dot(x, y + 1, pal.goldMid);
-        dot(x, y + 2, pal.goldShadow);
-      } else if (phase == 1) {
-        dot(x, y, pal.goldBright);
-        dot(x, y + 1, pal.goldBright);
-        dot(x, y + 2, pal.goldMid);
-      } else if (phase == 2) {
-        dot(x, y, pal.goldMid);
+      final p = (x - startX) % 6;
+      if (p == 0) {
+        dot(x, y, pal.goldShadow);
         dot(x, y + 1, pal.goldDark);
         dot(x, y + 2, pal.goldMid);
+      } else if (p == 1) {
+        dot(x, y, pal.goldDark);
+        dot(x, y + 1, pal.goldMid);
+        dot(x, y + 2, pal.goldBright);
+      } else if (p == 2) {
+        dot(x, y, pal.goldMid);
+        dot(x, y + 1, pal.goldBright);
+        dot(x, y + 2, pal.goldMid);
+      } else if (p == 3) {
+        dot(x, y, pal.goldBright);
+        dot(x, y + 1, pal.goldMid);
+        dot(x, y + 2, pal.goldDark);
+      } else if (p == 4) {
+        dot(x, y, pal.goldMid);
+        dot(x, y + 1, pal.goldDark);
+        dot(x, y + 2, pal.goldShadow);
       } else {
         dot(x, y, pal.goldShadow);
         dot(x, y + 1, pal.goldShadow);
@@ -82,19 +90,27 @@ class PixelCanvas {
       fill(x + 3, startY, 1, endY - startY, pal.outline);
     }
     for (int y = startY; y < endY; y++) {
-      final phase = (y - startY) % 4;
-      if (phase == 0) {
-        dot(x, y, pal.goldDark);
-        dot(x + 1, y, pal.goldMid);
-        dot(x + 2, y, pal.goldShadow);
-      } else if (phase == 1) {
-        dot(x, y, pal.goldBright);
-        dot(x + 1, y, pal.goldBright);
-        dot(x + 2, y, pal.goldMid);
-      } else if (phase == 2) {
-        dot(x, y, pal.goldMid);
+      final p = (y - startY) % 6;
+      if (p == 0) {
+        dot(x, y, pal.goldShadow);
         dot(x + 1, y, pal.goldDark);
         dot(x + 2, y, pal.goldMid);
+      } else if (p == 1) {
+        dot(x, y, pal.goldDark);
+        dot(x + 1, y, pal.goldMid);
+        dot(x + 2, y, pal.goldBright);
+      } else if (p == 2) {
+        dot(x, y, pal.goldMid);
+        dot(x + 1, y, pal.goldBright);
+        dot(x + 2, y, pal.goldMid);
+      } else if (p == 3) {
+        dot(x, y, pal.goldBright);
+        dot(x + 1, y, pal.goldMid);
+        dot(x + 2, y, pal.goldDark);
+      } else if (p == 4) {
+        dot(x, y, pal.goldMid);
+        dot(x + 1, y, pal.goldDark);
+        dot(x + 2, y, pal.goldShadow);
       } else {
         dot(x, y, pal.goldShadow);
         dot(x + 1, y, pal.goldShadow);
@@ -267,7 +283,7 @@ class PixelCanvas {
     leaf(3, 10);
   }
 
-  /// Carved mahogany / oak wood fill with subtle horizontal pixel grain bands.
+  /// Carved mahogany / oak / sunlit-birch wood fill with gentle organic grain.
   void drawWoodPlank(
     int x,
     int y,
@@ -283,29 +299,31 @@ class PixelCanvas {
 
     fill(x, y, w, h, base);
 
-    // Subtle horizontal wood grain streaks (deterministic, tile-clean)
+    // Gentle organic wood grain (subtle contrast so text reads effortlessly)
     for (int gy = y + 1; gy < y + h - 1; gy++) {
       final rowIdx = gy - y;
-      if (rowIdx % 4 == 1) {
-        fill(x + 1, gy, w - 2, 1, Color.lerp(base, grainLight, 0.35)!);
-      } else if (rowIdx % 5 == 3) {
-        fill(x + 2, gy, math.max(1, w - 4), 1, Color.lerp(base, grainDark, 0.32)!);
+      if (rowIdx % 5 == 1) {
+        fill(x + 2, gy, math.max(1, w - 4), 1,
+            Color.lerp(base, grainLight, 0.22)!);
+      } else if (rowIdx % 6 == 4) {
+        fill(x + 3, gy, math.max(1, w - 6), 1,
+            Color.lerp(base, grainDark, 0.18)!);
       }
-      // Subtle short grain knots
-      final knotOffset = (rowIdx * 17 + 5) % math.max<int>(6, w - 6);
-      if (rowIdx % 3 == 0 && w > 12) {
-        fill(x + 3 + knotOffset, gy, 3, 1, Color.lerp(base, grainDark, 0.45)!);
+      final knotOffset = (rowIdx * 19 + 7) % math.max<int>(8, w - 8);
+      if (rowIdx % 4 == 2 && w > 16) {
+        fill(x + 4 + knotOffset, gy, 3, 1, Color.lerp(base, grainDark, 0.25)!);
       }
     }
 
-    // Top inner highlight & bottom deep bevel
-    fill(x, y, w, 1, Color.lerp(base, pal.woodHighlight, warmOak ? 0.55 : 0.25)!);
-    fill(x, y + h - 1, w, 1, grainDark);
-    fill(x, y, 1, h, Color.lerp(base, grainDark, 0.45)!);
-    fill(x + w - 1, y, 1, h, grainDark);
+    // Soft top highlight & deep bottom bevel
+    fill(x, y, w, 1, Color.lerp(base, pal.woodHighlight, warmOak ? 0.55 : 0.30)!);
+    fill(x, y + h - 1, w, 1, Color.lerp(base, grainDark, 0.7)!);
+    fill(x, y, 1, h, Color.lerp(base, grainDark, 0.35)!);
+    fill(x + w - 1, y, 1, h, Color.lerp(base, grainDark, 0.45)!);
   }
 
-  /// Deep indigo interior with subtle recessed top shadow & bottom sheen.
+  /// Handcrafted textured interior (subtle tapestry/vellum micro-weave +
+  /// recessed inner shadow so the inside harmonizes with the ornate frame).
   void drawIndigoInterior(
     int x,
     int y,
@@ -316,22 +334,31 @@ class PixelCanvas {
   }) {
     if (w <= 0 || h <= 0) return;
     final base = overrideBg ?? pal.cardIndigo;
-    final topShade = overrideBg != null
-        ? Color.lerp(overrideBg, Colors.black, 0.16)!
+    final edgeShadow = overrideBg != null
+        ? Color.lerp(overrideBg, Colors.black, 0.14)!
         : pal.cardIndigoDeep;
-    final subtleLight = overrideBg != null
+    final weave = overrideBg != null
         ? Color.lerp(overrideBg, Colors.white, 0.04)!
-        : pal.cardIndigoTop;
+        : pal.cardWeave;
 
     fill(x, y, w, h, base);
-    // Subtle top & side recessed shadow
-    fill(x, y, w, 2, topShade);
-    fill(x, y, 1, h, topShade);
-    fill(x + w - 1, y, 1, h, topShade);
-    // Faint mid-upper glow band for depth
-    if (h > 10) {
-      fill(x + 2, y + 3, math.max(1, w - 4), 2, subtleLight);
+
+    // Subtle medieval tapestry / vellum micro-weave (matching Image 3's craft feel
+    // at a calm, whisper-soft contrast so text stays crystal clear!)
+    for (int gy = y + 3; gy < y + h - 3; gy += 6) {
+      for (int gx = x + 3; gx < x + w - 3; gx += 6) {
+        dot(gx + 2, gy, weave);
+        dot(gx + 1, gy + 1, weave);
+        dot(gx + 3, gy + 1, weave);
+        dot(gx + 2, gy + 2, weave);
+      }
     }
+
+    // Crisp recessed inner shadow along all 4 sides (frame visibly rests over surface)
+    fill(x, y, w, 2, edgeShadow);
+    fill(x, y + h - 2, w, 2, edgeShadow);
+    fill(x, y, 2, h, edgeShadow);
+    fill(x + w - 2, y, 2, h, edgeShadow);
   }
 
   /// Crimson velvet diamond-damask interior for the Boss Ambush dialog.

@@ -149,11 +149,14 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                     overflow: TextOverflow.ellipsis,
                     style: PixelFonts.title(
                       size: 15,
-                      color: craft.woodTextGold,
+                      color: craft.woodTextPrimary,
                     ).copyWith(
                       letterSpacing: 0.8,
-                      shadows: const [
-                        Shadow(color: Colors.black87, offset: Offset(0, 1.5)),
+                      shadows: [
+                        Shadow(
+                          color: craft.woodTextShadow,
+                          offset: const Offset(0, 1.5),
+                        ),
                       ],
                     ),
                   ),
@@ -214,14 +217,19 @@ class _PriorityQuestCardState extends State<PriorityQuestCard> {
                                           'Next action: ${pin.milestoneTitle}',
                                           style: PixelFonts.body(
                                             size: 15,
-                                            color: craft.woodTextGold,
+                                            color: craft.insetText,
                                           ).copyWith(
-                                            shadows: const [
-                                              Shadow(
-                                                color: Colors.black87,
-                                                offset: Offset(0, 1.2),
-                                              ),
-                                            ],
+                                            fontWeight: craft.isLight
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            shadows: craft.isLight
+                                                ? null
+                                                : const [
+                                                    Shadow(
+                                                      color: Colors.black87,
+                                                      offset: Offset(0, 1.2),
+                                                    ),
+                                                  ],
                                           ),
                                         ),
                                       ),

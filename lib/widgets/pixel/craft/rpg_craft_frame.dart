@@ -123,9 +123,14 @@ class _CraftFrameBgPainter extends CustomPainter {
         pc.drawWoodPlank(2, 2, w - 4, h - 4, pal, warmOak: warmOak);
       case RpgCraftStyle.woodInset:
         pc.fill(0, 0, w, h, pal.outline);
-        pc.drawWoodPlank(1, 1, w - 2, h - 2, pal, warmOak: false);
-        // Slightly darker recessed interior
-        pc.fill(2, 2, w - 4, h - 4, pal.woodDeep.withValues(alpha: 0.45));
+        pc.fill(1, 1, w - 2, h - 2, pal.insetBg);
+        // Subtle inner recessed shadow & paper/wood texture harmonized per realm
+        pc.fill(2, 2, w - 4, 2, pal.insetShadow);
+        pc.fill(2, 2, 2, h - 4, pal.insetShadow);
+        for (int gy = 5; gy < h - 3; gy += 4) {
+          pc.fill(3, gy, math.max(1, w - 6), 1,
+              Color.lerp(pal.insetBg, pal.insetShadow, 0.25)!);
+        }
       case RpgCraftStyle.royalScroll:
         pc.drawIndigoInterior(3, 5, w - 6, h - 10, pal,
             overrideBg: backgroundOverride);
@@ -664,8 +669,12 @@ class _PriorityBodyFgPainter extends CustomPainter {
     pc.fill(w - 2, 0, 1, h - 5, pal.goldMid);
     pc.fill(w - 1, 0, 1, h - 5, pal.outline);
 
-    // Bottom braided rope rail + sapphire corner clasps
+    // Bottom braided rope rail + tasteful vines + sapphire corner clasps
     pc.drawTiledRopeH(6, w - 6, h - 4, pal);
+    if (w >= 24 && h >= 18) {
+      pc.drawCornerVine(0, h - 1, 1, -1, pal, maxReach: 11);
+      pc.drawCornerVine(w - 1, h - 1, -1, -1, pal, maxReach: 11);
+    }
     pc.drawCornerFiligree(0, h - 1, 1, -1, pal, withSapphire: true);
     pc.drawCornerFiligree(w - 1, h - 1, -1, -1, pal, withSapphire: true);
   }

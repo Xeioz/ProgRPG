@@ -2,23 +2,30 @@ import 'package:flutter/material.dart';
 import '../../../models/realm_theme.dart';
 
 /// Material color tokens for the handcrafted 16-bit pixel-grid RPG UI kit.
-/// Midnight Guild matches the 9 reference mockups 1:1; Parchment Light,
-/// Forest Shrine, and Ember Forge adapt harmoniously without hardcoded clash.
+/// Every Realm Theme defines its own harmonized luminance & material system
+/// (outer frame + interior weave + inset box + boss stone + ink + flora/gems)
+/// so no theme ever suffers dark-on-light or material clash.
 class RpgCraftPalette {
   final Color outline;
   final Color canvasBg;
   final Color cardIndigo;
   final Color cardIndigoTop;
   final Color cardIndigoDeep;
+  final Color cardWeave;
 
-  // Carved oak / mahogany wood
+  // Carved wood / forged frame material
   final Color woodDeep;
   final Color woodDark;
   final Color woodMid;
   final Color woodWarm;
   final Color woodHighlight;
 
-  // Antique brass / gold trim & braided rope
+  // Inset sub-box ("Next action:") matched to interior luminance
+  final Color insetBg;
+  final Color insetShadow;
+  final Color insetText;
+
+  // Antique brass / gold / bronze trim & braided rope
   final Color goldShadow;
   final Color goldDark;
   final Color goldMid;
@@ -33,24 +40,26 @@ class RpgCraftPalette {
   final Color activeGoldGlow;
   final Color activeGoldInk;
 
-  // Faceted corner gems (sapphire in Midnight Guild)
+  // Faceted corner gems
   final Color gemDark;
   final Color gemMid;
   final Color gemBright;
   final Color gemSpec;
 
-  // Pixel vines & moss
+  // Pixel plants / vines / moss (or molten ember tendrils on Ember Forge)
   final Color vineOutline;
   final Color vineDark;
   final Color vineMid;
   final Color vineBright;
 
-  // Weathered dungeon stone
+  // Weathered dungeon stone / sunlit limestone / temple stone / basalt
   final Color stoneOutline;
   final Color stoneDark;
   final Color stoneMid;
   final Color stoneLight;
   final Color stoneHighlight;
+  final Color stoneText;
+  final Color stoneBarEmpty;
 
   // Crimson velvet ambush & jeweled badges
   final Color crimsonDark;
@@ -73,10 +82,15 @@ class RpgCraftPalette {
   final Color speechEdge;
   final Color speechShadow;
 
-  // Wood/Gold text ink
-  final Color woodTextGold;
+  // Text ink on wood headers, buttons & dock
+  final Color woodTextPrimary;
   final Color woodTextMuted;
+  final Color dockActiveText;
+  final Color woodTextShadow;
   final bool isLight;
+
+  /// Backwards-compatible alias for golden/primary wood ink.
+  Color get woodTextGold => woodTextPrimary;
 
   const RpgCraftPalette({
     required this.outline,
@@ -84,11 +98,15 @@ class RpgCraftPalette {
     required this.cardIndigo,
     required this.cardIndigoTop,
     required this.cardIndigoDeep,
+    required this.cardWeave,
     required this.woodDeep,
     required this.woodDark,
     required this.woodMid,
     required this.woodWarm,
     required this.woodHighlight,
+    required this.insetBg,
+    required this.insetShadow,
+    required this.insetText,
     required this.goldShadow,
     required this.goldDark,
     required this.goldMid,
@@ -113,6 +131,8 @@ class RpgCraftPalette {
     required this.stoneMid,
     required this.stoneLight,
     required this.stoneHighlight,
+    required this.stoneText,
+    required this.stoneBarEmpty,
     required this.crimsonDark,
     required this.crimsonMid,
     required this.crimsonLight,
@@ -128,27 +148,35 @@ class RpgCraftPalette {
     required this.speechCream,
     required this.speechEdge,
     required this.speechShadow,
-    required this.woodTextGold,
+    required this.woodTextPrimary,
     required this.woodTextMuted,
+    required this.dockActiveText,
+    required this.woodTextShadow,
     required this.isLight,
   });
 
+  /// 1. MIDNIGHT GUILD — Deep twilight indigo, warm carved oak, antique gold,
+  ///    sapphire corner gems & lush medieval vines (matches your 9 references).
   static const midnightGuild = RpgCraftPalette(
     outline: Color(0xFF0B0A14),
     canvasBg: Color(0xFF131222),
-    cardIndigo: Color(0xFF22203B),
+    cardIndigo: Color(0xFF211F3A),
     cardIndigoTop: Color(0xFF2A2748),
-    cardIndigoDeep: Color(0xFF18162C),
-    woodDeep: Color(0xFF2C180D),
+    cardIndigoDeep: Color(0xFF16142A),
+    cardWeave: Color(0xFF282545),
+    woodDeep: Color(0xFF2B170C),
     woodDark: Color(0xFF472A17),
-    woodMid: Color(0xFF5E3920),
-    woodWarm: Color(0xFF7B4F2C),
-    woodHighlight: Color(0xFFA06E40),
-    goldShadow: Color(0xFF573715),
-    goldDark: Color(0xFF8C5D26),
-    goldMid: Color(0xFFC9913F),
-    goldBright: Color(0xFFEEC567),
-    goldGlow: Color(0xFFFFDE73),
+    woodMid: Color(0xFF603A21),
+    woodWarm: Color(0xFF82532F),
+    woodHighlight: Color(0xFFA87446),
+    insetBg: Color(0xFF392112),
+    insetShadow: Color(0xFF241309),
+    insetText: Color(0xFFF6C85E),
+    goldShadow: Color(0xFF563614),
+    goldDark: Color(0xFF8E5E27),
+    goldMid: Color(0xFFCE9641),
+    goldBright: Color(0xFFF2C96B),
+    goldGlow: Color(0xFFFFE27D),
     activeGoldTop: Color(0xFFFAD05A),
     activeGoldMid: Color(0xFFE09A2B),
     activeGoldBottom: Color(0xFFA46314),
@@ -159,7 +187,7 @@ class RpgCraftPalette {
     gemMid: Color(0xFF2B92DF),
     gemBright: Color(0xFF74DCFF),
     gemSpec: Color(0xFFEAFBFF),
-    vineOutline: Color(0xFF112615),
+    vineOutline: Color(0xFF102414),
     vineDark: Color(0xFF285C2A),
     vineMid: Color(0xFF4A9238),
     vineBright: Color(0xFF7EC850),
@@ -168,6 +196,8 @@ class RpgCraftPalette {
     stoneMid: Color(0xFF4B4C45),
     stoneLight: Color(0xFF66685E),
     stoneHighlight: Color(0xFF84877B),
+    stoneText: Color(0xFFF6F2E8),
+    stoneBarEmpty: Color(0xFF262724),
     crimsonDark: Color(0xFF461019),
     crimsonMid: Color(0xFF651825),
     crimsonLight: Color(0xFF822232),
@@ -183,46 +213,57 @@ class RpgCraftPalette {
     speechCream: Color(0xFFEAD7B0),
     speechEdge: Color(0xFFCBB081),
     speechShadow: Color(0xFF9C7F54),
-    woodTextGold: Color(0xFFF5C65C),
+    woodTextPrimary: Color(0xFFF6C85E),
     woodTextMuted: Color(0xFFD6C2A3),
+    dockActiveText: Color(0xFFFFE27D),
+    woodTextShadow: Color(0xCC180D06),
     isLight: false,
   );
 
+  /// 2. PARCHMENT LIGHT — Sunlit guild tome! Light honey-birch & aged sandstone
+  ///    frames paired with warm ivory vellum interiors, soft tan insets, and
+  ///    sunlit limestone stone — zero heavy dark-chocolate clash!
   static const parchmentLight = RpgCraftPalette(
-    outline: Color(0xFF352417),
-    canvasBg: Color(0xFFF2EAD7),
-    cardIndigo: Color(0xFFFBF5E7),
-    cardIndigoTop: Color(0xFFFFFBF2),
-    cardIndigoDeep: Color(0xFFEBE0C8),
-    woodDeep: Color(0xFF3E2616),
-    woodDark: Color(0xFF5D3A21),
-    woodMid: Color(0xFF764C2C),
-    woodWarm: Color(0xFF94643B),
-    woodHighlight: Color(0xFFB78452),
-    goldShadow: Color(0xFF64431D),
-    goldDark: Color(0xFF966931),
-    goldMid: Color(0xFFC49248),
-    goldBright: Color(0xFFE4BC6C),
-    goldGlow: Color(0xFFF2CF77),
-    activeGoldTop: Color(0xFFF5C854),
-    activeGoldMid: Color(0xFFD89228),
-    activeGoldBottom: Color(0xFF9F5E14),
-    activeGoldBorder: Color(0xFFFFE58A),
-    activeGoldGlow: Color(0xFFE69F24),
+    outline: Color(0xFF4D351F),
+    canvasBg: Color(0xFFEDE2CA),
+    cardIndigo: Color(0xFFFAF3E3),
+    cardIndigoTop: Color(0xFFFFFAF0),
+    cardIndigoDeep: Color(0xFFE8DAC0),
+    cardWeave: Color(0xFFF2E8D2),
+    woodDeep: Color(0xFF8C6539),
+    woodDark: Color(0xFFC59E69),
+    woodMid: Color(0xFFD6B27D),
+    woodWarm: Color(0xFFE5C794),
+    woodHighlight: Color(0xFFF5E1B8),
+    insetBg: Color(0xFFEBDCBC),
+    insetShadow: Color(0xFFD7C29B),
+    insetText: Color(0xFF3E2611),
+    goldShadow: Color(0xFF7B5628),
+    goldDark: Color(0xFFA6793D),
+    goldMid: Color(0xFFCFA056),
+    goldBright: Color(0xFFECD08B),
+    goldGlow: Color(0xFFF8E19E),
+    activeGoldTop: Color(0xFFF9D466),
+    activeGoldMid: Color(0xFFE3A638),
+    activeGoldBottom: Color(0xFFB3741E),
+    activeGoldBorder: Color(0xFFFFF0AC),
+    activeGoldGlow: Color(0xFFE5A42A),
     activeGoldInk: Color(0xFF2B1707),
-    gemDark: Color(0xFF175B78),
-    gemMid: Color(0xFF2A91B5),
-    gemBright: Color(0xFF6ACCE6),
-    gemSpec: Color(0xFFE8FAFF),
-    vineOutline: Color(0xFF1E3A1E),
-    vineDark: Color(0xFF2E682E),
-    vineMid: Color(0xFF4D9441),
-    vineBright: Color(0xFF7EC258),
-    stoneOutline: Color(0xFF2B2A28),
-    stoneDark: Color(0xFF52504B),
-    stoneMid: Color(0xFF6D6B65),
-    stoneLight: Color(0xFF8A8780),
-    stoneHighlight: Color(0xFFA9A59D),
+    gemDark: Color(0xFF1A687F),
+    gemMid: Color(0xFF30A0BD),
+    gemBright: Color(0xFF72D4EA),
+    gemSpec: Color(0xFFECFCFF),
+    vineOutline: Color(0xFF264724),
+    vineDark: Color(0xFF387434),
+    vineMid: Color(0xFF59A246),
+    vineBright: Color(0xFF8BD062),
+    stoneOutline: Color(0xFF585245),
+    stoneDark: Color(0xFF9C9586),
+    stoneMid: Color(0xFFB8B1A2),
+    stoneLight: Color(0xFFCFC9BA),
+    stoneHighlight: Color(0xFFE4DFD2),
+    stoneText: Color(0xFF2B241B),
+    stoneBarEmpty: Color(0xFF8A8374),
     crimsonDark: Color(0xFF5B1722),
     crimsonMid: Color(0xFF7C202F),
     crimsonLight: Color(0xFF982B3D),
@@ -232,52 +273,62 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFF27AD52),
     emeraldLight: Color(0xFF4CD474),
     emeraldSpec: Color(0xFF9DF2B0),
-    bountyBase: Color(0xFFE8D8B8),
-    bountyLight: Color(0xFFF4E8CE),
-    bountyDark: Color(0xFFCBB68E),
+    bountyBase: Color(0xFFE9D8B8),
+    bountyLight: Color(0xFFF5E9CF),
+    bountyDark: Color(0xFFCDB78F),
     speechCream: Color(0xFFFFF8E8),
     speechEdge: Color(0xFFD7BE90),
     speechShadow: Color(0xFFA98C5E),
-    woodTextGold: Color(0xFFFFDE82),
-    woodTextMuted: Color(0xFFEBDCC2),
+    woodTextPrimary: Color(0xFF331F0D),
+    woodTextMuted: Color(0xFF5C4026),
+    dockActiveText: Color(0xFF2B1707),
+    woodTextShadow: Color(0x55FFF5D6),
     isLight: true,
   );
 
+  /// 3. FOREST SHRINE — Ancient mossy cedar & temple-wood sanctuary, deep pine
+  ///    interiors, glowing jade gems, and rich botanical vines.
   static const forestShrine = RpgCraftPalette(
     outline: Color(0xFF07100B),
-    canvasBg: Color(0xFF101D17),
-    cardIndigo: Color(0xFF182A22),
-    cardIndigoTop: Color(0xFF20372C),
-    cardIndigoDeep: Color(0xFF111F19),
-    woodDeep: Color(0xFF23170D),
-    woodDark: Color(0xFF3E2918),
-    woodMid: Color(0xFF543922),
-    woodWarm: Color(0xFF6F4D2F),
-    woodHighlight: Color(0xFF946C43),
-    goldShadow: Color(0xFF4A3D18),
-    goldDark: Color(0xFF7C662B),
-    goldMid: Color(0xFFB89844),
-    goldBright: Color(0xFFE2C46B),
-    goldGlow: Color(0xFFF7DC7E),
-    activeGoldTop: Color(0xFFF3CC5E),
-    activeGoldMid: Color(0xFFD69B2E),
-    activeGoldBottom: Color(0xFF996717),
-    activeGoldBorder: Color(0xFFFFE796),
-    activeGoldGlow: Color(0xFFEAB338),
-    activeGoldInk: Color(0xFF211708),
-    gemDark: Color(0xFF126347),
-    gemMid: Color(0xFF29B379),
-    gemBright: Color(0xFF6CE8AE),
-    gemSpec: Color(0xFFE6FFF2),
-    vineOutline: Color(0xFF0B2212),
-    vineDark: Color(0xFF225C2B),
-    vineMid: Color(0xFF429842),
-    vineBright: Color(0xFF76D45C),
-    stoneOutline: Color(0xFF101613),
-    stoneDark: Color(0xFF2D3833),
-    stoneMid: Color(0xFF44524B),
-    stoneLight: Color(0xFF5F7067),
-    stoneHighlight: Color(0xFF7E9287),
+    canvasBg: Color(0xFF0E1A14),
+    cardIndigo: Color(0xFF162820),
+    cardIndigoTop: Color(0xFF1F362B),
+    cardIndigoDeep: Color(0xFF0F1D17),
+    cardWeave: Color(0xFF1C3227),
+    woodDeep: Color(0xFF1D1A11),
+    woodDark: Color(0xFF342E1D),
+    woodMid: Color(0xFF494128),
+    woodWarm: Color(0xFF635634),
+    woodHighlight: Color(0xFF8A794C),
+    insetBg: Color(0xFF1F3124),
+    insetShadow: Color(0xFF132017),
+    insetText: Color(0xFFF2D26B),
+    goldShadow: Color(0xFF46421B),
+    goldDark: Color(0xFF756E2E),
+    goldMid: Color(0xFFB3A249),
+    goldBright: Color(0xFFE0CE72),
+    goldGlow: Color(0xFFF8E58B),
+    activeGoldTop: Color(0xFFF0D266),
+    activeGoldMid: Color(0xFFCDA233),
+    activeGoldBottom: Color(0xFF8E6C18),
+    activeGoldBorder: Color(0xFFFFEC9E),
+    activeGoldGlow: Color(0xFFE6BD42),
+    activeGoldInk: Color(0xFF1E1A08),
+    gemDark: Color(0xFF106444),
+    gemMid: Color(0xFF28B579),
+    gemBright: Color(0xFF6CEEB2),
+    gemSpec: Color(0xFFE8FFF4),
+    vineOutline: Color(0xFF092011),
+    vineDark: Color(0xFF21602B),
+    vineMid: Color(0xFF42A044),
+    vineBright: Color(0xFF7AE060),
+    stoneOutline: Color(0xFF0E1612),
+    stoneDark: Color(0xFF29362F),
+    stoneMid: Color(0xFF3E5046),
+    stoneLight: Color(0xFF586F62),
+    stoneHighlight: Color(0xFF769182),
+    stoneText: Color(0xFFF1F7EE),
+    stoneBarEmpty: Color(0xFF1F2B24),
     crimsonDark: Color(0xFF47121A),
     crimsonMid: Color(0xFF661A26),
     crimsonLight: Color(0xFF832433),
@@ -287,52 +338,63 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFF25B052),
     emeraldLight: Color(0xFF4CD976),
     emeraldSpec: Color(0xFF9AF7B4),
-    bountyBase: Color(0xFF7A6848),
-    bountyLight: Color(0xFF8F7B58),
-    bountyDark: Color(0xFF5F4F35),
+    bountyBase: Color(0xFF766949),
+    bountyLight: Color(0xFF8D7E5A),
+    bountyDark: Color(0xFF5B5036),
     speechCream: Color(0xFFE7DAB6),
     speechEdge: Color(0xFFC5B386),
     speechShadow: Color(0xFF95835B),
-    woodTextGold: Color(0xFFF3CE68),
-    woodTextMuted: Color(0xFFC4D4C3),
+    woodTextPrimary: Color(0xFFF3D46D),
+    woodTextMuted: Color(0xFFC3D5C1),
+    dockActiveText: Color(0xFFF8E58B),
+    woodTextShadow: Color(0xCC0D160E),
     isLight: false,
   );
 
+  /// 4. EMBER FORGE — Hammered dark iron & forged bronze foundry, volcanic
+  ///    charcoal-plum interiors, ruby-ember corner gems, and glowing cinders.
   static const emberForge = RpgCraftPalette(
-    outline: Color(0xFF0E080A),
-    canvasBg: Color(0xFF1A1115),
-    cardIndigo: Color(0xFF2A1B20),
-    cardIndigoTop: Color(0xFF352228),
-    cardIndigoDeep: Color(0xFF1F1317),
-    woodDeep: Color(0xFF24120F),
-    woodDark: Color(0xFF422119),
-    woodMid: Color(0xFF5A2E22),
-    woodWarm: Color(0xFF79402E),
-    woodHighlight: Color(0xFFA15C41),
-    goldShadow: Color(0xFF5A2B16),
-    goldDark: Color(0xFF8F4B26),
-    goldMid: Color(0xFFCD783D),
-    goldBright: Color(0xFFF0A65E),
-    goldGlow: Color(0xFFFFC475),
-    activeGoldTop: Color(0xFFFFBF57),
-    activeGoldMid: Color(0xFFE38229),
-    activeGoldBottom: Color(0xFFA34D14),
-    activeGoldBorder: Color(0xFFFFDA8A),
-    activeGoldGlow: Color(0xFFFF9A33),
+    outline: Color(0xFF0D080A),
+    canvasBg: Color(0xFF170F13),
+    cardIndigo: Color(0xFF27191E),
+    cardIndigoTop: Color(0xFF332128),
+    cardIndigoDeep: Color(0xFF1B1115),
+    cardWeave: Color(0xFF301F25),
+    woodDeep: Color(0xFF221312),
+    woodDark: Color(0xFF3B221E),
+    woodMid: Color(0xFF522F28),
+    woodWarm: Color(0xFF734033),
+    woodHighlight: Color(0xFF9C5D47),
+    insetBg: Color(0xFF341C19),
+    insetShadow: Color(0xFF20100E),
+    insetText: Color(0xFFFFC168),
+    goldShadow: Color(0xFF5A2A16),
+    goldDark: Color(0xFF944C26),
+    goldMid: Color(0xFFD47B3D),
+    goldBright: Color(0xFFF5AB64),
+    goldGlow: Color(0xFFFFCA7E),
+    activeGoldTop: Color(0xFFFFC05A),
+    activeGoldMid: Color(0xFFE38028),
+    activeGoldBottom: Color(0xFFA34B14),
+    activeGoldBorder: Color(0xFFFFDC8F),
+    activeGoldGlow: Color(0xFFFF9630),
     activeGoldInk: Color(0xFF2C1208),
-    gemDark: Color(0xFF8F1C2A),
-    gemMid: Color(0xFFE03D48),
-    gemBright: Color(0xFFFF8275),
-    gemSpec: Color(0xFFFFECE6),
-    vineOutline: Color(0xFF1C2415),
-    vineDark: Color(0xFF3D5A2A),
-    vineMid: Color(0xFF608A38),
-    vineBright: Color(0xFF8BB84E),
-    stoneOutline: Color(0xFF141012),
-    stoneDark: Color(0xFF362E31),
-    stoneMid: Color(0xFF4F4448),
-    stoneLight: Color(0xFF6B5E63),
-    stoneHighlight: Color(0xFF8B7C82),
+    gemDark: Color(0xFF941B29),
+    gemMid: Color(0xFFE33D48),
+    gemBright: Color(0xFFFF8575),
+    gemSpec: Color(0xFFFFEEE8),
+    // Glowing volcanic ember tendrils & sparks harmonizing with Ember Forge!
+    vineOutline: Color(0xFF2B100C),
+    vineDark: Color(0xFF8C2B16),
+    vineMid: Color(0xFFD65420),
+    vineBright: Color(0xFFFF9F38),
+    stoneOutline: Color(0xFF140F11),
+    stoneDark: Color(0xFF342B2E),
+    stoneMid: Color(0xFF4C4044),
+    stoneLight: Color(0xFF68585E),
+    stoneHighlight: Color(0xFF88757C),
+    stoneText: Color(0xFFFAF0EB),
+    stoneBarEmpty: Color(0xFF251D20),
     crimsonDark: Color(0xFF4A0E17),
     crimsonMid: Color(0xFF6E1624),
     crimsonLight: Color(0xFF8C2031),
@@ -342,14 +404,16 @@ class RpgCraftPalette {
     emeraldMid: Color(0xFF22A84B),
     emeraldLight: Color(0xFF46D46C),
     emeraldSpec: Color(0xFF96F5AA),
-    bountyBase: Color(0xFF87644B),
-    bountyLight: Color(0xFF9D785C),
-    bountyDark: Color(0xFF694B37),
+    bountyBase: Color(0xFF85614A),
+    bountyLight: Color(0xFF9B745B),
+    bountyDark: Color(0xFF664835),
     speechCream: Color(0xFFEBD3B0),
     speechEdge: Color(0xFFCCA97E),
     speechShadow: Color(0xFF9E7B54),
-    woodTextGold: Color(0xFFFFBE64),
+    woodTextPrimary: Color(0xFFFFC168),
     woodTextMuted: Color(0xFFD6B9B4),
+    dockActiveText: Color(0xFFFFCA7E),
+    woodTextShadow: Color(0xCC1C0C08),
     isLight: false,
   );
 
