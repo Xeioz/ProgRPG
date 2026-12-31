@@ -256,35 +256,30 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: bounded,
       builder: (context, content) {
         final transitioning = _tabTransition.isAnimating;
-        if (!isCurrent && !(isExiting && transitioning)) {
-          return Offstage(offstage: true, child: content);
-        }
-        if (isCurrent && !transitioning) {
-          return content!;
-        }
+        final visible = isCurrent || (isExiting && transitioning);
         final t = Curves.easeOutCubic.transform(_tabTransition.value);
-        if (isCurrent) {
-          final dx = (1 - t) * 0.08 * _tabDirection;
-          return IgnorePointer(
-            ignoring: false,
+        final dx = !transitioning
+            ? 0.0
+            : isCurrent
+                ? (1 - t) * 0.08 * _tabDirection
+                : -t * 0.08 * _tabDirection;
+        final opacity = !transitioning
+            ? 1.0
+            : isCurrent
+                ? t.clamp(0.0, 1.0)
+                : (1 - t).clamp(0.0, 1.0);
+        // Keep identical widget tree shape across offstage/transition/idle so
+        // tab State (CalendarScreen, StatsScreen, TimerScreen) is never remounted.
+        return Offstage(
+          offstage: !visible,
+          child: IgnorePointer(
+            ignoring: !isCurrent,
             child: FractionalTranslation(
               translation: Offset(dx, 0),
               child: FadeTransition(
-                opacity: AlwaysStoppedAnimation<double>(t),
+                opacity: AlwaysStoppedAnimation<double>(opacity),
                 child: content,
               ),
-            ),
-          );
-        }
-        // Exiting previous tab smoothly slides & fades out on GPU layer!
-        final dx = -t * 0.08 * _tabDirection;
-        return IgnorePointer(
-          ignoring: true,
-          child: FractionalTranslation(
-            translation: Offset(dx, 0),
-            child: FadeTransition(
-              opacity: AlwaysStoppedAnimation<double>((1 - t).clamp(0.0, 1.0)),
-              child: content,
             ),
           ),
         );
