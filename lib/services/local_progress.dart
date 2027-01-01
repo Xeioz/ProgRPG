@@ -440,12 +440,35 @@ extension LocalProgress on DatabaseService {
     );
   }
 
+  Future<void> equipAvatarBorder(int? tier) async {
+    final value = tier == null ? 'auto' : '$tier';
+    if (tier != null) {
+      const minLevels = [1, 5, 10, 20, 30, 40];
+      if (tier < 0 || tier >= minLevels.length) return;
+      final state = await getPlayerState();
+      final level = ((state['xp'] as int) ~/ 500) + 1;
+      if (level < minLevels[tier]) return;
+    }
+    await (await database).insert(
+      'app_metadata',
+      {
+        'key': 'avatar_border_$currentUserId',
+        'value': value,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<Map<String, String>> playerMetaValues() async {
     final rows = await (await database).query(
       'app_metadata',
       columns: ['key', 'value'],
-      where: 'key IN (?, ?)',
-      whereArgs: ['streak_shields_$currentUserId', 'hero_frame_$currentUserId'],
+      where: 'key IN (?, ?, ?)',
+      whereArgs: [
+        'streak_shields_$currentUserId',
+        'hero_frame_$currentUserId',
+        'avatar_border_$currentUserId',
+      ],
     );
     return {
       for (final row in rows) row['key'] as String: row['value'] as String,

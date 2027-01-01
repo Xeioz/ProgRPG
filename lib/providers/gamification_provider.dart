@@ -82,6 +82,7 @@ class GamificationProvider extends ChangeNotifier {
   int _xp = 0, _gold = 0, _streak = 0, _streakShields = 0;
   List<String> _owned = [];
   String _avatar = 'default', _theme = 'midnight_rpg', _frame = 'frame_bronze';
+  int? _borderTier; // null = Auto (highest unlocked border for level)
   int _tasksToday = 0, _tasksDoneToday = 0;
   double get dailyProgress =>
       _tasksToday == 0 ? 0 : (_tasksDoneToday / _tasksToday).clamp(0.0, 1.0);
@@ -104,6 +105,7 @@ class GamificationProvider extends ChangeNotifier {
   String get equippedAvatar => _avatar;
   String get equippedTheme => _theme;
   String get equippedFrame => _frame;
+  int? get equippedBorderTier => _borderTier;
   RealmPalette get palette => realmPaletteFor(_theme);
   HeroFrameTrim get frameTrim => heroFrameFor(_frame);
   bool owns(String id) => _owned.contains(id);
@@ -170,6 +172,10 @@ class GamificationProvider extends ChangeNotifier {
     _streakShields =
         (int.tryParse(meta['streak_shields_$uid'] ?? '') ?? 0).clamp(0, 3);
     _frame = meta['hero_frame_$uid'] ?? 'frame_bronze';
+    final rawBorder = meta['avatar_border_$uid'];
+    _borderTier = (rawBorder == null || rawBorder == 'auto')
+        ? null
+        : int.tryParse(rawBorder);
     _streak = results[3]! as int;
     notifyListeners();
   }
@@ -205,6 +211,12 @@ class GamificationProvider extends ChangeNotifier {
   Future<void> equipFrame(String id) async {
     await ready;
     await _db.equipFrame(id);
+    await reload();
+  }
+
+  Future<void> equipAvatarBorder(int? tier) async {
+    await ready;
+    await _db.equipAvatarBorder(tier);
     await reload();
   }
 

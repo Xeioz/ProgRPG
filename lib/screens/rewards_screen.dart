@@ -6,7 +6,9 @@ import '../models/progression_policy.dart';
 import '../models/realm_theme.dart';
 import '../models/weekly_progress.dart';
 import '../providers/gamification_provider.dart';
+import '../services/app_sounds.dart';
 import '../theme/pixel_theme.dart';
+import '../widgets/pixel/craft/rpg_craft.dart';
 import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/pixel_widgets.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
@@ -31,6 +33,47 @@ class _RewardsScreenState extends State<RewardsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not equip avatar. Please retry.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _selectBorder(AvatarAuraTier? tier) async {
+    if (_saving) return;
+    final game = context.read<GamificationProvider>();
+    if (tier != null && game.level < tier.minLevel) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Reach Level ${tier.minLevel} to unlock ${tier.name} border.',
+          ),
+        ),
+      );
+      return;
+    }
+    AppSounds.click();
+    setState(() => _saving = true);
+    try {
+      await game.equipAvatarBorder(tier?.tier);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tier == null
+                  ? 'Avatar border set to Auto (highest unlocked).'
+                  : '${tier.name} border equipped.',
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update avatar border. Please retry.'),
           ),
         );
       }
@@ -222,7 +265,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
       ),
     );
 
-    final currentAura = avatarAuraForLevel(game.level);
+    final craft = context.craft;
+    final currentAura = avatarAuraForLevel(
+      game.level,
+      selectedTier: game.equippedBorderTier,
+    );
+    final isAutoBorder = game.equippedBorderTier == null;
     final nextAura = nextAvatarAuraForLevel(game.level);
     final auraCard = PixelCard(
       padding: const EdgeInsets.all(14),
@@ -233,14 +281,16 @@ class _RewardsScreenState extends State<RewardsScreen> {
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
-            runSpacing: 4,
+            runSpacing: 6,
             children: [
               Text(
                 'AVATAR AURA BORDERS',
                 style: PixelFonts.title(color: palette.accent),
               ),
               Text(
-                currentAura.name.toUpperCase(),
+                isAutoBorder
+                    ? '${currentAura.name.toUpperCase()} (AUTO)'
+                    : currentAura.name.toUpperCase(),
                 style: PixelFonts.label(size: 13, color: currentAura.primary),
               ),
             ],
@@ -248,9 +298,23 @@ class _RewardsScreenState extends State<RewardsScreen> {
           const SizedBox(height: 6),
           Text(
             nextAura == null
-                ? 'Mythic Dragonflame border unlocked — max aura prestige!'
-                : 'Level up to unlock animated particle borders! Next: ${nextAura.name} at Level ${nextAura.minLevel}.',
+                ? 'All borders unlocked! Tap any border below to equip it, or keep Auto for your highest.'
+                : 'Tap any unlocked border to wear it anytime. Next unlock: ${nextAura.name} at Level ${nextAura.minLevel}.',
             style: PixelFonts.body(size: 14, color: palette.textMuted),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: RpgCraftButton(
+              key: const ValueKey('avatar-border-auto'),
+              label: isAutoBorder ? 'Auto (Highest) ✓' : 'Use Auto (Highest)',
+              style: isAutoBorder
+                  ? RpgButtonStyle.goldActive
+                  : RpgButtonStyle.indigoChip,
+              compact: true,
+              fontSize: 12.5,
+              onPressed: _saving || isAutoBorder ? null : () => _selectBorder(null),
+            ),
           ),
           const SizedBox(height: 12),
           SingleChildScrollView(
@@ -258,31 +322,95 @@ class _RewardsScreenState extends State<RewardsScreen> {
             child: Row(
               children: [
                 for (final tier in avatarAuraTiers) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Column(
-                      children: [
-                        PlayerAvatar(
-                          id: game.equippedAvatar,
-                          size: 76,
-                          locked: game.level < tier.minLevel,
-                          levelOverride: tier.minLevel,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'LVL ${tier.minLevel}',
-                          style: PixelFonts.label(
-                            size: 14,
-                            color: currentAura.tier == tier.tier
-                                ? palette.accent
-                                : game.level >= tier.minLevel
-                                    ? tier.primary
-                                    : palette.textMuted,
+                  Builder(builder: (context) {
+                    final unlocked = game.level >= tier.minLevel;
+                    final equipped = currentAura.tier == tier.tier;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Semantics(
+                        button: true,
+                        selected: equipped,
+                        label:
+                            '${tier.name} border, Level ${tier.minLevel}, ${equipped ? 'equipped' : unlocked ? 'tap to equip' : 'locked'}',
+                        child: InkWell(
+                          key: ValueKey('avatar-border-tier-${tier.tier}'),
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _saving ? null : () => _selectBorder(tier),
+                          child: Container(
+                            width: 126,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: equipped
+                                  ? craft.activeGoldMid.withValues(alpha: 0.18)
+                                  : craft.cardIndigoDeep.withValues(alpha: 0.35),
+                              border: Border.all(
+                                color: equipped
+                                    ? craft.goldBright
+                                    : unlocked
+                                        ? craft.goldDark.withValues(alpha: 0.65)
+                                        : palette.border.withValues(alpha: 0.4),
+                                width: equipped ? 2.0 : 1.2,
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                PlayerAvatar(
+                                  id: game.equippedAvatar,
+                                  size: 72,
+                                  locked: !unlocked,
+                                  levelOverride: tier.minLevel,
+                                ),
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  height: 16,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      tier.name,
+                                      maxLines: 1,
+                                      textAlign: TextAlign.center,
+                                      style: PixelFonts.label(
+                                        size: 11,
+                                        color: equipped
+                                            ? palette.accent
+                                            : unlocked
+                                                ? palette.textBright
+                                                : palette.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  equipped
+                                      ? 'EQUIPPED'
+                                      : unlocked
+                                          ? 'USE BORDER'
+                                          : 'LOCKED · L${tier.minLevel}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: PixelFonts.label(
+                                    size: 10.5,
+                                    color: equipped
+                                        ? craft.emeraldLight
+                                        : unlocked
+                                            ? tier.primary
+                                            : palette.textMuted,
+                                  ).copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  }),
                 ],
               ],
             ),
@@ -520,7 +648,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 id: id,
                 size: 84,
                 locked: !unlocked,
-                levelOverride: level ?? game.level,
+                levelOverride: unlocked ? null : level,
               ),
               const SizedBox(width: 14),
               Expanded(

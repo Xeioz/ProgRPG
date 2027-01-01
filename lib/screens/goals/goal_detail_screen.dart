@@ -1,3 +1,4 @@
+import '../../widgets/pixel/craft/rpg_craft.dart';
 import '../../widgets/pixel/pixel_icon.dart';
 import '../../theme/pixel_theme.dart';
 import 'package:flutter/material.dart';
@@ -133,12 +134,16 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    icon: const PixelIcon(Icons.calendar_today_outlined),
-                    label: Text(
-                      selectedDate == null
-                          ? 'Set Target Date'
-                          : 'Target: ${selectedDate!.year}-${selectedDate!.month.toString().padLeft(2, '0')}-${selectedDate!.day.toString().padLeft(2, '0')}',
+                  RpgCraftButton(
+                    label: selectedDate == null
+                        ? 'Set Target Date'
+                        : 'Target: ${selectedDate!.year}-${selectedDate!.month.toString().padLeft(2, '0')}-${selectedDate!.day.toString().padLeft(2, '0')}',
+                    style: RpgButtonStyle.carvedOak,
+                    compact: true,
+                    fontSize: 13.5,
+                    icon: PixelIcon(
+                      Icons.calendar_today_outlined,
+                      color: context.craft.woodTextPrimary,
                     ),
                     onPressed: () async {
                       final picked = await showDatePicker(
@@ -156,15 +161,10 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                       }
                     },
                   ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
+                  const SizedBox(height: 16),
+                  RpgCraftButton(
+                    label: 'Save Changes',
+                    style: RpgButtonStyle.emerald3D,
                     onPressed: () async {
                       if (titleController.text.trim().isEmpty) return;
                       final modalNavigator = Navigator.of(ctx);
@@ -182,8 +182,6 @@ class _GoalDetailScreenState extends State<GoalDetailScreen> {
                         await _refresh();
                       }
                     },
-                    child: const Text('Save Changes',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),

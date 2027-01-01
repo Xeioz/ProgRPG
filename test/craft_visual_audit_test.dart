@@ -20,8 +20,11 @@ import 'package:progress_tracker/providers/task_provider.dart';
 import 'package:progress_tracker/providers/timer_provider.dart';
 import 'package:progress_tracker/screens/dashboard_screen.dart';
 import 'package:progress_tracker/screens/menu_screen.dart';
+import 'package:progress_tracker/screens/quest_board_screen.dart';
 import 'package:progress_tracker/screens/quest_calendar_screen.dart';
+import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/screens/stats_screen.dart';
+import 'package:progress_tracker/screens/tasks/task_form_screen.dart';
 import 'package:progress_tracker/screens/timer_screen.dart';
 import 'package:progress_tracker/services/database_service.dart';
 import 'package:progress_tracker/services/notification_service.dart';
@@ -618,6 +621,73 @@ void main() {
     await settle();
     expect(tester.takeException(), isNull);
     await _capture(tester, emberKey, 'home_ember');
+
+    // 10. Phase 1 Audit: Quest Board & Create Quest (Forest Shrine — matching phone review!)
+    final boardKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        const QuestBoardScreen(
+          manageInitially: true,
+          initialType: QuestType.daily,
+        ),
+        boardKey,
+        themeId: 'forest_shrine',
+      ),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, boardKey, 'quest_board_forest');
+
+    final createDailyKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        const TaskFormScreen(initialType: QuestType.daily),
+        createDailyKey,
+        themeId: 'forest_shrine',
+      ),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, createDailyKey, 'create_quest_daily_forest');
+
+    final createMainKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        const TaskFormScreen(initialType: QuestType.main),
+        createMainKey,
+        themeId: 'forest_shrine',
+      ),
+    );
+    await settle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, createMainKey, 'create_quest_main_forest');
+
+    // 11. Selectable Avatar Aura Borders in Rewards (equip older Emerald Vines tier!)
+    final rewardsKey = GlobalKey();
+    await tester.pumpWidget(wrap(const RewardsScreen(), rewardsKey));
+    await settle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('avatar-border-tier-2')),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('avatar-border-tier-2')),
+    );
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('avatar-border-tier-2')));
+    for (var i = 0; i < 40 && gam.equippedBorderTier != 2; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    await settle();
+    expect(gam.equippedBorderTier, 2);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, rewardsKey, 'rewards_borders_midnight');
 
     // 6. All 6 Button Styles x All 4 Realms Harmony Matrix!
     tester.view.physicalSize = const Size(440, 1080);

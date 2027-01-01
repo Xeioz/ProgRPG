@@ -8,7 +8,9 @@ import '../../models/progression_policy.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
+import '../../widgets/pixel/craft/rpg_craft.dart';
 import '../../widgets/quest_type_selector.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 
@@ -291,15 +293,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   @override
   Widget build(BuildContext context) {
     final goals = context.watch<GoalProvider>().goals;
+    final palette = context.realm;
+    final craft = context.craft;
     return PopScope(
         canPop: !_busy && !_dirty,
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop) _requestExit();
         },
         child: Scaffold(
+          backgroundColor: palette.bgCanvas,
           appBar: RpgAppBar.adaptive(context,
-              title: Text(widget.isEditing ? 'EDIT QUEST' : 'CREATE QUEST',
-                  style: PixelFonts.title(size: 12)),
+              title: Text(widget.isEditing ? 'EDIT QUEST' : 'CREATE QUEST'),
               leading: Navigator.canPop(context)
                   ? BackButton(onPressed: _busy ? null : _requestExit)
                   : null,
@@ -320,7 +324,12 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           body: AbsorbPointer(
               absorbing: _busy,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  14,
+                  16,
+                  24 + MediaQuery.paddingOf(context).bottom,
+                ),
                 child: Form(
                     key: _form,
                     child: Column(
@@ -340,8 +349,14 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                       _tracking = TrackingMethod.checkbox;
                                     }
                                   })),
-                          const SizedBox(height: 20),
-                          Text(
+                          const SizedBox(height: 14),
+                          RpgCraftFrame(
+                            style: RpgCraftStyle.woodInset,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            child: Text(
                               switch (_type) {
                                 QuestType.daily =>
                                   'A habit that resets every day.',
@@ -351,60 +366,86 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                   'A personal goal or skill you complete once.'
                               },
                               textAlign: TextAlign.center,
-                              style: PixelFonts.body(size: 18)),
-                          const SizedBox(height: 20),
+                              style: PixelFonts.body(
+                                size: 15.5,
+                                color: craft.insetText,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           if (_type == QuestType.daily &&
                               !widget.isEditing) ...[
-                            Text('Start with a template',
-                                style: PixelFonts.title()),
-                            const SizedBox(height: 12),
-                            Wrap(spacing: 10, runSpacing: 10, children: [
-                              for (final template in dailyQuestTemplates)
-                                OutlinedButton(
-                                    onPressed: () async {
-                                      if (_title.text.trim().isNotEmpty ||
-                                          _description.text.trim().isNotEmpty) {
-                                        final replace = await showDialog<bool>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                                    title: const Text(
-                                                        'Use this template?'),
-                                                    content: const Text(
-                                                        'This replaces the title, details and tracking fields you entered.'),
-                                                    actions: [
-                                                      TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, false),
-                                                          child: const Text(
-                                                              'Keep editing')),
-                                                      TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, true),
-                                                          child: const Text(
-                                                              'Use template'))
-                                                    ]));
-                                        if (replace != true || !mounted) return;
-                                      }
-                                      setState(() {
-                                        _title.text = template.title;
-                                        _description.text =
-                                            template.description;
-                                        _tracking = template.tracking;
-                                        _target.text =
-                                            formatQuantity(template.target);
-                                        _unit.text = template.unit;
-                                      });
-                                    },
-                                    child: Text(template.name)),
-                            ]),
-                            const SizedBox(height: 12),
-                            const Text(
-                                'Starting examples only. Customize every field, or create your own below. Add an optional daily reminder time below.'),
-                            const SizedBox(height: 24),
+                            const RpgSectionHeader(
+                              title: 'START WITH A TEMPLATE',
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final template in dailyQuestTemplates)
+                                    RpgCraftButton(
+                                      label: template.name,
+                                      style: RpgButtonStyle.carvedOak,
+                                      compact: true,
+                                      fontSize: 13.5,
+                                      onPressed: () async {
+                                        if (_title.text.trim().isNotEmpty ||
+                                            _description.text
+                                                .trim()
+                                                .isNotEmpty) {
+                                          final replace = await showDialog<
+                                                  bool>(
+                                              context: context,
+                                              builder: (ctx) => AlertDialog(
+                                                      title: const Text(
+                                                          'Use this template?'),
+                                                      content: const Text(
+                                                          'This replaces the title, details and tracking fields you entered.'),
+                                                      actions: [
+                                                        TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, false),
+                                                            child: const Text(
+                                                                'Keep editing')),
+                                                        TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, true),
+                                                            child: const Text(
+                                                                'Use template'))
+                                                      ]));
+                                          if (replace != true || !mounted) {
+                                            return;
+                                          }
+                                        }
+                                        setState(() {
+                                          _title.text = template.title;
+                                          _description.text =
+                                              template.description;
+                                          _tracking = template.tracking;
+                                          _target.text =
+                                              formatQuantity(template.target);
+                                          _unit.text = template.unit;
+                                        });
+                                      },
+                                    ),
+                                ]),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Starting examples only. Customize every field, or create your own below. Add an optional daily reminder time below.',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(
+                                size: 13.5,
+                                color: palette.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
                           ],
                           PixelCard(
+                              withVines: _type == QuestType.daily,
                               child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
@@ -414,24 +455,30 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     maxLength: 200,
                                     textCapitalization:
                                         TextCapitalization.sentences,
-                                    style: PixelFonts.body(size: 19),
+                                    style: PixelFonts.body(
+                                      size: 18,
+                                      color: palette.textBright,
+                                    ),
                                     decoration: const InputDecoration(
                                         labelText: 'Quest title'),
                                     validator: (v) =>
                                         v == null || v.trim().isEmpty
                                             ? 'Enter a quest title.'
                                             : null),
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 22),
                                 TextFormField(
                                     controller: _description,
                                     maxLength: 2000,
                                     minLines: 2,
                                     maxLines: 5,
-                                    style: PixelFonts.body(size: 18),
+                                    style: PixelFonts.body(
+                                      size: 17,
+                                      color: palette.textBright,
+                                    ),
                                     decoration: const InputDecoration(
                                         labelText: 'Details (optional)')),
                                 if (goals.length > 1) ...[
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 14),
                                   DropdownButtonFormField<int>(
                                       initialValue:
                                           goals.any((g) => g.id == _goal)
@@ -451,50 +498,65 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                           setState(() => _goal = v)),
                                 ],
                               ])),
-                          const SizedBox(height: 20),
-                          Text('Tracking',
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.title()),
+                          const SizedBox(height: 18),
+                          const RpgSectionHeader(title: 'TRACKING'),
                           if (widget.isEditing)
-                            const Padding(
-                                padding: EdgeInsets.only(top: 12),
+                            Padding(
+                                padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                     'Tracking changes may be restricted once progress or weekly targets exist. Units stay fixed to protect history.',
-                                    textAlign: TextAlign.center)),
-                          const SizedBox(height: 12),
+                                    textAlign: TextAlign.center,
+                                    style: PixelFonts.body(
+                                      size: 13.5,
+                                      color: palette.textMuted,
+                                    ))),
+                          const SizedBox(height: 10),
                           Wrap(
                               alignment: WrapAlignment.center,
-                              spacing: 12,
-                              runSpacing: 12,
+                              spacing: 10,
+                              runSpacing: 10,
                               children: [
                                 for (final method in TrackingMethod.values
                                     .where((m) =>
                                         m != TrackingMethod.milestones ||
                                         _type == QuestType.main))
-                                  ChoiceChip(
-                                      label: Text(method ==
-                                              TrackingMethod.checkbox
+                                  Semantics(
+                                    selected: method == _tracking,
+                                    child: RpgCraftButton(
+                                      label: method == TrackingMethod.checkbox
                                           ? 'Checkbox'
                                           : method == TrackingMethod.quantity
                                               ? 'Quantity'
-                                              : 'Milestones'),
-                                      selected: method == _tracking,
-                                      onSelected: widget.isEditing &&
+                                              : 'Milestones',
+                                      style: method == _tracking
+                                          ? RpgButtonStyle.goldActive
+                                          : RpgButtonStyle.indigoChip,
+                                      compact: true,
+                                      fontSize: 13.5,
+                                      onPressed: widget.isEditing &&
                                               !(widget.existingTask!.tracking ==
                                                       TrackingMethod.checkbox &&
                                                   widget.existingTask!.status ==
                                                       TaskStatus.pending)
                                           ? null
-                                          : (_) => setState(
-                                              () => _tracking = method)),
+                                          : () => setState(
+                                              () => _tracking = method),
+                                    ),
+                                  ),
                               ]),
                           if (_tracking == TrackingMethod.milestones) ...[
-                            const SizedBox(height: 16),
-                            const Text(
-                                'Create the quest, then add ordered stages. Stages count completed items; effort may differ.'),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Create the quest, then add ordered stages. Stages count completed items; effort may differ.',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(
+                                size: 14,
+                                color: palette.textMuted,
+                              ),
+                            ),
                           ],
                           if (_tracking == TrackingMethod.quantity) ...[
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 16),
                             PixelCard(
                                 child: Column(children: [
                               TextFormField(
@@ -519,7 +581,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                         ? 'Use a positive amount, up to 1 billion (2 decimals).'
                                         : null;
                                   }),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: 22),
                               TextFormField(
                                   controller: _unit,
                                   onChanged: (_) => setState(() {}),
@@ -534,46 +596,62 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                           : null),
                               if (Task.timeUnitMilliseconds(_unit.text) !=
                                   null) ...[
-                                const SizedBox(height: 12),
-                                const Text(
-                                    'Timer-driven target: linked sessions add active time. Manual time logging is unavailable.'),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Timer-driven target: linked sessions add active time. Manual time logging is unavailable.',
+                                  style: PixelFonts.body(
+                                    size: 13.5,
+                                    color: palette.secondary,
+                                  ),
+                                ),
                               ],
-                              const SizedBox(height: 12),
-                              Text(widget.isEditing
-                                  ? 'Units stay fixed to protect recorded history. Changing the target can reopen a quest and reconcile its XP.'
-                                  : 'Progress starts at zero. Record progress after creating the quest.'),
+                              const SizedBox(height: 10),
+                              Text(
+                                widget.isEditing
+                                    ? 'Units stay fixed to protect recorded history. Changing the target can reopen a quest and reconcile its XP.'
+                                    : 'Progress starts at zero. Record progress after creating the quest.',
+                                style: PixelFonts.body(
+                                  size: 13.5,
+                                  color: palette.textMuted,
+                                ),
+                              ),
                             ])),
                           ],
-                          const SizedBox(height: 24),
-                          Text('Difficulty',
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.body(size: 19)),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 18),
+                          const RpgSectionHeader(title: 'DIFFICULTY'),
+                          const SizedBox(height: 10),
                           Wrap(
                               alignment: WrapAlignment.center,
                               runAlignment: WrapAlignment.center,
-                              spacing: 12,
-                              runSpacing: 8,
+                              spacing: 10,
+                              runSpacing: 10,
                               children: TaskPriority.values
-                                  .map((p) => ChoiceChip(
-                                      label: Text(switch (p) {
-                                        TaskPriority.low => 'Easy',
-                                        TaskPriority.medium => 'Medium',
-                                        TaskPriority.high => 'Hard'
-                                      }),
-                                      selected: p == _priority,
-                                      onSelected: (_) =>
-                                          setState(() => _priority = p)))
+                                  .map((p) => Semantics(
+                                        selected: p == _priority,
+                                        child: RpgCraftButton(
+                                          label: switch (p) {
+                                            TaskPriority.low => 'Easy',
+                                            TaskPriority.medium => 'Medium',
+                                            TaskPriority.high => 'Hard'
+                                          },
+                                          style: p == _priority
+                                              ? RpgButtonStyle.goldActive
+                                              : RpgButtonStyle.indigoChip,
+                                          compact: true,
+                                          fontSize: 13.5,
+                                          onPressed: () =>
+                                              setState(() => _priority = p),
+                                        ),
+                                      ))
                                   .toList()),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Text(
                               '+${ProgressionPolicy.questXp(_priority.name)} XP on completion',
                               textAlign: TextAlign.center,
-                              style: PixelFonts.body(
-                                  size: 18, color: PixelColors.xpBlueBright)),
-                          const SizedBox(height: 20),
+                              style: PixelFonts.label(
+                                  size: 14.5, color: palette.secondary)),
+                          const SizedBox(height: 18),
                           if (_type == QuestType.daily) ...[
-                            const SizedBox(height: 24),
                             PixelCard(
                                 child: Column(
                                     crossAxisAlignment:
@@ -581,79 +659,128 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     children: [
                                   Text('DAILY REMINDER',
                                       style: PixelFonts.title(
-                                          color: PixelColors.gold)),
-                                  const SizedBox(height: 12),
-                                  Text(_dailyReminderMinute == null
-                                      ? 'Off · no phone reminder'
-                                      : 'Every day at ${TimeOfDay(hour: _dailyReminderMinute! ~/ 60, minute: _dailyReminderMinute! % 60).format(context)}'),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                      'A local-time reminder, separate from deadlines. Completing early skips today; tomorrow stays scheduled. Allow notifications and precise alarms in Reminders for timely alerts.'),
+                                          color: palette.accent)),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _dailyReminderMinute == null
+                                        ? 'Off · no phone reminder'
+                                        : 'Every day at ${TimeOfDay(hour: _dailyReminderMinute! ~/ 60, minute: _dailyReminderMinute! % 60).format(context)}',
+                                    style: PixelFonts.body(
+                                      size: 16,
+                                      color: palette.textBright,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'A local-time reminder, separate from deadlines. Completing early skips today; tomorrow stays scheduled. Allow notifications and precise alarms in Reminders for timely alerts.',
+                                    style: PixelFonts.body(
+                                      size: 13.5,
+                                      color: palette.textMuted,
+                                    ),
+                                  ),
                                   const SizedBox(height: 12),
                                   Wrap(
                                       alignment: WrapAlignment.center,
-                                      spacing: 12,
-                                      runSpacing: 12,
+                                      spacing: 10,
+                                      runSpacing: 10,
                                       children: [
-                                        TextButton.icon(
-                                            key: const ValueKey(
-                                                'set-daily-reminder'),
-                                            onPressed: () async {
-                                              final chosen = await showTimePicker(
-                                                  context: context,
-                                                  initialTime: TimeOfDay(
-                                                      hour:
-                                                          (_dailyReminderMinute ??
-                                                                  720) ~/
-                                                              60,
-                                                      minute:
-                                                          (_dailyReminderMinute ??
-                                                                  720) %
-                                                              60));
-                                              if (mounted && chosen != null) {
-                                                setState(() =>
-                                                    _dailyReminderMinute =
-                                                        chosen.hour * 60 +
-                                                            chosen.minute);
-                                              }
-                                            },
-                                            icon: const PixelIcon(
-                                                Icons.notifications_outlined),
-                                            label: Text(
-                                                _dailyReminderMinute == null
-                                                    ? 'Set reminder time'
-                                                    : 'Change reminder time')),
+                                        RpgCraftButton(
+                                          key: const ValueKey(
+                                              'set-daily-reminder'),
+                                          label: _dailyReminderMinute == null
+                                              ? 'Set reminder time'
+                                              : 'Change reminder time',
+                                          style: RpgButtonStyle.carvedOak,
+                                          compact: true,
+                                          fontSize: 13.5,
+                                          icon: PixelIcon(
+                                            Icons.notifications_outlined,
+                                            color: craft.woodTextPrimary,
+                                          ),
+                                          onPressed: () async {
+                                            final chosen = await showTimePicker(
+                                                context: context,
+                                                initialTime: TimeOfDay(
+                                                    hour:
+                                                        (_dailyReminderMinute ??
+                                                                720) ~/
+                                                            60,
+                                                    minute:
+                                                        (_dailyReminderMinute ??
+                                                                720) %
+                                                            60));
+                                            if (mounted && chosen != null) {
+                                              setState(() =>
+                                                  _dailyReminderMinute =
+                                                      chosen.hour * 60 +
+                                                          chosen.minute);
+                                            }
+                                          },
+                                        ),
                                         if (_dailyReminderMinute != null)
-                                          TextButton(
-                                              onPressed: () => setState(() =>
-                                                  _dailyReminderMinute = null),
-                                              child: const Text(
-                                                  'Turn reminder off')),
+                                          RpgCraftButton(
+                                            label: 'Turn reminder off',
+                                            style: RpgButtonStyle.chiseledStone,
+                                            compact: true,
+                                            fontSize: 13.5,
+                                            onPressed: () => setState(() =>
+                                                _dailyReminderMinute = null),
+                                          ),
                                       ]),
                                 ])),
                           ],
                           if (_type != QuestType.daily) ...[
-                            Text(
-                                _due == null
-                                    ? 'No deadline'
-                                    : 'Due ${MaterialLocalizations.of(context).formatMediumDate(_due!)} at ${TimeOfDay.fromDateTime(_due!).format(context)}',
-                                style: PixelFonts.body(size: 18)),
-                            Wrap(
-                                alignment: WrapAlignment.center,
-                                runAlignment: WrapAlignment.center,
-                                spacing: 12,
+                            PixelCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  TextButton.icon(
-                                      onPressed: _date,
-                                      icon:
-                                          const PixelIcon(Icons.calendar_today),
-                                      label: const Text('Set deadline')),
-                                  if (_due != null)
-                                    TextButton(
-                                        onPressed: () =>
-                                            setState(() => _due = null),
-                                        child: const Text('Remove deadline')),
-                                ]),
+                                  Text(
+                                    'DEADLINE',
+                                    style: PixelFonts.title(
+                                        color: palette.accent),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _due == null
+                                        ? 'No deadline'
+                                        : 'Due ${MaterialLocalizations.of(context).formatMediumDate(_due!)} at ${TimeOfDay.fromDateTime(_due!).format(context)}',
+                                    style: PixelFonts.body(
+                                      size: 16,
+                                      color: palette.textBright,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    runAlignment: WrapAlignment.center,
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: [
+                                      RpgCraftButton(
+                                        label: 'Set deadline',
+                                        style: RpgButtonStyle.carvedOak,
+                                        compact: true,
+                                        fontSize: 13.5,
+                                        icon: PixelIcon(
+                                          Icons.calendar_today,
+                                          color: craft.woodTextPrimary,
+                                        ),
+                                        onPressed: _date,
+                                      ),
+                                      if (_due != null)
+                                        RpgCraftButton(
+                                          label: 'Remove deadline',
+                                          style: RpgButtonStyle.chiseledStone,
+                                          compact: true,
+                                          fontSize: 13.5,
+                                          onPressed: () =>
+                                              setState(() => _due = null),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                           if (_error != null)
                             Padding(
@@ -663,9 +790,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     liveRegion: true,
                                     child: Text(_error!,
                                         style: PixelFonts.body(
-                                            size: 18,
-                                            color: PixelColors.fire)))),
-                          const SizedBox(height: 16),
+                                            size: 16, color: palette.danger)))),
+                          const SizedBox(height: 18),
                           PixelButton(
                               label: widget.isEditing
                                   ? 'Save changes'
@@ -673,22 +799,31 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                               isLoading: _saving,
                               onPressed: _busy ? null : _save),
                           if (widget.isEditing) ...[
-                            const SizedBox(height: 32),
-                            const Divider(),
+                            const SizedBox(height: 24),
+                            const RpgOrnamentalDivider(),
                             const SizedBox(height: 16),
                             PixelButton(
-                                label: _deleting
-                                    ? 'Deleting quest…'
-                                    : 'Delete quest',
-                                color: PixelColors.fire,
-                                icon: const PixelIcon(Icons.delete_outline),
-                                onPressed: _busy ? null : _deleteQuest),
-                            const SizedBox(height: 12),
-                            const Text(
-                                'Permanently remove this quest. End any active linked timer first.',
-                                textAlign: TextAlign.center),
+                              label: _deleting
+                                  ? 'Deleting quest…'
+                                  : 'Delete quest',
+                              style: RpgButtonStyle.crimson3D,
+                              icon: const PixelIcon(
+                                Icons.delete_outline,
+                                color: Color(0xFFFFF4EE),
+                              ),
+                              onPressed: _busy ? null : _deleteQuest,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Permanently remove this quest. End any active linked timer first.',
+                              textAlign: TextAlign.center,
+                              style: PixelFonts.body(
+                                size: 13.5,
+                                color: palette.textMuted,
+                              ),
+                            ),
                           ],
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
                         ])),
               )),
         ));

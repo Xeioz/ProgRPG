@@ -1,3 +1,5 @@
+import '../../models/realm_theme.dart';
+import '../../widgets/pixel/craft/rpg_craft.dart';
 import '../../widgets/pixel/pixel_icon.dart';
 import '../../theme/pixel_theme.dart';
 import 'package:flutter/material.dart';
@@ -85,12 +87,16 @@ class _GoalsScreenState extends State<GoalsScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    icon: const PixelIcon(Icons.calendar_today_outlined),
-                    label: Text(
-                      selectedDate == null
-                          ? 'Select Target Date'
-                          : 'Target: ${selectedDate!.year}-${selectedDate!.month.toString().padLeft(2, '0')}-${selectedDate!.day.toString().padLeft(2, '0')}',
+                  RpgCraftButton(
+                    label: selectedDate == null
+                        ? 'Select Target Date'
+                        : 'Target: ${selectedDate!.year}-${selectedDate!.month.toString().padLeft(2, '0')}-${selectedDate!.day.toString().padLeft(2, '0')}',
+                    style: RpgButtonStyle.carvedOak,
+                    compact: true,
+                    fontSize: 13.5,
+                    icon: PixelIcon(
+                      Icons.calendar_today_outlined,
+                      color: context.craft.woodTextPrimary,
                     ),
                     onPressed: () async {
                       final picked = await showDatePicker(
@@ -107,15 +113,10 @@ class _GoalsScreenState extends State<GoalsScreen>
                       }
                     },
                   ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
+                  const SizedBox(height: 16),
+                  RpgCraftButton(
+                    label: 'Save Goal',
+                    style: RpgButtonStyle.emerald3D,
                     onPressed: () async {
                       if (titleController.text.trim().isEmpty) return;
                       final modalNavigator = Navigator.of(ctx);
@@ -130,8 +131,6 @@ class _GoalsScreenState extends State<GoalsScreen>
                         modalNavigator.pop();
                       }
                     },
-                    child: const Text('Save Goal',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -145,21 +144,19 @@ class _GoalsScreenState extends State<GoalsScreen>
   @override
   Widget build(BuildContext context) {
     final goalProvider = context.watch<GoalProvider>();
+    final palette = context.realm;
+    final craft = context.craft;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: palette.bgCanvas,
       appBar: RpgAppBar.adaptive(
         context,
-        title:
-            const Text('Goals', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
-        elevation: 0,
+        title: const Text('GOALS'),
         bottom: TabBar(
           controller: _tabController,
-          labelColor: const Color(0xFF2563EB),
-          unselectedLabelColor: const Color(0xFF64748B),
-          indicatorColor: const Color(0xFF2563EB),
+          labelColor: craft.isLight ? const Color(0xFF241306) : craft.goldGlow,
+          unselectedLabelColor: craft.woodTextMuted,
+          indicatorColor: craft.goldBright,
           tabs: const [
             Tab(text: 'Active'),
             Tab(text: 'Completed'),
@@ -168,11 +165,11 @@ class _GoalsScreenState extends State<GoalsScreen>
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF2563EB),
-        foregroundColor: Colors.white,
+        backgroundColor: craft.emeraldMid,
+        foregroundColor: craft.ctaText,
         tooltip: 'New Goal',
         onPressed: _showAddGoalDialog,
-        child: const PixelIcon(Icons.add),
+        child: PixelIcon(Icons.add, color: craft.ctaText),
       ),
       body: goalProvider.isLoading
           ? const Center(child: CircularProgressIndicator())

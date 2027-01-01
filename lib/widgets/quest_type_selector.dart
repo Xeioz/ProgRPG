@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/task.dart';
-import '../theme/pixel_theme.dart';
-import '../services/app_sounds.dart';
-import 'pixel/rpg_frame.dart';
+import 'pixel/craft/rpg_craft.dart';
 
 class QuestTypeSelector extends StatelessWidget {
   final QuestType value;
@@ -16,58 +14,34 @@ class QuestTypeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-      builder: (context, constraints) => Wrap(
+        builder: (context, constraints) {
+          final stacked = MediaQuery.textScalerOf(context).scale(14) > 21;
+          return Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final type in QuestType.values)
                 SizedBox(
-                  width: MediaQuery.textScalerOf(context).scale(14) > 21
+                  width: stacked
                       ? double.infinity
                       : (constraints.maxWidth - 16) / 3,
                   child: Semantics(
                     label: '${type.name} quest category',
                     selected: value == type,
                     button: true,
-                    child: Material(
-                      color: value == type
-                          ? PixelColors.gold
-                          : PixelColors.bgCanvas,
-                      shape: RpgBorder(
-                        side: BorderSide(
-                          color: value == type
-                              ? PixelColors.bevelGold
-                              : PixelColors.bevelDark,
-                          width: 2,
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          AppSounds.click();
-                          onChanged(type);
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 16,
-                          ),
-                          child: Center(
-                            child: Text(
-                              type.name.toUpperCase(),
-                              style: PixelFonts.label(
-                                size: 14,
-                                color: value == type
-                                    ? PixelColors.bgCanvas
-                                    : PixelColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    child: RpgCraftButton(
+                      label: type.name.toUpperCase(),
+                      style: value == type
+                          ? RpgButtonStyle.ropeGoldActive
+                          : RpgButtonStyle.indigoChip,
+                      compact: true,
+                      fontSize: 13.5,
+                      onPressed: () => onChanged(type),
                     ),
                   ),
                 ),
             ],
-          ));
+          );
+        },
+      );
 }

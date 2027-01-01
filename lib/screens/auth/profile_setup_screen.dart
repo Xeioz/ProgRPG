@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/realm_theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/pixel_theme.dart';
+import '../../widgets/pixel/craft/rpg_craft.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
 import '../../widgets/pixel/rpg_app_bar.dart';
 import '../../widgets/pixel/rpg_frame.dart';
@@ -133,50 +134,36 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 profile.errorMessage!,
-                style: const TextStyle(
-                  color: PixelColors.crimsonBright,
-                ),
+                style: TextStyle(color: palette.danger),
               ),
             ),
           const SizedBox(height: 10),
-          ElevatedButton(
+          RpgCraftButton(
+            label: profile.isLoading
+                ? 'Saving…'
+                : widget.editing
+                    ? 'Save name'
+                    : 'Get started',
+            style: RpgButtonStyle.emerald3D,
+            isLoading: profile.isLoading,
             onPressed: profile.isLoading ? null : _save,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Text(
-                profile.isLoading
-                    ? 'Saving…'
-                    : widget.editing
-                        ? 'Save name'
-                        : 'Get started',
-              ),
-            ),
           ),
           if (!widget.editing) ...[
-            const SizedBox(height: 14),
-            OutlinedButton(
+            const SizedBox(height: 12),
+            RpgCraftButton(
+              label: 'Try Demo Realm (Lvl 22)',
+              style: RpgButtonStyle.carvedOak,
+              compact: true,
+              fontSize: 13.5,
               onPressed: profile.isLoading ? null : _launchDemo,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: PixelColors.gold,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-                side: const BorderSide(
-                  color: PixelColors.gold,
-                  width: 1.5,
-                ),
-              ),
-              child: const Text(
-                'Try Demo Realm (Lvl 22)',
-                textAlign: TextAlign.center,
-              ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Explore with sample quests, 7-day streak, focus logs, and unlocked pixel avatars.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: PixelColors.textMuted,
+                color: palette.textMuted,
                 height: 1.4,
               ),
             ),

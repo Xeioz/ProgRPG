@@ -108,7 +108,13 @@ AvatarSyncPalette avatarSyncPaletteFor(String avatarId) => switch (avatarId) {
       _ => const AvatarSyncPalette(Color(0xFFF4B41B), Color(0xFF7DD3FC)),
     };
 
-AvatarAuraTier avatarAuraForLevel(int level) {
+AvatarAuraTier avatarAuraForLevel(int level, {int? selectedTier}) {
+  if (selectedTier != null &&
+      selectedTier >= 0 &&
+      selectedTier < avatarAuraTiers.length) {
+    final chosen = avatarAuraTiers[selectedTier];
+    if (level >= chosen.minLevel) return chosen;
+  }
   var best = avatarAuraTiers.first;
   for (final t in avatarAuraTiers) {
     if (level >= t.minLevel) best = t;
@@ -182,10 +188,22 @@ class _PlayerAvatarState extends State<PlayerAvatar>
     super.dispose();
   }
 
+  int? _resolveSelectedBorderTier(BuildContext context) {
+    if (widget.levelOverride != null) return null;
+    try {
+      return context.select<GamificationProvider?, int?>(
+        (g) => g?.equippedBorderTier,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final level = _resolveLevel(context);
-    final aura = avatarAuraForLevel(level);
+    final selectedTier = _resolveSelectedBorderTier(context);
+    final aura = avatarAuraForLevel(level, selectedTier: selectedTier);
     final sync = avatarSyncPaletteFor(widget.id);
     final palette = context.realm;
     _syncAnimation(context, aura.tier);
