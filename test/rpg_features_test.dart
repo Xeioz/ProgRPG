@@ -279,8 +279,10 @@ void main() {
     await settle();
     final bossStatus = await tester.runAsync(() => db.weeklyBossStatus());
     expect(
-      bossStatus!.boss.pausedLines
-          .any((l) => find.text('“$l”').evaluate().isNotEmpty),
+      bossStatus!.defeated
+          ? find.text('“${bossStatus.boss.defeatedLine}”').evaluate().isNotEmpty
+          : bossStatus.boss.pausedLines
+              .any((l) => find.text('“$l”').evaluate().isNotEmpty),
       isTrue,
     );
     expect(tester.takeException(), isNull);

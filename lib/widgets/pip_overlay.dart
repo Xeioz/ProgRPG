@@ -3,20 +3,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/pip_suggestions.dart';
 import '../models/realm_theme.dart';
 import '../models/task.dart';
 import '../providers/auth_provider.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/gamification_provider.dart';
 import '../screens/tasks/quest_progress_screen.dart';
+import '../screens/tasks/task_form_screen.dart';
 import '../screens/timer_screen.dart';
 import '../services/database_service.dart';
 import '../theme/pixel_theme.dart';
-import 'pixel/pixel_icon.dart';
+import 'pixel/craft/rpg_craft.dart';
 import 'quest_month_grid.dart';
+import 'tutorial/pip_dialogue_bar.dart';
 
-enum PipMood { greeting, cheering, sad, lonely, scared }
+enum PipMood { greeting, cheering, sad, lonely, scared, relieved }
 
 class PipReaction {
   final int id;
@@ -45,16 +49,34 @@ const pipEncouragements = <String>[
   'You\'ve survived 100% of your toughest days — this quest doesn\'t stand a chance!',
 ];
 
+/// In-memory mirror of today's calmed urgent quest keys so Pip calms down
+/// instantaneously across rebuilds and tests.
+final Set<String> _calmedQuestKeysToday = <String>{};
+
+void resetPipCalmedCacheForTest() => _calmedQuestKeysToday.clear();
+
+String _pipCalmKey(int taskId, DateTime now) {
+  final y = now.year.toString().padLeft(4, '0');
+  final m = now.month.toString().padLeft(2, '0');
+  final d = now.day.toString().padLeft(2, '0');
+  return 'pip_calmed_${taskId}_$y-$m-$d';
+}
+
 /// Persistent floating Pip companion overlaid across all tabs in DashboardScreen.
 /// Takes zero permanent scroll/card space, greets on launch, turns sad after
-/// 2-4+ inactive days, and offers helpful 1-tap nudges when tapped.
+/// 2-4+ inactive days, lets the user calm Pip down with "Got it" on urgent dues,
+/// and opens as a Classic JRPG Portrait-Left Dialogue Banner with Daily/Side/Main
+/// quest suggestions and 1-tap actions.
 class PipFloatingOverlay extends StatefulWidget {
   final int currentTab;
   final bool hidden;
+  final bool initiallyOpen;
+
   const PipFloatingOverlay({
     super.key,
     required this.currentTab,
     this.hidden = false,
+    this.initiallyOpen = false,
   });
 
   @override
@@ -65,8 +87,11 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     with TickerProviderStateMixin {
   int? _inactiveDays;
   bool _loaded = false;
-  bool _bubbleOpen = false;
+  late bool _bubbleOpen = widget.initiallyOpen;
   String? _reactionOverride;
+  bool _relievedMode = false;
+  PipQuestSuggestion? _activeSuggestion;
+  int _suggestionIndex = 0;
   int _encourageIndex = 0;
   Timer? _autoHide;
 
@@ -110,8 +135,11 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
   void didUpdateWidget(covariant PipFloatingOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentTab != widget.currentTab && _bubbleOpen) {
-      // Gently collapse bubble when user switches tabs so it never blocks new content.
-      setState(() => _bubbleOpen = false);
+      setState(() {
+        _bubbleOpen = false;
+        _activeSuggestion = null;
+        _relievedMode = false;
+      });
     }
   }
 
@@ -126,9 +154,21 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
 
   Future<void> _initCompanion() async {
     try {
+      // Load persisted calmed-quest keys for today.
+      final prefs = await SharedPreferences.getInstance();
+      final todaySuffix = _pipCalmKey(0, DateTime.now()).split('_').last;
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith('pip_calmed_') && key.endsWith(todaySuffix)) {
+          if (prefs.getBool(key) == true) {
+            _calmedQuestKeysToday.add(key);
+          }
+        }
+      }
+
+      if (!mounted) return;
       final db = context.read<DatabaseService>();
       if (_inTest && db.databasePath == null) {
-        if (mounted) setState(() => _loaded = true);
+        setState(() => _loaded = true);
         return;
       }
       final days = await db.daysSinceLastActivity();
@@ -136,7 +176,6 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
       setState(() {
         _inactiveDays = days;
         _loaded = true;
-        // Show Pip's welcome/sad greeting briefly on real launch (never blocks tests).
         if (!_inTest) _bubbleOpen = true;
       });
       if (!_inTest) {
@@ -153,6 +192,8 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     setState(() {
       _inactiveDays = 0;
       _reactionOverride = event.text;
+      _relievedMode = false;
+      _activeSuggestion = null;
       _bubbleOpen = true;
     });
     if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
@@ -170,6 +211,8 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
         setState(() {
           _bubbleOpen = false;
           _reactionOverride = null;
+          _relievedMode = false;
+          _activeSuggestion = null;
         });
       }
     });
@@ -179,10 +222,48 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     _autoHide?.cancel();
     setState(() {
       _bubbleOpen = !_bubbleOpen;
-      if (!_bubbleOpen) _reactionOverride = null;
+      if (!_bubbleOpen) {
+        _reactionOverride = null;
+        _relievedMode = false;
+        _activeSuggestion = null;
+      }
     });
     if (_bubbleOpen && !_inTest && !MediaQuery.disableAnimationsOf(context)) {
       _hop.forward(from: 0);
+    }
+  }
+
+  Future<void> _calmDownUrgentQuests(
+    List<Task> burningQuests,
+    Task primaryQuest,
+  ) async {
+    _autoHide?.cancel();
+    final now = DateTime.now();
+    final keys = [
+      for (final q in burningQuests) _pipCalmKey(q.id, now),
+    ];
+    _calmedQuestKeysToday.addAll(keys);
+    setState(() {
+      _relievedMode = true;
+      _activeSuggestion = null;
+      _reactionOverride = burningQuests.length > 1
+          ? 'Phew — got it! I\'ll hush all ${burningQuests.length} urgent alerts for today so you can focus.'
+          : 'Phew — got it! I\'ll hush about "${primaryQuest.title}" today so you can focus at your own pace.';
+      _bubbleOpen = true;
+    });
+    if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
+      _hop.forward(from: 0);
+    }
+    if (!_inTest) {
+      _scheduleAutoHide(const Duration(milliseconds: 3600));
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in keys) {
+        await prefs.setBool(key, true);
+      }
+    } catch (_) {
+      // In-memory calm remains active for the session even if prefs fail.
     }
   }
 
@@ -190,9 +271,38 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     _autoHide?.cancel();
     setState(() {
       _bubbleOpen = true;
+      _relievedMode = false;
+      _activeSuggestion = null;
       _reactionOverride =
           pipEncouragements[_encourageIndex % pipEncouragements.length];
       _encourageIndex++;
+    });
+    if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
+      _hop.forward(from: 0);
+    }
+  }
+
+  void _cycleQuestSuggestion(List<Task> tasks) {
+    _autoHide?.cancel();
+    final dailyCount = tasks.where((t) => t.questType == QuestType.daily).length;
+    final sideCount = tasks.where((t) => t.questType == QuestType.side).length;
+    final mainCount = tasks.where((t) => t.questType == QuestType.main).length;
+
+    // Prioritize whichever quest category the hero has fewest of right now.
+    final preferred = dailyCount <= sideCount && dailyCount <= mainCount
+        ? QuestType.daily
+        : sideCount <= mainCount
+            ? QuestType.side
+            : QuestType.main;
+
+    final ordered = pipSuggestionsOrdered(preferred);
+    final suggestion = ordered[_suggestionIndex % ordered.length];
+    setState(() {
+      _bubbleOpen = true;
+      _relievedMode = false;
+      _reactionOverride = null;
+      _activeSuggestion = suggestion;
+      _suggestionIndex++;
     });
     if (!_inTest && !MediaQuery.disableAnimationsOf(context)) {
       _hop.forward(from: 0);
@@ -211,6 +321,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     if (widget.hidden) return const SizedBox.shrink();
 
     final palette = context.realm;
+    final craft = context.craft;
     final auth = context.watch<AuthProvider?>();
     final dash = context.watch<DashboardProvider?>();
     final gam = context.watch<GamificationProvider?>();
@@ -226,13 +337,21 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
     final pin = dash?.priority;
 
     final now = DateTime.now();
-    final urgentQuest = tasks
-        .where((t) => isBurningDeadline(t, now))
-        .firstOrNull;
+    // Only panic on burning deadlines that the user has NOT calmed today.
+    final burningQuests = tasks
+        .where((t) =>
+            isBurningDeadline(t, now) &&
+            !_calmedQuestKeysToday.contains(_pipCalmKey(t.id, now)))
+        .toList();
+    final urgentQuest = burningQuests.firstOrNull;
 
     final inactive = _inactiveDays ?? 0;
     final PipMood mood;
-    if (_reactionOverride != null) {
+    if (_relievedMode) {
+      mood = PipMood.relieved;
+    } else if (_activeSuggestion != null) {
+      mood = PipMood.cheering;
+    } else if (_reactionOverride != null) {
       mood = PipMood.cheering;
     } else if (urgentQuest != null) {
       mood = PipMood.scared;
@@ -247,115 +366,260 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
       mood = PipMood.greeting;
     }
 
-    final moodColor = switch (mood) {
-      PipMood.cheering => palette.positive,
-      PipMood.scared => palette.danger,
-      PipMood.sad || PipMood.lonely => palette.secondary,
-      PipMood.greeting => palette.accent,
-    };
-
-    // Context-aware dialogue + optional 1-tap helpful action
     final partialTimerTask = pendingDailies
         .where((t) => t.isTimerDriven && t.quantity > 0)
         .firstOrNull;
-    final nextTask =
-        urgentQuest ?? partialTimerTask ?? pin?.task ?? pendingDailies.firstOrNull;
+    final nextTask = urgentQuest ??
+        partialTimerTask ??
+        pin?.task ??
+        pendingDailies.firstOrNull;
 
-    String title;
+    String speaker = 'PIP · COMPANION';
+    String? badge;
+    String? title;
     String body;
-    String? actionLabel;
-    VoidCallback? onAction;
+    Widget? callout;
+    final actions = <Widget>[];
 
-    if (_reactionOverride != null) {
-      title = 'PIP CHEERS!';
+    if (_relievedMode && _reactionOverride != null) {
+      speaker = 'PIP · RELIEVED';
+      badge = 'CALMED';
+      title = 'All calm!';
       body = _reactionOverride!;
+      actions.add(
+        RpgCraftButton(
+          key: const ValueKey('pip-close-relieved'),
+          label: 'Back to quests',
+          style: RpgButtonStyle.carvedOak,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: _toggleBubble,
+        ),
+      );
+    } else if (_activeSuggestion != null) {
+      final s = _activeSuggestion!;
+      final typeTag = s.type.name.toUpperCase();
+      speaker = 'PIP · QUEST IDEA';
+      badge = typeTag;
+      title = s.title;
+      body = s.pipLine;
+      callout = RpgCraftFrame(
+        style: RpgCraftStyle.woodInset,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Text(
+          s.description,
+          style: PixelFonts.body(
+            size: 13.5,
+            color: craft.insetText,
+          ),
+        ),
+      );
+      actions.addAll([
+        RpgCraftButton(
+          key: const ValueKey('pip-use-suggestion'),
+          label: '+ Create $typeTag',
+          style: RpgButtonStyle.emerald3D,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: () {
+            setState(() {
+              _bubbleOpen = false;
+              _activeSuggestion = null;
+            });
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TaskFormScreen(
+                  initialType: s.type,
+                  initialTitle: s.title,
+                  initialDescription: s.description,
+                  initialTracking: s.tracking,
+                  initialTarget: s.target,
+                  initialUnit: s.unit,
+                  initialPriority: s.priority,
+                ),
+              ),
+            );
+          },
+        ),
+        RpgCraftButton(
+          key: const ValueKey('pip-suggest-quest'),
+          label: 'Next idea',
+          style: RpgButtonStyle.goldActive,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: () => _cycleQuestSuggestion(tasks),
+        ),
+      ]);
+    } else if (_reactionOverride != null) {
+      speaker = 'PIP CHEERS!';
+      body = _reactionOverride!;
+      actions.addAll([
+        RpgCraftButton(
+          key: const ValueKey('pip-suggest-quest'),
+          label: 'Quest idea',
+          style: RpgButtonStyle.goldActive,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: () => _cycleQuestSuggestion(tasks),
+        ),
+        RpgCraftButton(
+          label: 'Cheer again',
+          style: RpgButtonStyle.carvedOak,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: _encourageUser,
+        ),
+      ]);
     } else if (mood == PipMood.scared && urgentQuest != null) {
       final isOverdue = urgentQuest.dueDate!.isBefore(now);
-      title = isOverdue ? 'EEK! OVERDUE!' : 'DEADLINE NEAR!';
+      speaker = isOverdue ? 'PIP · OVERDUE!' : 'PIP · DUE SOON!';
+      badge = urgentQuest.questType.name.toUpperCase();
+      title = urgentQuest.title;
       body = isOverdue
-          ? 'Ack!! "${urgentQuest.title}" is overdue — the Boss is grinning! Let\'s knock it out fast!'
-          : 'Eek! "${urgentQuest.title}" is due super soon! Let\'s tackle a chunk before the Boss strikes!';
-    } else if (mood == PipMood.lonely) {
-      title = 'PIP MISSED YOU';
-      body =
-          'It\'s been $inactive days, $name... my pages got dusty! Let\'s knock out just 1 tiny quest together.';
-    } else if (mood == PipMood.sad) {
-      title = 'HEY $name...';
-      body =
-          'I missed you the last $inactive days. No guilt — tap one small quest and we\'ll get moving again.';
+          ? 'Ack!! This quest passed its due date and the Boss is grinning! Want to tackle it now, or tell me to calm down?'
+          : 'Eek! This quest is due soon! Knock out a chunk now, or tap "Got it" and I\'ll stop nagging today.';
+      actions.addAll([
+        RpgCraftButton(
+          key: const ValueKey('pip-got-it'),
+          label: 'Got it',
+          style: RpgButtonStyle.emerald3D,
+          compact: true,
+          fontSize: 13,
+          onPressed: () => _calmDownUrgentQuests(burningQuests, urgentQuest),
+        ),
+        RpgCraftButton(
+          key: const ValueKey('pip-open-urgent'),
+          label: 'Open Quest →',
+          style: RpgButtonStyle.goldActive,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: () {
+            setState(() => _bubbleOpen = false);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => QuestProgressScreen(task: urgentQuest),
+              ),
+            );
+          },
+        ),
+      ]);
     } else {
-      switch (widget.currentTab) {
-        case 1: // Timer
-          title = 'BOSS BATTLE READY';
-          body =
-              'Every active Focus minute chips the Weekly Boss live! Lock in and watch its HP drop.';
-        case 2: // Calendar
-          title = 'QUEST SCHEDULE';
-          body =
-              'Plan deadlines ahead so nothing sneaks up on your streak.';
-        case 3: // Stats
-          title = 'GUILD CHRONICLE';
-          body =
-              '${gam?.streak ?? 0}-day streak and Level ${gam?.level ?? 1}! Tap any heatmap square or potion tube to inspect.';
-        case 4: // Menu
-          title = 'GUILD HALL';
-          body =
-              'Try switching Realm Themes in Avatar Rewards or export your 3× PNG Hero Card!';
-        default: // Home
-          title = '${_greetingWord()}, $name!';
-          if (dailies.isNotEmpty && pendingDailies.isEmpty) {
-            body = 'All ${dailies.length} dailies cleared today — streak locked in!';
-          } else if (partialTimerTask != null) {
-            final left = (partialTimerTask.target - partialTimerTask.quantity)
-                .clamp(1, 180)
-                .ceil();
+      if (mood == PipMood.lonely) {
+        speaker = 'PIP MISSED YOU';
+        body =
+            'It\'s been $inactive days, $name... my pages got dusty! Let\'s knock out just 1 tiny quest together.';
+      } else if (mood == PipMood.sad) {
+        speaker = 'HEY $name...';
+        body =
+            'I missed you the last $inactive days. No guilt — tap one small quest and we\'ll get moving again.';
+      } else {
+        switch (widget.currentTab) {
+          case 1:
+            speaker = 'PIP · BOSS BATTLE';
             body =
-                '"${partialTimerTask.title}" has $left ${partialTimerTask.unit} left. Ready to finish it?';
-          } else if (pin != null) {
-            body = pin.milestoneTitle != null
-                ? 'Next milestone: ${pin.milestoneTitle}.'
-                : 'Priority quest "${pin.task.title}" is waiting!';
-          } else if (pendingDailies.isNotEmpty) {
+                'Every active Focus minute chips the Weekly Boss live! Lock in and watch its HP drop.';
+          case 2:
+            speaker = 'PIP · CHRONICLE';
             body =
-                '${pendingDailies.length} daily left today — start with "${pendingDailies.first.title}"?';
-          } else {
-            body = 'Add a daily habit or start a Focus session to strike this week\'s Boss!';
-          }
+                'Red flames mark quests due soon; cracked stones mark overdue ones. Plan ahead to guard your streak!';
+          case 3:
+            speaker = 'PIP · GUILD STATS';
+            body =
+                '${gam?.streak ?? 0}-day streak and Level ${gam?.level ?? 1}! Tap any heatmap tile or potion tube to inspect.';
+          case 4:
+            speaker = 'PIP · GUILD HALL';
+            body =
+                'Switch between 4 Realm Themes or equip any unlocked Avatar Aura Border inside Rewards!';
+          default:
+            speaker = '${_greetingWord()}, $name!';
+            if (dailies.isNotEmpty && pendingDailies.isEmpty) {
+              body =
+                  'All ${dailies.length} dailies cleared today — streak locked in! Ready for a Side or Main quest?';
+            } else if (partialTimerTask != null) {
+              final left = (partialTimerTask.target - partialTimerTask.quantity)
+                  .clamp(1, 180)
+                  .ceil();
+              body =
+                  '"${partialTimerTask.title}" has $left ${partialTimerTask.unit} left. Ready to finish it?';
+            } else if (pin != null) {
+              body = pin.milestoneTitle != null
+                  ? 'Next milestone: ${pin.milestoneTitle}.'
+                  : 'Priority quest "${pin.task.title}" is waiting!';
+            } else if (pendingDailies.isNotEmpty) {
+              body =
+                  '${pendingDailies.length} daily left today — start with "${pendingDailies.first.title}"?';
+            } else {
+              body =
+                  'Add a Daily, Side, or Main quest — or tap Quest idea and I\'ll suggest one for you!';
+            }
+        }
       }
-    }
 
-    if (widget.currentTab == 0 && _reactionOverride == null) {
-      if (partialTimerTask != null) {
-        actionLabel = 'Resume Focus';
-        onAction = () {
-          setState(() => _bubbleOpen = false);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => TimerScreen(initialTask: partialTimerTask),
+      if (widget.currentTab == 0) {
+        if (partialTimerTask != null) {
+          actions.add(
+            RpgCraftButton(
+              label: 'Resume Focus →',
+              style: RpgButtonStyle.emerald3D,
+              compact: true,
+              fontSize: 12.5,
+              onPressed: () {
+                setState(() => _bubbleOpen = false);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TimerScreen(initialTask: partialTimerTask),
+                  ),
+                );
+              },
             ),
           );
-        };
-      } else if (nextTask != null) {
-        actionLabel = pin != null ? 'Open Priority' : 'Open Quest';
-        onAction = () {
-          setState(() => _bubbleOpen = false);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => QuestProgressScreen(task: nextTask),
+        } else if (nextTask != null) {
+          actions.add(
+            RpgCraftButton(
+              label: pin != null ? 'Open Priority →' : 'Open Quest →',
+              style: RpgButtonStyle.goldActive,
+              compact: true,
+              fontSize: 12.5,
+              onPressed: () {
+                setState(() => _bubbleOpen = false);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => QuestProgressScreen(task: nextTask),
+                  ),
+                );
+              },
             ),
           );
-        };
+        }
       }
+      actions.addAll([
+        RpgCraftButton(
+          key: const ValueKey('pip-suggest-quest'),
+          label: 'Quest idea',
+          style: RpgButtonStyle.goldActive,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: () => _cycleQuestSuggestion(tasks),
+        ),
+        RpgCraftButton(
+          label: 'Cheer me on',
+          style: RpgButtonStyle.carvedOak,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: _encourageUser,
+        ),
+      ]);
     }
 
     final bottomOffset = 94.0 + MediaQuery.paddingOf(context).bottom;
-    final maxBubbleWidth =
-        (MediaQuery.sizeOf(context).width - 48).clamp(196.0, 248.0);
 
     return Positioned(
-      right: 14,
+      left: _bubbleOpen ? 12 : null,
+      right: _bubbleOpen ? 12 : 14,
       bottom: bottomOffset,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -380,127 +644,21 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
             ),
             child: _bubbleOpen
                 ? Padding(
-                    key: ValueKey('pip-bubble-$title-$body'),
+                    key: ValueKey('pip-dialogue-$speaker-$body'),
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: maxBubbleWidth),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-                        decoration: BoxDecoration(
-                          color: palette.bgCard,
-                          border: Border.all(color: moodColor, width: 1.5),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.28),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    title.toUpperCase(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: PixelFonts.label(
-                                      size: 13,
-                                      color: moodColor,
-                                    ),
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: _toggleBubble,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: PixelIcon(
-                                      Icons.close,
-                                      size: 14,
-                                      color: palette.textMuted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              body,
-                              style: PixelFonts.body(
-                                size: 13,
-                                color: palette.textBright,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                if (actionLabel != null && onAction != null) ...[
-                                  Expanded(
-                                    child: InkWell(
-                                      onTap: onAction,
-                                      child: Container(
-                                        alignment: Alignment.center,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: palette.bgCanvas,
-                                          border: Border.all(color: moodColor),
-                                          borderRadius: BorderRadius.circular(3),
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            '$actionLabel →',
-                                            style: PixelFonts.label(
-                                              size: 12,
-                                              color: moodColor,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Expanded(
-                                  child: InkWell(
-                                    onTap: _encourageUser,
-                                    child: Container(
-                                      alignment: Alignment.center,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: palette.bgCanvas,
-                                        border: Border.all(
-                                          color: palette.positive,
-                                        ),
-                                        borderRadius: BorderRadius.circular(3),
-                                      ),
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          'Cheer me on ✦',
-                                          style: PixelFonts.label(
-                                            size: 12,
-                                            color: palette.positive,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: PipDialogueBar(
+                          speaker: speaker,
+                          badge: badge,
+                          title: title,
+                          body: body,
+                          mood: mood,
+                          callout: callout,
+                          onClose: _toggleBubble,
+                          actions: actions,
+                          portraitSize: 56,
                         ),
                       ),
                     ),
@@ -512,6 +670,7 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
             button: true,
             label: 'Pip companion (${mood.name}). Tap to talk.',
             child: GestureDetector(
+              key: const ValueKey('pip-floating-mascot'),
               behavior: HitTestBehavior.translucent,
               onTap: _toggleBubble,
               child: RepaintBoundary(
@@ -523,9 +682,11 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                     builder: (_, __) {
                       final bobAmp = mood == PipMood.cheering
                           ? 4.0
-                          : (mood == PipMood.sad || mood == PipMood.lonely)
-                              ? 1.2
-                              : 2.6;
+                          : mood == PipMood.relieved
+                              ? 1.8
+                              : (mood == PipMood.sad || mood == PipMood.lonely)
+                                  ? 1.2
+                                  : 2.6;
                       final idleX = _animatingIdle && mood == PipMood.scared
                           ? math.sin(_idle.value * math.pi * 16) * 2.2
                           : 0.0;
@@ -542,7 +703,6 @@ class _PipFloatingOverlayState extends State<PipFloatingOverlay>
                         alignment: Alignment.center,
                         clipBehavior: Clip.none,
                         children: [
-                          // Soft floating ground shadow beneath Pip
                           Positioned(
                             bottom: 2,
                             child: Transform.scale(
@@ -622,6 +782,7 @@ class PipMoodPainter extends CustomPainter {
     final sad = mood == PipMood.sad || mood == PipMood.lonely;
     final scared = mood == PipMood.scared;
     final cheering = mood == PipMood.cheering;
+    final relieved = mood == PipMood.relieved;
 
     rect(
       4,
@@ -630,9 +791,11 @@ class PipMoodPainter extends CustomPainter {
       1,
       scared
           ? 0x88FF5C77
-          : cheering
-              ? 0x77F4B41B
-              : (sad ? 0x446688AA : 0x5538B7E8),
+          : relieved
+              ? 0x7738B764
+              : cheering
+                  ? 0x77F4B41B
+                  : (sad ? 0x446688AA : 0x5538B7E8),
     );
     rect(2, 4, 16, 11, 0xff100f1b);
     rect(3, 3, 14, 13, 0xff100f1b);
@@ -653,6 +816,18 @@ class PipMoodPainter extends CustomPainter {
       // Sweat drop on forehead
       rect(15, 2, 2, 3, 0xff66d8ee);
       rect(16, 1, 1, 1, 0xfff4f4e8);
+    } else if (relieved) {
+      // Soft closed happy eyes + calm smile + gentle emerald sigh puff
+      rect(7, 8, 2, 1, 0xff78e08f);
+      rect(6, 7, 1, 1, 0xff78e08f);
+      rect(9, 7, 1, 1, 0xff78e08f);
+      rect(12, 8, 2, 1, 0xff78e08f);
+      rect(11, 7, 1, 1, 0xff78e08f);
+      rect(14, 7, 1, 1, 0xff78e08f);
+      rect(9, 10, 3, 1, 0xfff2ce82);
+      // Gentle sigh puff above right corner
+      rect(16, 2, 2, 1, 0xffa8f0c6);
+      rect(17, 1, 2, 1, 0xffd8ffe8);
     } else if (cheering) {
       rect(7, 7, 2, 1, 0xfff4b41b);
       rect(6, 8, 1, 1, 0xfff4b41b);
@@ -681,7 +856,7 @@ class PipMoodPainter extends CustomPainter {
 
     rect(16, 8, 2, 3, 0xfff2ce82);
 
-    if (!sad) {
+    if (!sad && !relieved) {
       final spark = cheering ? 0xfff4b41b : 0xfff2ce82;
       rect(1, 2, 1, 3, spark);
       rect(0, 3, 3, 1, spark);

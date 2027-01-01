@@ -8,8 +8,10 @@ import '../../models/progression_policy.dart';
 import '../../providers/goal_provider.dart';
 import '../../providers/task_provider.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import '../../models/pip_suggestions.dart';
 import '../../models/realm_theme.dart';
 import '../../theme/pixel_theme.dart';
+import '../../widgets/pip_overlay.dart' show PipMood, PipMoodPainter;
 import '../../widgets/pixel/craft/rpg_craft.dart';
 import '../../widgets/quest_type_selector.dart';
 import '../../widgets/pixel/pixel_widgets.dart';
@@ -19,12 +21,24 @@ class TaskFormScreen extends StatefulWidget {
   final int? initialGoalId;
   final Task? existingTask;
   final QuestType initialType;
+  final String? initialTitle;
+  final String? initialDescription;
+  final TrackingMethod? initialTracking;
+  final double? initialTarget;
+  final String? initialUnit;
+  final TaskPriority? initialPriority;
   final VoidCallback? onManage;
   const TaskFormScreen(
       {super.key,
       this.initialGoalId,
       this.existingTask,
       this.initialType = QuestType.main,
+      this.initialTitle,
+      this.initialDescription,
+      this.initialTracking,
+      this.initialTarget,
+      this.initialUnit,
+      this.initialPriority,
       this.onManage});
   bool get isEditing => existingTask != null;
   @override
@@ -43,6 +57,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   DateTime? _due;
   int? _dailyReminderMinute;
   int? _goal;
+  int _pipSuggestionIndex = 0;
   bool _saving = false, _deleting = false;
   bool _confirming = false;
   bool get _busy => _saving || _deleting;
@@ -64,21 +79,29 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   void initState() {
     super.initState();
     final task = widget.existingTask;
-    _tracking = task?.tracking ?? TrackingMethod.checkbox;
+    _tracking = task?.tracking ?? widget.initialTracking ?? TrackingMethod.checkbox;
     if (task?.isQuantity ?? false) {
       _target.text = formatQuantity(task!.target);
       _unit.text = task.unit;
+    } else if (task == null && _tracking == TrackingMethod.quantity) {
+      if (widget.initialTarget != null) {
+        _target.text = formatQuantity(widget.initialTarget!);
+      }
+      if (widget.initialUnit != null) {
+        _unit.text = widget.initialUnit!;
+      }
     }
-    if (task?.isMilestone ?? false) {
+    if ((task?.isMilestone ?? false) ||
+        (task == null && _tracking == TrackingMethod.milestones)) {
       _unit.text = 'milestones';
     }
     _type = task?.questType ?? widget.initialType;
-    _priority = task?.priority ?? TaskPriority.medium;
+    _priority = task?.priority ?? widget.initialPriority ?? TaskPriority.medium;
     _goal = task?.goalId ?? widget.initialGoalId;
     _due = task?.dueDate;
     _dailyReminderMinute = task?.dailyReminderMinute;
-    _title.text = task?.title ?? '';
-    _description.text = task?.description ?? '';
+    _title.text = task?.title ?? widget.initialTitle ?? '';
+    _description.text = task?.description ?? widget.initialDescription ?? '';
     _initialDraft = _draft;
     for (final controller in [_title, _description, _target, _unit]) {
       controller.addListener(_draftChanged);
@@ -343,6 +366,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                       _due = null;
                                     }
                                     _type = v;
+                                    _pipSuggestionIndex = 0;
                                     if (_type != QuestType.main &&
                                         _tracking ==
                                             TrackingMethod.milestones) {
@@ -350,28 +374,31 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                                     }
                                   })),
                           const SizedBox(height: 14),
-                          RpgCraftFrame(
-                            style: RpgCraftStyle.woodInset,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            child: Text(
-                              switch (_type) {
-                                QuestType.daily =>
-                                  'A habit that resets every day.',
-                                QuestType.main =>
-                                  'A project task you complete once.',
-                                QuestType.side =>
-                                  'A personal goal or skill you complete once.'
-                              },
-                              textAlign: TextAlign.center,
-                              style: PixelFonts.body(
-                                size: 15.5,
-                                color: craft.insetText,
+                          if (!widget.isEditing)
+                            _buildPipSuggestionStrip(palette, craft)
+                          else
+                            RpgCraftFrame(
+                              style: RpgCraftStyle.woodInset,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Text(
+                                switch (_type) {
+                                  QuestType.daily =>
+                                    'A habit that resets every day.',
+                                  QuestType.main =>
+                                    'A project task you complete once.',
+                                  QuestType.side =>
+                                    'A personal goal or skill you complete once.'
+                                },
+                                textAlign: TextAlign.center,
+                                style: PixelFonts.body(
+                                  size: 15.5,
+                                  color: craft.insetText,
+                                ),
                               ),
                             ),
-                          ),
                           const SizedBox(height: 16),
                           if (_type == QuestType.daily &&
                               !widget.isEditing) ...[
@@ -827,5 +854,168 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                         ])),
               )),
         ));
+  }
+
+  Future<void> _applyPipSuggestion(PipQuestSuggestion suggestion) async {
+    if (_title.text.trim().isNotEmpty || _description.text.trim().isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Use Pip’s quest idea?'),
+          content: const Text(
+            'This fills the title, details, tracking, and difficulty with Pip’s suggestion.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Use idea'),
+            ),
+          ],
+        ),
+      );
+      if (replace != true || !mounted) return;
+    }
+    setState(() {
+      _title.text = suggestion.title;
+      _description.text = suggestion.description;
+      _tracking = suggestion.tracking;
+      _priority = suggestion.priority;
+      if (suggestion.tracking == TrackingMethod.quantity) {
+        _target.text = formatQuantity(suggestion.target);
+        _unit.text = suggestion.unit;
+      } else if (suggestion.tracking == TrackingMethod.milestones) {
+        _unit.text = 'milestones';
+      } else {
+        _unit.clear();
+      }
+    });
+  }
+
+  Widget _buildPipSuggestionStrip(
+    RealmPalette palette,
+    RpgCraftPalette craft,
+  ) {
+    final list = pipSuggestionsByType[_type] ?? const <PipQuestSuggestion>[];
+    final suggestion =
+        list.isEmpty ? null : list[_pipSuggestionIndex % list.length];
+    final typeLabel = _type.name.toUpperCase();
+
+    return RpgCraftFrame(
+      style: RpgCraftStyle.woodInset,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: craft.cardIndigoDeep,
+                  border: Border.all(color: craft.goldMid, width: 1.5),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const CustomPaint(
+                  painter: PipMoodPainter(
+                    mood: PipMood.greeting,
+                    blink: false,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PIP’S $typeLabel TIP',
+                      style: PixelFonts.label(
+                        size: 11.5,
+                        color: craft.goldGlow,
+                      ).copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      pipTypeCoachingTip(_type),
+                      style: PixelFonts.body(
+                        size: 13.5,
+                        color: craft.insetText,
+                      ).copyWith(height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (suggestion != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: craft.cardIndigoDeep.withValues(alpha: 0.48),
+                border: Border.all(
+                  color: craft.goldDark.withValues(alpha: 0.75),
+                  width: 1.2,
+                ),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'IDEA: ${suggestion.title}',
+                    style: PixelFonts.body(
+                      size: 14.5,
+                      color: palette.textBright,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    suggestion.pipLine,
+                    style: PixelFonts.body(
+                      size: 13,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      RpgCraftButton(
+                        key: const ValueKey('pip-apply-suggestion'),
+                        label: 'Use idea',
+                        style: RpgButtonStyle.emerald3D,
+                        compact: true,
+                        fontSize: 12.5,
+                        onPressed:
+                            _busy ? null : () => _applyPipSuggestion(suggestion),
+                      ),
+                      RpgCraftButton(
+                        key: const ValueKey('pip-next-suggestion'),
+                        label: 'Another idea',
+                        style: RpgButtonStyle.carvedOak,
+                        compact: true,
+                        fontSize: 12.5,
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _pipSuggestionIndex++),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

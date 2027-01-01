@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:progress_tracker/models/guide_content.dart';
 import 'package:progress_tracker/models/task.dart';
 import 'package:progress_tracker/models/timer_session.dart';
 import 'package:progress_tracker/models/weekly_boss.dart';
@@ -26,10 +27,12 @@ import 'package:progress_tracker/screens/rewards_screen.dart';
 import 'package:progress_tracker/screens/stats_screen.dart';
 import 'package:progress_tracker/screens/tasks/task_form_screen.dart';
 import 'package:progress_tracker/screens/timer_screen.dart';
+import 'package:progress_tracker/screens/tutorial_library_screen.dart';
 import 'package:progress_tracker/services/database_service.dart';
 import 'package:progress_tracker/services/notification_service.dart';
 import 'package:progress_tracker/theme/pixel_theme.dart';
 import 'package:progress_tracker/widgets/boss_ambush_dialog.dart';
+import 'package:progress_tracker/widgets/pip_overlay.dart';
 import 'package:progress_tracker/widgets/pixel/craft/rpg_craft.dart';
 import 'package:progress_tracker/widgets/pixel/pixel_icon.dart';
 import 'package:progress_tracker/widgets/pixel/rpg_frame.dart';
@@ -688,6 +691,108 @@ void main() {
     expect(gam.equippedBorderTier, 2);
     expect(tester.takeException(), isNull);
     await _capture(tester, rewardsKey, 'rewards_borders_midnight');
+
+    // 12. Phase 2 — Pip Urgent Alert & "Got it" Calm-Down Flow (Midnight Guild)
+    resetPipCalmedCacheForTest();
+    await tester.runAsync(() async {
+      await tasks.createTask(
+        goalId: goals.goals.first.id,
+        title: 'Submit Guild Chronicle Draft',
+        description: 'Finalize notes before sunset.',
+        questType: QuestType.side,
+        priority: TaskPriority.high,
+        dueDate: DateTime.now().add(const Duration(hours: 6)),
+      );
+      await dash.fetchDashboard();
+    });
+    final pipUrgentKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        Scaffold(
+          body: Stack(
+            children: const [
+              DashboardScreen(offerTutorial: false),
+              PipFloatingOverlay(currentTab: 0, initiallyOpen: true),
+            ],
+          ),
+        ),
+        pipUrgentKey,
+      ),
+    );
+    await settle();
+    expect(find.byKey(const ValueKey('pip-got-it')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, pipUrgentKey, 'pip_urgent_alert_midnight');
+
+    // Tap "Got it" -> Pip calms down into PipMood.relieved!
+    await tester.tap(find.byKey(const ValueKey('pip-got-it')));
+    await settle();
+    expect(find.text('All calm!'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pip-got-it')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, pipUrgentKey, 'pip_relieved_midnight');
+
+    // 13. Phase 2 — Pip Quest Idea Suggestion on Parchment Light
+    final pipSuggestKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        Scaffold(
+          body: Stack(
+            children: const [
+              DashboardScreen(offerTutorial: false),
+              PipFloatingOverlay(
+                key: ValueKey('pip-overlay-suggest'),
+                currentTab: 0,
+                initiallyOpen: true,
+              ),
+            ],
+          ),
+        ),
+        pipSuggestKey,
+        themeId: 'parchment_guild',
+      ),
+    );
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('pip-suggest-quest')));
+    await settle();
+    expect(find.byKey(const ValueKey('pip-use-suggestion')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, pipSuggestKey, 'pip_suggestion_parchment');
+
+    // 14. Phase 2 — Create Quest (Side) with Pip Suggestion Strip
+    final pipCreateSideKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        const TaskFormScreen(initialType: QuestType.side),
+        pipCreateSideKey,
+      ),
+    );
+    await settle();
+    expect(find.byKey(const ValueKey('pip-apply-suggestion')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _capture(tester, pipCreateSideKey, 'pip_create_quest_side_midnight');
+    await tester.tap(find.byKey(const ValueKey('pip-apply-suggestion')));
+    await settle();
+    expect(find.text('Reset Desk & Workspace'), findsOneWidget);
+
+    // 15. Phase 2 — Revamped Tutorial Library (Midnight) & Lesson Reader (Parchment)
+    final tutLibKey = GlobalKey();
+    await tester.pumpWidget(wrap(const TutorialLibraryScreen(), tutLibKey));
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, tutLibKey, 'pip_tutorial_library_midnight');
+
+    final tutLessonKey = GlobalKey();
+    await tester.pumpWidget(
+      wrap(
+        GuideLessonScreen(lesson: guideLessons[1]),
+        tutLessonKey,
+        themeId: 'parchment_guild',
+      ),
+    );
+    await settle();
+    expect(tester.takeException(), isNull);
+    await _capture(tester, tutLessonKey, 'pip_tutorial_lesson_parchment');
 
     // 6. All 6 Button Styles x All 4 Realms Harmony Matrix!
     tester.view.physicalSize = const Size(440, 1080);

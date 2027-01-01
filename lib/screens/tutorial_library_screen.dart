@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/guide_content.dart';
+import '../models/realm_theme.dart';
 import '../models/tutorial_progress.dart';
 import '../services/database_service.dart';
 import '../services/tutorial_store.dart';
 import '../theme/pixel_theme.dart';
-import '../widgets/pixel/pixel_widgets.dart';
+import '../widgets/pip_overlay.dart' show PipMood;
+import '../widgets/pixel/craft/rpg_craft.dart';
+import '../widgets/pixel/pixel_icon.dart';
 import '../widgets/pixel/rpg_app_bar.dart';
 import '../widgets/pixel/rpg_frame.dart';
-import '../widgets/tutorial/guide_companion.dart';
+import '../widgets/tutorial/pip_dialogue_bar.dart';
 
 class TutorialLibraryScreen extends StatefulWidget {
   final Future<void> Function()? onReplay;
@@ -21,64 +25,136 @@ class _TutorialLibraryScreenState extends State<TutorialLibraryScreen> {
   late final TutorialStore _store =
       TutorialStore(context.read<DatabaseService>());
   late Future<TutorialProgress?> _progress = _store.load();
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar:
-            RpgAppBar.adaptive(context, title: const Text('TUTORIAL & GUIDE')),
-        body: FutureBuilder<TutorialProgress?>(
-            future: _progress,
-            builder: (context, snapshot) =>
-                ListView(padding: const EdgeInsets.all(18), children: [
-                  PixelCard(
-                      goldBorder: true,
-                      child: Column(children: [
-                        const GuideCompanion(size: 72),
-                        const SizedBox(height: 12),
-                        Text('LEARN WITH PIP',
-                            style: PixelFonts.title(color: PixelColors.gold),
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 14),
-                        Text(
-                            'Replay the short tour or choose a lesson. Guide examples do not create quests, record time or award XP.',
-                            style: PixelFonts.body().copyWith(height: 1.5)),
-                        const SizedBox(height: 16),
-                        TextButton(
-                            key: const ValueKey('replay-tutorial'),
-                            onPressed: widget.onReplay == null
-                                ? null
-                                : () async {
-                                    Navigator.pop(context);
-                                    await widget.onReplay!();
-                                  },
-                            child: const Text('Replay introductory tour')),
-                      ])),
-                  const SizedBox(height: 24),
-                  Text('SHORT LESSONS',
-                      style: PixelFonts.title(color: PixelColors.gold)),
-                  const SizedBox(height: 16),
-                  for (final lesson in guideLessons)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: PixelCard(
-                            child: ListTile(
-                          key: ValueKey('guide-lesson-${lesson.id}'),
-                          leading: RpgIcon(lesson.icon, size: 30),
-                          title: Text(lesson.title),
-                          subtitle: Text(
-                              '${lesson.pages.length} short steps${snapshot.data?.lessons.contains(lesson.id) == true ? ' · Read' : ''}'),
-                          onTap: () async {
-                            await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        GuideLessonScreen(lesson: lesson)));
-                            if (mounted) {
-                              setState(() => _progress = _store.load());
-                            }
+  Widget build(BuildContext context) {
+    final palette = context.realm;
+    final craft = context.craft;
+    return Scaffold(
+      backgroundColor: palette.bgCanvas,
+      appBar: RpgAppBar.adaptive(context, title: const Text('TUTORIAL & GUIDE')),
+      body: FutureBuilder<TutorialProgress?>(
+        future: _progress,
+        builder: (context, snapshot) {
+          final readIds = snapshot.data?.lessons ?? const <String>{};
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              24 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: [
+              PipDialogueBar(
+                speaker: 'PIP · ACADEMY',
+                badge: '${readIds.length}/${guideLessons.length} READ',
+                title: 'Learn with Pip',
+                body:
+                    'Replay the 7-step interactive tour or pick a bite-sized field guide below. Guide examples never touch your quests, timer, or XP.',
+                mood: PipMood.cheering,
+                portraitSize: 64,
+                actions: [
+                  RpgCraftButton(
+                    key: const ValueKey('replay-tutorial'),
+                    label: 'Replay introductory tour',
+                    style: RpgButtonStyle.emerald3D,
+                    compact: true,
+                    fontSize: 13.5,
+                    onPressed: widget.onReplay == null
+                        ? null
+                        : () async {
+                            Navigator.pop(context);
+                            await widget.onReplay!();
                           },
-                        ))),
-                ])),
-      );
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              const RpgSectionHeader(title: 'FIELD GUIDE LESSONS'),
+              const SizedBox(height: 14),
+              for (final lesson in guideLessons)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Builder(builder: (context) {
+                    final isRead = readIds.contains(lesson.id);
+                    return RpgCraftFrame(
+                      style: RpgCraftStyle.indigoRope,
+                      withVines: isRead,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                      child: InkWell(
+                        key: ValueKey('guide-lesson-${lesson.id}'),
+                        borderRadius: BorderRadius.circular(4),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => GuideLessonScreen(lesson: lesson),
+                            ),
+                          );
+                          if (mounted) {
+                            setState(() => _progress = _store.load());
+                          }
+                        },
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: craft.cardIndigoDeep,
+                                border: Border.all(
+                                  color: isRead
+                                      ? craft.emeraldLight
+                                      : craft.goldDark,
+                                  width: 1.4,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: RpgIcon(lesson.icon, size: 26),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    lesson.title,
+                                    style: PixelFonts.body(
+                                      size: 17.5,
+                                      color: palette.textBright,
+                                    ).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${lesson.pages.length} short steps${isRead ? ' · Read ✓' : ''}',
+                                    style: PixelFonts.body(
+                                      size: 14,
+                                      color: isRead
+                                          ? craft.emeraldLight
+                                          : palette.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PixelIcon(
+                              Icons.chevron_right,
+                              size: 20,
+                              color: craft.goldGlow,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class GuideLessonScreen extends StatefulWidget {
@@ -93,6 +169,7 @@ class _GuideLessonScreenState extends State<GuideLessonScreen> {
   bool _saving = false;
   String? _error;
   final _scroll = ScrollController();
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -129,64 +206,59 @@ class _GuideLessonScreenState extends State<GuideLessonScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.realm;
     final page = widget.lesson.pages[_page];
     final last = _page == widget.lesson.pages.length - 1;
+
     return Scaffold(
-        appBar: RpgAppBar.adaptive(context, title: Text(widget.lesson.title)),
-        body: ListView(
-            controller: _scroll,
-            padding: const EdgeInsets.all(18),
-            children: [
-              PixelCard(
-                  goldBorder: true,
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Center(child: GuideCompanion(size: 72)),
-                        const SizedBox(height: 16),
-                        Semantics(
-                            liveRegion: true,
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(page.title,
-                                      style: PixelFonts.title(
-                                          color: PixelColors.gold)),
-                                  const SizedBox(height: 20),
-                                  Text(page.text,
-                                      style: PixelFonts.body(size: 18)
-                                          .copyWith(height: 1.6)),
-                                ])),
-                        const SizedBox(height: 24),
-                        Text(
-                            'Lesson ${_page + 1} of ${widget.lesson.pages.length}',
-                            textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
-                        if (_error != null)
-                          Text(_error!,
-                              style: PixelFonts.body(color: PixelColors.fire)),
-                        Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 12,
-                            runSpacing: 12,
-                            children: [
-                              if (_page > 0)
-                                TextButton(
-                                    key: const ValueKey('lesson-back'),
-                                    onPressed:
-                                        _saving ? null : () => _move(_page - 1),
-                                    child: const Text('Back')),
-                              TextButton(
-                                  key: const ValueKey('lesson-next'),
-                                  onPressed: _saving
-                                      ? null
-                                      : last
-                                          ? _finish
-                                          : () => _move(_page + 1),
-                                  child: Text(last ? 'Finish lesson' : 'Next')),
-                            ]),
-                      ])),
-            ]));
+      backgroundColor: palette.bgCanvas,
+      appBar: RpgAppBar.adaptive(context, title: Text(widget.lesson.title)),
+      body: ListView(
+        controller: _scroll,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          18,
+          16,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          PipDialogueBar(
+            speaker: 'PIP · FIELD GUIDE',
+            badge: '${_page + 1}/${widget.lesson.pages.length}',
+            title: page.title,
+            body: page.text,
+            mood: last ? PipMood.cheering : PipMood.greeting,
+            footerNote: 'Lesson ${_page + 1} of ${widget.lesson.pages.length}',
+            errorText: _error,
+            busy: _saving,
+            portraitSize: 62,
+            actions: [
+              if (_page > 0)
+                RpgCraftButton(
+                  key: const ValueKey('lesson-back'),
+                  label: 'Back',
+                  style: RpgButtonStyle.carvedOak,
+                  compact: true,
+                  fontSize: 13.5,
+                  onPressed: _saving ? null : () => _move(_page - 1),
+                ),
+              RpgCraftButton(
+                key: const ValueKey('lesson-next'),
+                label: last ? 'Finish lesson' : 'Next',
+                style:
+                    last ? RpgButtonStyle.emerald3D : RpgButtonStyle.goldActive,
+                compact: true,
+                fontSize: 13.5,
+                onPressed: _saving
+                    ? null
+                    : last
+                        ? _finish
+                        : () => _move(_page + 1),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

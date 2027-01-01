@@ -8,50 +8,60 @@ class GuideStep {
 
 const introductoryTour = [
   GuideStep(
-      'home',
-      'Your progress starts here',
-      'Home brings together today’s quests, your level and XP. Pin one priority quest to keep your most important goal in view.',
-      0,
-      'player'),
+    'home',
+    'Your Guild Hall awaits',
+    'Home tracks your Hero level, streak, Weekly Boss HP, and today’s quests. Pin your most important goal as the Priority Quest — and tap me anytime for quest ideas or a quick pep talk!',
+    0,
+    'player',
+    example: 'TIP · Complete quests & Focus sprints to damage the Weekly Boss',
+  ),
   GuideStep(
-      'create',
-      'Turn an intention into a quest',
-      'Use the plus button to create a Daily habit, Main project or Side goal. Choose a checkbox, a measurable quantity, or milestones for a Main project.',
-      0,
-      'create',
-      example: 'DAILY · Read 10 pages'),
+    'create',
+    'Forge Daily, Main & Side quests',
+    'Tap + to create a Daily habit (resets each day), a Main quest (big project with milestones), or a Side quest (quick one-time win). Use my Pip Idea Strip inside Create Quest to pre-fill a quest in one tap.',
+    0,
+    'create',
+    example: 'DAILY · 25-Min Deep Focus Sprint  |  MAIN · Ship Portfolio',
+  ),
   GuideStep(
-      'reminders',
-      'Choose when to be reminded',
-      'A Daily reminder uses a clock time, such as lunch at noon. Main and Side reminders follow their deadlines. Permission is requested only when you enable a real reminder.',
-      0,
-      'create',
-      example: 'DAILY REMINDER · 12:00 PM'),
+    'reminders',
+    'Smart reminders & calm alerts',
+    'Daily quests use a clock reminder; Main and Side quests warn ahead of deadlines. When a deadline gets close, I’ll wave an alert — tap "Got it" anytime to calm me down for the day.',
+    0,
+    'create',
+    example: 'ALERT · Tap "Got it" to hush Pip for today while you focus',
+  ),
   GuideStep(
-      'timer',
-      'Focus on real effort',
-      'Link a time-based quest to fill in its remaining duration. Focus pauses when interrupted unless you enable background continuation. Breaks earn no XP. Saved activities can Continue as a new session or Stop without losing recorded progress.',
-      1,
-      'timer',
-      example: '30 min target − 10 recorded = 20 min remaining'),
+    'timer',
+    'Focus on real effort',
+    'Link a timed quest to auto-fill remaining minutes. Focus mode chips the Weekly Boss live and pauses if interrupted; Busy tracks offline work; Open counts up freely. Take Breaks to rest — breaks earn no XP.',
+    1,
+    'timer',
+    example: '30 min target − 10 logged = 20 min Focus sprint → Boss HP drops!',
+  ),
   GuideStep(
-      'stats',
-      'See what is improving',
-      'Quest Progress measures completions. Time & Focus measures recorded time. Choose a period, inspect a chart category, and use weekly targets and reviews to plan your next step.',
-      3,
-      'stats'),
+    'stats',
+    'Read streaks & real mastery',
+    'Quest Progress tracks completions while Time & Focus tracks recorded effort separately. Switch Day, Week, or Month, inspect heatmap tiles and potion tubes, and set weekly targets.',
+    3,
+    'stats',
+  ),
   GuideStep(
-      'calendar',
-      'Plan your bigger goals',
-      'The calendar shows dated Main and Side quests. Unscheduled goals remain available in their own view. Daily habits reset each local day; completed Main and Side goals stay complete.',
-      2,
-      'calendar'),
+    'calendar',
+    'Read the Living Quest Calendar',
+    'Your calendar brings deadlines to life: red pixel flames warn of quests due within 48h, cracked tombstones mark overdue quests, royal relics highlight hard Main quests, and runic circles celebrate cleared days.',
+    2,
+    'calendar',
+    example: 'FLAME · Due soon  |  TOMBSTONE · Overdue  |  RUNE · Completed',
+  ),
   GuideStep(
-      'menu',
-      'Keep your progress safe',
-      'Menu contains avatar rewards, audio settings and Backup & Restore. Export a backup to keep a copy of your progress. Tutorial & Guide lets you replay this tour or read a short lesson whenever you need it.',
-      4,
-      'menu'),
+    'menu',
+    'Customize Realms & back up',
+    'Open Rewards to switch between 4 handcrafted Realm Themes and equip ANY Avatar Aura Border you have unlocked. Export a Backup regularly, or revisit Tutorial & Guide whenever you need a refresher.',
+    4,
+    'menu',
+    example: 'REWARDS · Midnight Guild, Parchment Light, Forest Shrine & Ember Forge',
+  ),
 ];
 
 class GuideLesson {
@@ -61,106 +71,127 @@ class GuideLesson {
 }
 
 const guideLessons = [
-  GuideLesson('quests', 'Quests & progress', 'daily', [
+  GuideLesson('quests', 'Quests & Pip ideas', 'daily', [
     (
-      title: 'Choose a purpose',
+      title: 'Pick the right quest type',
       text:
-          'Daily is for a repeating habit. Main is for a larger project and supports ordered milestones. Side is for a personal goal. Templates are starting points; edit them to suit your own routine.'
+          '• DAILY: Repeating habits that reset every morning and protect your streak.\n'
+          '• MAIN: Multi-step story projects with Milestones and royal relic frames.\n'
+          '• SIDE: Standalone one-time wins, errands, or quick skills.\n\n'
+          'Not sure where to start? Use Pip’s Idea Strip in Create Quest or tap Pip on Home → "Quest idea" to pre-fill any quest type in one tap.'
     ),
     (
-      title: 'Choose how to measure it',
+      title: 'Measure progress cleanly',
       text:
-          'Checkboxes record completion. Quantities record an amount such as pages or repetitions. Time-based quantities use linked timers rather than manual time logging. Choose a target you can realistically work toward.'
+          '• Checkbox: One clean tap to finish.\n'
+          '• Quantity: Track pages, reps, or minutes. Minute/hour quests link directly to the Focus Timer.\n'
+          '• Milestones (Main only): Break big projects into ordered checkpoints so you always know the next action.'
     ),
     (
-      title: 'Keep one priority',
+      title: 'Pin one Priority Quest',
       text:
-          'Pin the quest that matters most from its details. Work on that first. Completing a quest moves it into Completed today after its XP animation; expand that section to review or undo.'
+          'Pin the single quest that matters most from its detail screen so it stays framed at the top of Home. Finished quests tuck neatly into "Completed today" — expand it anytime to review or undo.'
     ),
     (
-      title: 'Review past progress',
+      title: 'History & honest XP',
       text:
-          'History separates Daily, Main and Side records. Daily entries preserve each day. Main and Side history opens the actual quest for review or reopening. Reopening reverses its completion reward; it does not grant extra XP.'
+          'History separates Daily, Main, and Side records. Daily logs preserve each date. Main and Side history lets you review or reopen a quest — reopening reverses its completion XP so rewards stay earned.'
     ),
   ]),
-  GuideLesson('reminders', 'Reminders & permissions', 'bell', [
+  GuideLesson('bosses', 'Weekly Bosses & Pip', 'sword', [
     (
-      title: 'Daily clock reminders',
+      title: 'Battle the Weekly Boss',
       text:
-          'Set a time in Create/Edit Daily Quest. Finishing early skips today’s alert while tomorrow remains scheduled. Change the time or turn it off whenever your routine changes.'
+          'A new pixel Boss guards your guild each week. Completing quests and logging active Focus minutes deals live damage to its HP bar. Defeat it before the week resets for bonus glory!'
     ),
     (
-      title: 'Project deadlines',
+      title: 'Survive Boss Ambushes',
       text:
-          'Main and Side reminders warn before their deadlines. The calendar helps you see upcoming dates. A reminder is a prompt to act; it never completes a quest for you.'
+          'If overdue or neglected quests pile up, the Boss can launch an Ambush on Home! Choose "STRIKE BACK" to jump straight into a quest or Focus sprint, or "DODGE" to regroup without losing progress.'
     ),
     (
-      title: 'Check the phone settings',
+      title: 'Calming Pip down ("Got it")',
       text:
-          'Notifications and precise alarms need Android permission. Reminders has a diagnostic view and a test alert. Approximate alarms can be delayed. Android Force stop can prevent alerts until you reopen the app.'
+          'When a quest is due soon or overdue, Pip panics with an urgent reminder. Tap "Got it" inside Pip’s dialogue bar to calm Pip down — Pip sighs in relief and hushes reminders for that quest for the rest of today.'
     ),
   ]),
   GuideLesson('timers', 'Timers & saved activities', 'timer', [
     (
-      title: 'Choose a mode',
+      title: 'Pick your timer mode',
       text:
-          'Focus is interruption-sensitive by default. Busy counts down work outside the app. Open records elapsed time without a fixed target. Keep screen awake prevents automatic timeout during Focus; manual lock still works.'
+          '• FOCUS: Interruption-sensitive deep work with live Boss damage and full XP.\n'
+          '• BUSY: Counts down real-world work away from the screen.\n'
+          '• OPEN: Counts upward freely with no preset deadline.\n\n'
+          'Enable "Keep screen awake" during Focus if you like watching your clock and ambient sparks.'
     ),
     (
-      title: 'Link the right quest',
+      title: 'Link timed quests automatically',
       text:
-          'Minute and hour targets fill the remaining countdown automatically. Other units do not convert into time. Active linked time advances the time target when the session is saved. Breaks do not advance it.'
+          'Pick a minute- or hour-based quest before starting — ProgRPG calculates the exact remaining duration. Active Focus time advances your quest automatically when saved. Breaks never count as work time.'
     ),
     (
-      title: 'Pause, break and end',
+      title: 'Pause, Break & End Session',
       text:
-          'Pause keeps the current session ready to Resume. Break records rest separately. End & save finishes the record and pays any earned reward. Only active Focus effort earns timer XP.'
+          '• PAUSE: Freezes the clock and ambient effects so you can resume right away.\n'
+          '• TAKE A BREAK: Switches to the emerald sanctuary aura and tracks rest separately (0 XP).\n'
+          '• END SESSION: Saves recorded time and pays any earned Focus XP.'
     ),
     (
-      title: 'Continue or Stop',
+      title: 'Continue or Stop saved activities',
       text:
-          'Continue activity creates a new session and keeps the old record. The saved list lets you choose among several activities. Stop removes one from that list while keeping recorded time and XP. Undo can restore it.'
+          'Saved activities let you Continue with a fresh session while preserving past records, or Stop to remove an activity from your quick list without deleting recorded time or XP.'
+    ),
+  ]),
+  GuideLesson('planning', 'Living Calendar & deadlines', 'calendar', [
+    (
+      title: 'Read every Calendar tile at a glance',
+      text:
+          '• RED PIXEL FLAMES: A quest is due within 48 hours — act soon!\n'
+          '• CRACKED TOMBSTONE: An overdue quest slipped past its deadline.\n'
+          '• DIFFICULTY RELICS: Easy, Medium, and Hard Main/Side quests wear distinct bronze, arcane crystal, and royal gold frames.\n'
+          '• RUNIC MAGIC CIRCLE: Every quest scheduled on that day is complete!'
+    ),
+    (
+      title: 'Filter & plan without clutter',
+      text:
+          'Use the ALL / MAIN / SIDE filter buttons above the calendar to focus your view, and check the Unscheduled list for goals that do not need a hard deadline yet.'
+    ),
+  ]),
+  GuideLesson('reminders', 'Reminders & phone permissions', 'bell', [
+    (
+      title: 'Daily clock alerts vs. deadlines',
+      text:
+          'Daily reminders fire at your chosen clock time; finishing early skips today’s alert while keeping tomorrow scheduled. Main and Side reminders warn ahead of their target due date.'
+    ),
+    (
+      title: 'Android notification health',
+      text:
+          'Exact alarms require Android notification & alarm permissions. Open Menu → Reminders to run a quick diagnostic and send a test alert. Force-stopping the app in Android Settings can pause alerts until reopened.'
     ),
   ]),
   GuideLesson('stats', 'Statistics & weekly review', 'stats', [
     (
-      title: 'Completion is different from time',
+      title: 'Completions vs. Focus time',
       text:
-          'Quest Progress counts completed work. Time & Focus counts recorded effort, with breaks shown separately. One long session does not automatically mean every related goal is complete.'
+          'Quest Progress measures finished quests; Time & Focus measures recorded minutes with Breaks separated cleanly. Compare both across Day, Week, and Month views.'
     ),
     (
-      title: 'Read the period',
+      title: 'Turn history into next week’s plan',
       text:
-          'Choose Day, Week or Month and check the displayed dates. Tap chart categories for details. A day without scheduled Daily quests is different from a missed habit.'
-    ),
-    (
-      title: 'Turn evidence into a plan',
-      text:
-          'Choose a weekly target that you can measure. Review your wins, blockers and next step. Adjust the plan using your records rather than chasing XP alone.'
+          'Tap heatmap squares and potion tubes to inspect breakdowns, set a realistic weekly target, and capture one win + one adjustment in Weekly Review.'
     ),
   ]),
-  GuideLesson('planning', 'Calendar & planning', 'calendar', [
+  GuideLesson('rewards', 'Realms, Avatar Borders & Backups', 'rewards', [
     (
-      title: 'Give projects a date',
+      title: '4 Realm Themes & Avatar Aura Borders',
       text:
-          'Add an appropriate Main or Side deadline, then inspect it in the calendar. Unscheduled goals have a separate list so they do not disappear just because they lack a date.'
+          'Open Rewards to switch freely between Midnight Guild, Parchment Light, Forest Shrine, and Ember Forge (unlocking more realms as you level up).\n\n'
+          'Inside "Avatar Aura Borders", tap ANY unlocked border (like Braided Rope or Emerald Vines) to wear it anytime — or tap "Use Auto (Highest)" to always show your top tier.'
     ),
     (
-      title: 'Keep the daily plan manageable',
+      title: 'Export a local backup',
       text:
-          'Daily habits repeat. Main and Side quests stay complete after finishing. Use the priority card for what matters next and leave enough space for rest.'
-    ),
-  ]),
-  GuideLesson('rewards', 'Rewards & keeping a backup', 'rewards', [
-    (
-      title: 'Earn rewards through progress',
-      text:
-          'Quest completion and qualifying active Focus effort earn XP. Level milestones unlock avatars. Repeating an already recorded action does not pay the same reward again.'
-    ),
-    (
-      title: 'Keep a separate copy',
-      text:
-          'Progress is stored on this device. End your active timer, open Menu → Backup & Restore, and export a backup somewhere you control. A tutorial demonstration never creates tasks, time records or rewards.'
+          'ProgRPG is 100% offline-first — your progress lives on your device. End any running timer, open Menu → Backup & Restore, and export a backup copy regularly. Tutorial examples never alter real progress.'
     ),
   ]),
 ];

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../models/guide_content.dart';
+import '../../models/realm_theme.dart';
+import '../../providers/timer_provider.dart';
 import '../../services/database_service.dart';
 import '../../services/tutorial_store.dart';
-import '../../providers/timer_provider.dart';
 import '../../theme/pixel_theme.dart';
-import '../pixel/pixel_widgets.dart';
-import '../pixel/pixel_icon.dart';
-import 'guide_companion.dart';
+import '../pip_overlay.dart' show PipMood;
+import '../pixel/craft/rpg_craft.dart';
+import 'pip_dialogue_bar.dart';
 
 class GuidedTourHost extends StatefulWidget {
   final Widget child;
@@ -221,168 +223,184 @@ class GuidedTourHostState extends State<GuidedTourHost> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-        canPop: !isOpen,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped && isOpen) skip();
-        },
-        child: Stack(key: _surface, children: [
-          ExcludeSemantics(
-              excluding: isOpen,
-              child: ExcludeFocus(
-                  excluding: isOpen,
-                  child:
-                      AbsorbPointer(absorbing: isOpen, child: widget.child))),
-          if (isOpen) ...[
-            const Positioned.fill(
-                child: ModalBarrier(
-                    dismissible: false, color: Colors.transparent)),
-            Positioned.fill(
-                child: IgnorePointer(
-                    child: CustomPaint(
-                        painter: _Spotlight(_prompt ? null : _target)))),
-            Positioned.fill(child:
-                SafeArea(child: LayoutBuilder(builder: (context, constraints) {
-              final top = _tour &&
-                  _target != null &&
-                  _target!.center.dy > MediaQuery.sizeOf(context).height * .55;
-              return Align(
-                alignment: _prompt
-                    ? Alignment.center
-                    : top
-                        ? Alignment.topCenter
-                        : Alignment.bottomCenter,
-                child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                          maxWidth: 520,
-                          maxHeight:
-                              constraints.maxHeight * (_prompt ? .9 : .74)),
-                      child: PixelCard(
-                          goldBorder: true,
-                          padding: const EdgeInsets.all(18),
-                          child: SingleChildScrollView(child: _dialogue())),
-                    )),
-              );
-            }))),
-          ],
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final craft = context.craft;
+    return PopScope(
+      canPop: !isOpen,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && isOpen) skip();
+      },
+      child: Stack(key: _surface, children: [
+        ExcludeSemantics(
+            excluding: isOpen,
+            child: ExcludeFocus(
+                excluding: isOpen,
+                child: AbsorbPointer(absorbing: isOpen, child: widget.child))),
+        if (isOpen) ...[
+          const Positioned.fill(
+              child: ModalBarrier(
+                  dismissible: false, color: Colors.transparent)),
+          Positioned.fill(
+              child: IgnorePointer(
+                  child: CustomPaint(
+                      painter: _Spotlight(
+            _prompt ? null : _target,
+            craft.goldBright,
+          )))),
+          Positioned.fill(
+              child: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
+            final top = _tour &&
+                _target != null &&
+                _target!.center.dy > MediaQuery.sizeOf(context).height * .55;
+            return Align(
+              alignment: _prompt
+                  ? Alignment.center
+                  : top
+                      ? Alignment.topCenter
+                      : Alignment.bottomCenter,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: 520,
+                    maxHeight: constraints.maxHeight * (_prompt ? .9 : .78),
+                  ),
+                  child: SingleChildScrollView(child: _dialogue(context)),
+                ),
+              ),
+            );
+          }))),
+        ],
+      ]),
+    );
+  }
 
-  Widget _dialogue() {
+  Widget _dialogue(BuildContext context) {
+    final craft = context.craft;
+    final palette = context.realm;
     final step = introductoryTour[_index];
     final last = _index == introductoryTour.length - 1;
-    return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(children: [
-            const GuideCompanion(size: 52),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text('PIP · QUEST GUIDE',
-                    style: PixelFonts.label(color: PixelColors.gold))),
-            IconButton(
-                key: const ValueKey('guide-close'),
-                tooltip: 'Close guide',
-                onPressed: _busy
-                    ? null
-                    : _error != null
-                        ? suspend
-                        : skip,
-                icon: const PixelIcon(Icons.close)),
-          ]),
-          const SizedBox(height: 12),
-          Semantics(
-              liveRegion: true,
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(_prompt ? 'Welcome, adventurer!' : step.title,
-                        key: const ValueKey('guide-title'),
-                        style: PixelFonts.title(color: PixelColors.gold)),
-                    const SizedBox(height: 12),
-                    Text(
-                        _prompt
-                            ? 'I’m Pip. Take a short tour of ProgRPG, then create your first quest. Examples never change your progress. You can skip and replay from Menu → Tutorial & Guide.'
-                            : step.text,
-                        style: PixelFonts.body().copyWith(height: 1.5)),
-                  ])),
-          if (!_prompt && step.example != null) ...[
-            const SizedBox(height: 14),
-            Container(
-                padding: const EdgeInsets.all(12),
-                color: PixelColors.bgCanvas,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('EXAMPLE · NOT RECORDED',
-                          style: PixelFonts.label(
-                              color: PixelColors.xpBlueBright)),
-                      const SizedBox(height: 10),
-                      Text(step.example!),
-                    ])),
+
+    Widget? exampleCallout;
+    if (!_prompt && step.example != null) {
+      exampleCallout = RpgCraftFrame(
+        style: RpgCraftStyle.woodInset,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'EXAMPLE · NOT RECORDED',
+              style: PixelFonts.label(
+                size: 11,
+                color: palette.secondary,
+              ).copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              step.example!,
+              style: PixelFonts.body(
+                size: 14,
+                color: craft.insetText,
+              ),
+            ),
           ],
-          const SizedBox(height: 16),
-          if (!_prompt) ...[
-            Text('Step ${_index + 1} of ${introductoryTour.length}',
-                textAlign: TextAlign.center),
-            const SizedBox(height: 12)
-          ],
-          if (_error != null) ...[
-            Text(_error!, style: PixelFonts.body(color: PixelColors.fire)),
-            const SizedBox(height: 12)
-          ],
-          if (_busy) const LinearProgressIndicator(),
-          Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                if (_prompt) ...[
-                  TextButton(
-                      key: const ValueKey('guide-start'),
-                      onPressed: _busy ? null : _start,
-                      child: Text(_index == 0 ? 'Start tour' : 'Resume tour')),
-                  TextButton(
-                      key: const ValueKey('guide-skip'),
-                      onPressed: _busy ? null : skip,
-                      child: const Text('Skip for now')),
-                ] else ...[
-                  if (_index > 0)
-                    TextButton(
-                        key: const ValueKey('guide-back'),
-                        onPressed: _busy ? null : () => _move(_index - 1),
-                        child: const Text('Back')),
-                  TextButton(
-                      key: const ValueKey('guide-next'),
-                      onPressed: _busy
-                          ? null
-                          : last
-                              ? () => _close('completed')
-                              : () => _move(_index + 1),
-                      child: Text(last ? 'Finish tour' : 'Next')),
-                  TextButton(
-                      key: const ValueKey('guide-skip'),
-                      onPressed: _busy ? null : skip,
-                      child: const Text('Skip tour')),
-                  if (last)
-                    TextButton(
-                        key: const ValueKey('guide-create'),
-                        onPressed: _busy
-                            ? null
-                            : () => _close('completed', create: true),
-                        child: const Text('Create first quest')),
-                ],
-              ]),
-        ]);
+        ),
+      );
+    }
+
+    final actions = <Widget>[
+      if (_prompt) ...[
+        RpgCraftButton(
+          key: const ValueKey('guide-start'),
+          label: _index == 0 ? 'Start tour' : 'Resume tour',
+          style: RpgButtonStyle.emerald3D,
+          compact: true,
+          fontSize: 13.5,
+          onPressed: _busy ? null : _start,
+        ),
+        RpgCraftButton(
+          key: const ValueKey('guide-skip'),
+          label: 'Skip for now',
+          style: RpgButtonStyle.carvedOak,
+          compact: true,
+          fontSize: 13,
+          onPressed: _busy ? null : skip,
+        ),
+      ] else ...[
+        if (_index > 0)
+          RpgCraftButton(
+            key: const ValueKey('guide-back'),
+            label: 'Back',
+            style: RpgButtonStyle.carvedOak,
+            compact: true,
+            fontSize: 13,
+            onPressed: _busy ? null : () => _move(_index - 1),
+          ),
+        RpgCraftButton(
+          key: const ValueKey('guide-next'),
+          label: last ? 'Finish tour' : 'Next',
+          style: last ? RpgButtonStyle.emerald3D : RpgButtonStyle.goldActive,
+          compact: true,
+          fontSize: 13.5,
+          onPressed: _busy
+              ? null
+              : last
+                  ? () => _close('completed')
+                  : () => _move(_index + 1),
+        ),
+        RpgCraftButton(
+          key: const ValueKey('guide-skip'),
+          label: 'Skip tour',
+          style: RpgButtonStyle.indigoChip,
+          compact: true,
+          fontSize: 12.5,
+          onPressed: _busy ? null : skip,
+        ),
+        if (last)
+          RpgCraftButton(
+            key: const ValueKey('guide-create'),
+            label: 'Create first quest',
+            style: RpgButtonStyle.goldActive,
+            compact: true,
+            fontSize: 13,
+            onPressed: _busy
+                ? null
+                : () => _close('completed', create: true),
+          ),
+      ],
+    ];
+
+    return PipDialogueBar(
+      speaker: 'PIP · QUEST GUIDE',
+      badge: _prompt ? 'WELCOME' : '${_index + 1}/${introductoryTour.length}',
+      title: _prompt ? 'Welcome, adventurer!' : step.title,
+      titleKey: const ValueKey('guide-title'),
+      body: _prompt
+          ? 'I’m Pip! Take a quick 7-step tour of ProgRPG, then forge your first quest. Tour examples never change your real progress, and you can replay anytime in Menu → Tutorial & Guide.'
+          : step.text,
+      mood: _prompt || last ? PipMood.cheering : PipMood.greeting,
+      callout: exampleCallout,
+      footerNote: _prompt
+          ? null
+          : 'Step ${_index + 1} of ${introductoryTour.length}',
+      errorText: _error,
+      busy: _busy,
+      closeKey: const ValueKey('guide-close'),
+      onClose: _busy
+          ? null
+          : _error != null
+              ? suspend
+              : skip,
+      actions: actions,
+    );
   }
 }
 
 class _Spotlight extends CustomPainter {
   final Rect? target;
-  _Spotlight(this.target);
+  final Color borderColor;
+  _Spotlight(this.target, this.borderColor);
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -396,12 +414,13 @@ class _Spotlight extends CustomPainter {
       canvas.drawRRect(
           RRect.fromRectAndRadius(target!, const Radius.circular(4)),
           Paint()
-            ..color = PixelColors.gold
+            ..color = borderColor
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }
   }
 
   @override
-  bool shouldRepaint(_Spotlight old) => old.target != target;
+  bool shouldRepaint(_Spotlight old) =>
+      old.target != target || old.borderColor != borderColor;
 }
